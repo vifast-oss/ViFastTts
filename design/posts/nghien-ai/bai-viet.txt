@@ -1,0 +1,121 @@
+TRAIN MỘT GIỌNG NÓI TIẾNG VIỆT TỪ ĐẦU TRONG 6 TIẾNG, TRÊN MỘT CHIẾC MAC MINI
+
+Chào mọi người, mình làm ViFastTts, một dự án mã nguồn mở giúp máy đọc văn bản tiếng Việt thành giọng nói. Ngành này gọi là text-to-speech, viết tắt là TTS. Bài này mình kể kiến trúc, số đo thật, cái được và cái chưa được. Ai đang học AI, làm app cần giọng đọc, hoặc muốn train giọng của chính mình thì đọc tiếp.
+
+Nghe thử trước cho dễ hình dung: tts.vifast.org
+
+VÌ SAO PHẢI CHIA NHỎ TIẾNG VIỆT
+
+Model TTS thường cho máy học từng ký tự. Hoặc chia câu thành những mảnh chữ nhỏ rồi học các mảnh đó, mỗi mảnh gọi là một token. Với tiếng Việt, cả hai cách đều có vấn đề.
+
+Thứ nhất, cùng một từ có thể viết hai kiểu: hòa và hoà, lí và lý. Với máy, hai chuỗi ký tự đó là hai thứ khác nhau, dù đọc y hệt.
+
+Thứ hai, dấu thanh đặt lệch một chỗ là nghĩa đổi hoặc đọc sai hẳn. Mà kiểu gõ nào cũng có người dùng.
+
+Thứ ba, bảng ký tự tiếng Việt khá lớn nên phần mã hoá đầu vào nặng, và từ ngoài tiếng Việt thì thành "từ lạ" mà model chưa từng thấy.
+
+Nhưng tiếng Việt có một điểm rất đẹp: mỗi âm tiết luôn gồm đúng 5 phần.
+
+1. Âm đầu: t, ng, ngh, tr, qu...
+2. Âm đệm: o hoặc u, hoặc không có
+3. Âm chính: a, iê, uô, ươ...
+4. Âm cuối: n, ng, t, c, hoặc không có
+5. Thanh điệu: ngang, huyền, sắc, hỏi, ngã, nặng
+
+Mình lấy đúng 5 phần đó làm đầu vào. Mỗi âm tiết thành 7 con số: 5 phần trên, cộng ranh giới từ và dấu câu. Kho từ vựng chỉ còn 25 âm đầu + 2 âm đệm + 15 âm chính + 11 âm cuối + 6 thanh, tức 59 mục, ghép lại thành 264 vần.
+
+So sánh cho dễ hình dung: model đa ngữ thường có 10.000 đến 50.000 token, mỗi token là một mảnh chữ. Ở đây đầu vào chỉ có 59 mục, và mỗi âm tiết luôn đúng 7 con số. Model không phải học chính tả, không phải học từ lạ, chỉ học cách biến 59 thứ đó thành âm thanh.
+
+Ví dụ thật, chữ "toán":
+
+t (âm đầu) + o (đệm) + a (chính) + n (cuối) + sắc (thanh), cộng ranh giới và dấu câu thành 7 con số: [5, 1, 0, 2, 2, 1, 0]
+
+Bảy con số. Hết. Không có bảng chữ cái, không có mảnh chữ lạ, và không có UNK. UNK là viết tắt của unknown, chỉ những từ mà model không biết, thường bị đọc sai hoặc bỏ qua. Ở cách làm này, tiếng Việt chuẩn không bao giờ rơi vào trường hợp đó.
+
+VÌ SAO 6,1 TRIỆU THAM SỐ VẪN ĐỌC RÕ
+
+"Tham số" hiểu đơn giản là số nơ-ron học được trong model. Các model TTS thường làm một mạch từ chữ đến âm thanh (dân trong ngành gọi là end-to-end), với vài chục đến vài trăm triệu tham số, vì nó phải học cả chính tả, ngữ pháp lẫn âm thanh.
+
+Ở đây phần xử lý văn bản (frontend) đã làm sạch trước: chuẩn hoá số, ngày, giờ, đơn vị, tách câu, xử lý từ ngoại lai, đặt dấu thanh đúng chỗ. Model chỉ còn một việc: từ 59 mục kia, dự đoán phổ mel, thời lượng và cao độ. Phổ mel là dạng "ảnh" của âm thanh mà model dùng để học, giống như một bức ảnh ghi lại tần số mạnh yếu theo thời gian. Việc ít thì model nhỏ vẫn đủ.
+
+Model âm học (acoustic) 6,1 triệu tham số, vocoder 13,5 triệu. Vocoder là bộ phận đổi phổ đó thành sóng âm để tai nghe được. Cả hai chạy bằng ONNX, một định dạng model chạy được trên nhiều máy mà không cần cài PyTorch.
+
+TẤT ĐỊNH NGHĨA LÀ GÌ
+
+Model không tự hồi quy, không lấy mẫu ngẫu nhiên. Cùng một câu thì ra cùng một file WAV, đến từng mẫu. Nghe có vẻ nhỏ, nhưng đây là điều kiện để làm sản phẩm: test được, so sánh được, sửa một chỗ là biết ngay chỗ đó tốt lên hay tệ đi.
+
+SỐ ĐO THẬT
+
+- Dữ liệu: 21,57 giờ raw, lọc còn 19,89 giờ sạch, train 17,9 giờ
+- Train: 60.000 bước, 0,346 giây mỗi bước, mỗi bước học 8 mẫu, trên Mac mini M6 32GB, hết 5 giờ 46 phút
+- Tập kiểm tra (holdout): sai số phổ âm thanh 4,0 dB, sai số thời lượng khoảng 1,37 khung
+- Thanh điệu: 0,9743, trong khi bản ghi âm người thật là 0,9835, thang 1 là cao nhất
+- Ngắt nghỉ: 0,825 trên thang 1
+- Tốc độ: RTF 0,045. RTF là tỷ lệ giữa thời gian máy chạy và độ dài audio, càng nhỏ càng nhanh. Nghĩa là 22,44 giây audio chỉ mất 1,01 giây xử lý, nhanh hơn khoảng 22 lần thời gian thực, chạy trên CPU của một máy chủ ảo (VPS)
+- Nghe so sánh (A/B): 24/24 câu chọn bản này so với một model khác chưa từng nghe giọng này
+
+Mình nhấn mạnh chỗ train, vì đây là phần nhiều bạn sinh viên quan tâm nhất: từ lúc có dữ liệu thô đến lúc có model đọc được là 5 giờ 46 phút, trên một chiếc Mac mini M6, dùng GPU tích hợp sẵn. Không thuê máy chủ, không cần card đồ họa rời.
+
+Chỗ này dễ hiểu lầm nên mình nói rõ: con số 5 giờ 46 là đo trên Mac mini M6. Code dùng PyTorch và tự chọn thiết bị, nên chạy được trên mấy loại máy sau.
+
+1. Card đồ họa rời của NVIDIA, kể cả card chơi game như RTX. Máy có CUDA là chạy.
+2. GPU tích hợp của Apple, như chiếc M6 trong bài đo.
+3. Google Colab bản GPU miễn phí, vì Colab cũng cho CUDA.
+4. Không có GPU thì vẫn chạy bằng CPU, chỉ là chậm hơn nhiều.
+
+Riêng TPU thì hiện chưa hỗ trợ, vì code chưa có phần chạy PyTorch trên TPU. Mình cũng chưa đo thời gian trên card rời hay trên Colab, nên không dám hứa con số cụ thể. Bạn nào chạy thử thì cho mình xin số, mình ghi lại vào tài liệu.
+
+Một lưu ý nhỏ: card yếu hoặc ít bộ nhớ card thì giảm số mẫu mỗi bước cho vừa, thời gian sẽ lâu hơn một chút.
+
+TỰ VIẾT TỪ ĐẦU, KHÔNG DÙNG FRAMEWORK TTS NÀO
+
+Phần mình thấy đáng nói nhất: gần như toàn bộ là code nằm trong repo.
+
+- Phần xử lý văn bản tiếng Việt: chuẩn hoá, tách âm tiết, từ điển, chuyển chữ thành âm, xử lý từ ngoại lai
+- Kiến trúc model âm học, cách chia thời lượng cho từng âm, các hàm loss (hàm đo model sai bao nhiêu)
+- Vòng train, lưu sẵn đặc trưng âm thanh để train nhanh hơn, bộ đo đánh giá
+- Xuất ONNX, phần chạy trên CPU, công cụ dòng lệnh, server
+- App desktop viết bằng Rust, app Android, iOS, extension Chrome/Edge, bản web chạy ngay trong trình duyệt
+
+Không dùng Coqui, ESPnet, Piper hay VITS có sẵn, cũng không train tiếp một model TTS của người khác. Package lõi chỉ phụ thuộc 3 thư viện: numpy, pyyaml, typer. Phần xử lý âm thanh và train là tuỳ chọn khi cài.
+
+Nói cho đúng và đủ: có ba thứ mình không tự viết. Thư viện PyTorch để train, bộ chạy ONNX Runtime để chạy model, và bộ vocoder Vocos đã train sẵn cho phần đổi phổ thành sóng. Vocos là model có sẵn, giấy phép MIT, tức dùng tự do. Repo có bản vocoder tự viết nhưng chất lượng chưa bằng nên bản đang chạy vẫn dùng Vocos. Mình không muốn nói quá là "tự viết 100%".
+
+ƯU ĐIỂM
+
+- Nhỏ: 6,1M cộng 13,5M tham số, file model nhẹ, chạy được trên máy không có GPU
+- Nhanh: nhanh hơn thời gian thực khoảng 20 đến 30 lần
+- Tất định: cùng câu ra cùng file, dễ test, dễ so sánh giữa các bản
+- Không có từ lạ với tiếng Việt chuẩn, dấu thanh không bao giờ sai vị trí
+- Đọc được số, ngày, giờ, đơn vị, công thức hoá học, toán, LaTeX
+- Train giọng mới không phải sửa kiến trúc: khoảng 15 đến 20 giờ dữ liệu sạch là đủ
+- 6 tiếng trên một máy phổ thông, sinh viên cũng làm được
+- Đa nền tảng: Windows, macOS, Linux, Android, iOS, extension, dòng lệnh, server, web
+- Chạy offline được, văn bản không rời khỏi máy
+- Mã nguồn mở giấy phép MIT, 2.942 test chạy qua, bộ tách âm tiết quét 49.104 tổ hợp không lỗi
+- Có sẵn bản nén nhẹ để nhúng vào app khác
+
+NHƯỢC ĐIỂM, NÓI THẲNG
+
+- Còn rè, rõ nhất ở thanh ngã và nặng. Đây là vùng giọng người có creak, tức dây thanh rung không đều, khó nhất trong cả bộ. Mình đã đo tách nguồn: cho phổ âm thật đi qua vocoder thì độ rung tăng 39 phần trăm, tức một phần lỗi nằm ở vocoder; còn độ ồn tụt khi model tự sinh, tức một phần nằm ở phổ âm do acoustic tạo ra. Bản train thêm cho vocoder đã thử và không đạt cổng kiểm tra, nên tạm quay lại Vocos gốc.
+- Nguyên nhân rè thì chưa chốt. Có thể do kiến trúc chưa đủ, có thể do dữ liệu chưa đủ sạch, cũng có thể cả hai. Dự án ưu tiên tốc độ và thời gian nghiên cứu ngắn, nên phần này để lại làm tiếp. Ai có kinh nghiệm vocoder hoặc xử lý creak thì mình rất muốn nghe.
+- Một model chỉ một giọng. Muốn nhiều giọng trong cùng một model thì phải thêm thông tin người nói vào đầu vào, hiện chưa làm.
+- Không zero-shot. Zero-shot nghĩa là model đọc được giọng mới mà chưa cần train, ở đây chưa có. Muốn giọng mới thì phải có 15 đến 20 giờ dữ liệu và căn thời gian từng âm bằng công cụ MFA.
+- Model mẫu giọng Ngọc Huyền dùng giấy phép CC BY-NC, tức chỉ được dùng cho nghiên cứu, không dùng thương mại.
+- Chưa điều khiển được cảm xúc. Có đổi tốc độ đọc, nhưng ngắt nghỉ do model tự quyết.
+- Câu dài phải chia nhỏ, mỗi đoạn tối đa khoảng 43 giây.
+- Tiếng Việt là chính, từ ngoại lai đọc theo luật dự phòng nên đôi khi chưa chuẩn.
+- 17,9 giờ dữ liệu là nhỏ so với các model lớn, nên chất lượng phụ thuộc rất nhiều vào độ sạch của dữ liệu.
+
+DÀNH CHO BẠN ĐANG HỌC AI
+
+Nếu bạn muốn một dự án đọc được từ đầu đến cuối, repo này có đủ: frontend, model, train, đánh giá, xuất model, triển khai, và cả những lần trượt cổng được ghi lại trong tài liệu. Chạy thử chỉ cần CPU, không cần GPU.
+
+Mình nghĩ đây cũng là bài học hay: không phải cứ model to mới làm được việc. Hiểu dữ liệu trước, chia bài toán đúng, thì model nhỏ vẫn đi xa.
+
+Nghe thử: tts.vifast.org
+Mã nguồn: https://github.com/vifast-oss/ViFastTts
+
+Góp ý gì mình cũng nhận, nhất là chỗ nào mình đang hiểu sai.
+
+#TTS #AI #TiếngViệt #NghiệnAI #OpenSource #MachineLearning

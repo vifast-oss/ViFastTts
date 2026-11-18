@@ -1,62 +1,65 @@
-# Bài đăng Facebook — ViFastTts (bản chính)
+# Bài đăng Facebook ViFastTts (bản dễ đọc, không dùng gạch ngang dài)
 
-> Ảnh đi kèm: `fb-vifasttts-1080x1350.png` (1080×1350 @2x = 2160×2700) ·
-> nguồn HTML: `fb-vifasttts-1080x1350.html` · link quảng cáo: https://tts.vifast.org/
+> Ảnh đi kèm: `fb-vifasttts-1080x1350.png` (1080×1350, bản 2x 2160×2700)
+> Nguồn HTML: `fb-vifasttts-1080x1350.html`
+> Link: https://tts.vifast.org/
 
 ---
 
-**Đọc tiếng Việt thành giọng nói — miễn phí, không cần đăng ký 🎙️**
+Đọc tiếng Việt thành giọng nói, miễn phí, không cần đăng ký.
 
-Dán văn bản → bấm **Đọc** → nghe. Không cài app, không tạo tài khoản, không nhập thẻ.
+Bạn dán văn bản vào, bấm Đọc, là nghe được ngay. Không phải cài app, không tạo tài khoản, không nhập thẻ.
 
-Mình giữ đúng 4 điều ở ViFastTts:
+Mình làm ViFastTts với 4 điều đơn giản:
 
-💸 **Miễn phí thật** — mở là dùng, không quảng cáo chen ngang, không cắt bớt câu.
-⚡ **Nhanh thật** — 20 giây audio xử lý chưa tới 1 giây, ngay trên CPU (RTF ≈ 0,03, tức nhanh gấp ~30 lần thời gian thực). Model chỉ 6,1 triệu tham số, không cần GPU.
-📱 **Chạy trên mọi thiết bị** — điện thoại, máy tính bảng, PC, Mac, Linux: mở web là chạy. Có thêm app Windows/macOS/Linux/Android và extension Chrome/Edge, tải model về là đọc offline.
-🎤 **Và bạn có thể tạo giọng của riêng mình** — toàn bộ mã nguồn mở: thu âm giọng mình, train lại, rồi thêm vào app như một giọng mới. Mỗi model là một người nói riêng — không lẫn giọng, không cần chọn speaker.
+1. Miễn phí thật
+Mở là dùng. Không quảng cáo chen ngang, không bắt trả tiền mới cho nghe hết câu.
 
-Đọc đúng chỗ khó của tiếng Việt: 25 âm đầu · 2 âm đệm · 15 âm chính · 11 âm cuối · 6 thanh điệu (264 vần), từ điển hơn 200 mục, có quy tắc riêng cho hoá học / toán / lý / LaTeX.
+2. Nhanh thật
+Một đoạn audio 20 giây chỉ mất chưa tới 1 giây để tạo xong. Nhanh hơn khoảng 30 lần so với thời gian nghe. Máy thường cũng chạy được, không cần card đồ họa.
 
-Dùng để làm gì?
-· Nghe báo, nghe truyện khi đang bận tay
-· Chuyển tài liệu, giáo trình thành audio để học
-· Voice-over cho video, clip ngắn
-· Gắn giọng đọc tiếng Việt vào app của bạn qua API
+3. Dùng được trên mọi thiết bị
+Điện thoại, máy tính bảng, laptop, PC, Mac, Linux, mở web là chạy. Có thêm app cho Windows, macOS, Linux, Android và tiện ích cho trình duyệt Chrome. Tải giọng về máy thì đọc được cả khi không có mạng.
 
-👉 **Thử ngay, miễn phí: https://tts.vifast.org/**
+4. Tự tạo giọng của riêng bạn
+Mã nguồn mở, ai cũng tải về xem và sửa được. Bạn thu âm giọng mình, dạy lại cho app, rồi thêm vào như một giọng mới. Mỗi giọng là một người riêng, không bị lẫn.
+
+ViFastTts đọc đúng những chỗ tiếng Việt hay sai: dấu thanh, từ khó, tên riêng, cả công thức hóa học, toán, lý.
 
 Lưu ý để dùng cho đúng: model mẫu đang chạy cho mục đích nghiên cứu / phi thương mại; vui lòng không dùng để giả giọng người khác. Code mở MIT hoặc Apache-2.0 — ai muốn tự train giọng của mình thì repo ở comment.
 
-#ViFastTts #TTS #TextToSpeech #TiếngViệt #AITiếngViệt #MãNguồnMở
+Bạn có thể dùng để:
+- Nghe báo, nghe truyện khi đang bận tay
+- Nghe tài liệu, giáo trình thay vì ngồi đọc
+- Làm giọng đọc cho video, clip ngắn
+- Gắn giọng đọc tiếng Việt vào app của bạn
+
+Thử ngay, miễn phí: https://tts.vifast.org/
+
+Một lưu ý nhỏ: giọng mẫu đang dùng cho mục đích nghiên cứu, chưa dùng cho mục đích thương mại, và mong mọi người đừng dùng để giả giọng người khác.
+
+#ViFastTts #TTS #TiếngViệt #AITiếngViệt
 
 ---
+
+## Bản ngắn (dùng cho Story hoặc caption phụ)
+
+Đọc tiếng Việt thành giọng nói, miễn phí, không cần đăng ký.
+Dán văn bản, bấm Đọc là nghe. Chạy trên điện thoại, máy tính, mọi thiết bị. Và bạn còn tự tạo được giọng của riêng mình.
+Thử: https://tts.vifast.org/
 
 ## Bình luận đầu tiên (nên ghim)
 
-Mã nguồn mở + model: https://github.com/vifast-oss/ViFastTts
-Model trên Hugging Face: https://huggingface.co/dvchd/vifasttts-ngochuyen-small
-Góp ý / báo lỗi đọc sai: bấm **Góp ý** ngay trên trang tts.vifast.org — mình đọc hết.
-
----
-
-## Bản ngắn (dùng cho Story / quảng cáo / caption phụ)
-
-Đọc tiếng Việt thành giọng nói — miễn phí, không cần đăng ký, chạy trên mọi thiết bị.
-Dán văn bản, bấm Đọc là nghe. Nhanh gấp ~30 lần thời gian thực, và bạn còn tự tạo được giọng của riêng mình.
-👉 tts.vifast.org
-
----
+Mã nguồn mở: https://github.com/vifast-oss/ViFastTts
+Giọng mẫu trên Hugging Face: https://huggingface.co/dvchd/vifasttts-ngochuyen-small
+Đọc sai chỗ nào thì bấm Góp ý ngay trên trang tts.vifast.org, mình đọc hết.
 
 ## Ghi chú khi đăng
 
-- Ảnh 4:5 (1080×1350) chiếm nhiều diện tích feed trên mobile; nếu chạy quảng cáo
-  thì dùng cùng ảnh này, tiêu đề phụ nên là "Miễn phí · Không cần đăng ký".
-- Dòng đầu tiên hiển thị trước nút "Xem thêm": giữ hook trong ~120 ký tự đầu.
-- Nếu muốn giảm rủi ro chính sách: bỏ chữ "miễn phí" ở dòng đầu và để ở dòng 2,
-  hoặc thêm "demo nghiên cứu" ngay trong caption (đã có ở cuối bài).
-- Số liệu dùng trong bài (RTF, tham số, 264 vần, >200 mục từ điển) lấy từ
-  `README.md` và `deploy/vifasttts_web/static/index.html`. Nếu đổi model/ONNX
-  thì cập nhật lại cả bài lẫn ảnh.
-- Model mẫu Ngọc Huyền là CC BY-NC 4.0 (nghiên cứu, phi thương mại) — đừng dùng
-  câu quảng cáo ngụ ý được dùng thương mại cho giọng mẫu này.
+- Ảnh 4:5 (1080×1350) chiếm nhiều diện tích feed trên mobile.
+- Dòng đầu hiện trước nút Xem thêm, nên giữ câu mở trong khoảng 120 ký tự đầu.
+- Số liệu trong bài (20 giây, 1 giây, 30 lần) lấy từ trang chủ tts.vifast.org và README.
+  Nếu đổi model hoặc đo lại thì sửa cả bài lẫn ảnh.
+- Giọng mẫu Ngọc Huyền là CC BY-NC 4.0 (nghiên cứu, phi thương mại), nên đừng viết
+  câu ngụ ý được dùng thương mại cho giọng mẫu này.
+- Không dùng gạch ngang dài trong bài; nếu cần ngắt ý thì xuống dòng hoặc dùng dấu phẩy.
