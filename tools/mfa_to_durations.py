@@ -163,7 +163,8 @@ def score_drop_ids(scores: dict[str, float], fraction: float) -> set[str]:
 
 def convert_manifest(manifest: str | Path, textgrid_dir: str | Path, out_path: str | Path, *,
                      sample_rate: int = 24000, hop_length: int = 256,
-                     drop_score_ids: set[str] | None = None) -> dict[str, Any]:
+                     drop_score_ids: set[str] | None = None,
+                     hard_phone_seconds: float = HARD_PHONE_SECONDS) -> dict[str, Any]:
     """Chuyển một manifest: thêm `durations`/`gaps`/`lead_frames` (+`pauses`), loại clip lỗi."""
     from vifasttts.data.features import load_wav
 
@@ -191,8 +192,8 @@ def convert_manifest(manifest: str | Path, textgrid_dir: str | Path, out_path: s
         words = [(a, b, t) for a, b, t in tiers.get("words", []) if t.strip()]
         phones = tiers.get("phones", [])
         spoken = [(a, b) for a, b, label in phones if label.strip().lower() not in SILENCE_PHONES]
-        if any((b - a) > HARD_PHONE_SECONDS for a, b in spoken):
-            drop(sample_id, f"phone > {HARD_PHONE_SECONDS:.1f}s")
+        if any((b - a) > hard_phone_seconds for a, b in spoken):
+            drop(sample_id, f"phone > {hard_phone_seconds:.1f}s")
             continue
         spoken = _duration_seconds(words)
         if any(value > HARD_SYLLABLE_SECONDS for value in spoken):
@@ -248,6 +249,8 @@ def main() -> None:
     parser.add_argument("--report", default=None, help="File JSON report tổng")
     parser.add_argument("--mfa-db", default=None, help="DB MFA (sau align) để lọc 10%% score thấp nhất (C4)")
     parser.add_argument("--score-drop-fraction", type=float, default=0.10)
+    parser.add_argument("--hard-phone-seconds", type=float, default=HARD_PHONE_SECONDS,
+                        help="Ngưỡng phone dài (giây); mặc định 0.5")
     args = parser.parse_args()
 
     drop_score_ids: set[str] = set()
@@ -263,7 +266,8 @@ def main() -> None:
         out_path = Path(args.out_dir) / f"{name}_dur.jsonl"
         stats = convert_manifest(manifest, args.textgrid_dir, out_path,
                                  sample_rate=args.sample_rate, hop_length=args.hop_length,
-                                 drop_score_ids=drop_score_ids or None)
+                                 drop_score_ids=drop_score_ids or None,
+                                 hard_phone_seconds=args.hard_phone_seconds)
         report[name] = stats
         print(f"{name}: giữ {stats['kept']}/{stats['clips']} clip · 1-frame {stats['one_frame']} "
               f"· median {stats['median_ms']} ms · p95 {stats['p95_ms']} ms · loại {stats['dropped']}")
