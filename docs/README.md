@@ -19,6 +19,7 @@
 | Chấm một checkpoint | `docs/EVAL_TOOLS.md` |
 | Benchmark N0 + model ngoài | `docs/BENCHMARK_N0.md` |
 | Đối chiếu ASR mới với caption YouTube (Viên Minh) | `docs/ASR_CROSSCHECK.md` |
+| Dữ liệu/train/chấm bản Viên Minh small | `docs/VIENMINH_SMALL.md` |
 | Train lại N0 | `docs/TRAINING_N0.md` |
 | Triển khai ONNX/demo | `docs/handoff/N0_DEPLOY.md` |
 | Xem quyết định Q | `docs/Q_ONSET.md` |

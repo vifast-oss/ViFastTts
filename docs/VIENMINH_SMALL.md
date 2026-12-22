@@ -1,0 +1,105 @@
+# Viên Minh small — dữ liệu, huấn luyện, chấm
+
+Trạng thái cập nhật: **23/12/2026** (đang train bản p75). Đây là nguồn trạng thái riêng cho
+giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở `docs/ASR_CROSSCHECK.md`.
+
+## 1. Nguồn và quyền sử dụng
+
+- 17 video YouTube kênh Tổ đình Bửu Long (`@todinhbuulong`), khóa 2026; đã có sự đồng ý của
+  thầy/chùa. Dùng nội bộ, không commit dữ liệu/audio vào git.
+- Tổng sau tách clip: **5.253 clip / 25,40 h**; sau diarization còn **4.909 clip / 23,925 h**
+  (anchor fail `gI84…` 69 clip, `kGWX…` 1 clip).
+- Sau lọc prepare còn **3.805 clip / 18,612 h**; chia train/val/holdout:
+  **3.535 / 17,319 h**, **164 / 0,787 h**, **106 / 0,506 h** (trước MFA).
+- Lý do loại ở prepare: parse_bad 127, fallback 113, too_few 14, too_slow 92, annotation 79,
+  diar_other 1.104, clipping 46, noisy 46, too_short 1.
+
+## 2. MFA và ngưỡng phone
+
+MFA chuỗi S0–S3b (TextGrid → durations → cắt 3–10 s → seg_durations):
+
+- Bản ngưỡng gốc `HARD_PHONE_SECONDS = 0,5 s`:
+  - train 10.360 segment / **8,060 h**; val 533 / 0,410 h; holdout 201 / 0,179 h;
+  - loại train: 1.108 clip vì `phone > 0,5s`, 170 clip C4 (5% điểm thấp); val 40 + 12;
+    holdout 50 + 8.
+  - Còn 2.257 / 112 / 48 clip.
+- **Phát hiện (23/12)**: quét TextGrid cho thấy **1.132 clip train** có phone >0,5 s; trong đó
+  **667 clip chỉ vượt 0,5–0,75 s** (0,51–0,72 s), 465 clip >0,75 s, 230 >1,0 s, 87 >1,5 s,
+  34 >2,0 s. Phần lớn bị loại sát ngưỡng → ngưỡng 0,5 s quá nghiêm.
+- **Bản p75** (nới `--hard-phone-seconds 0,75`, vẫn giữ C4 5%):
+  - train **2.897 clip / 13.430 segment / 10,436 h**;
+  - val 140 clip / 677 segment / 0,518 h;
+  - holdout 78 clip / 344 segment / 0,300 h;
+  - loại: train 453 phone >0,75 s, 170 C4, 15 âm tiết >1 s; val 12 + 12; holdout 20 + 8.
+  - So với bản gốc: **+2,376 h train** (10,436 vs 8,060), +0,108 h val, +0,121 h holdout.
+- Ngưỡng phone đã thêm CLI `tools/mfa_to_durations.py --hard-phone-seconds` (commit `1cdb580`),
+  không sửa mặc định 0,5 s.
+
+## 3. Huấn luyện
+
+- Recipe giữ nguyên small b8 (`v2_slot5`, 6,1M), config `configs/small_vienminh.yaml`.
+  Cache `cache/vienminh_v2`.
+- **Train gốc 0,5 s** (bắt đầu 16:34, dừng 23:35 ở ~19k):
+  - best tạm **8000** val mel hữu thanh **0,5797**;
+  - 10k 0,6037 · 11k 0,5967 · 12k 0,6037 · 13k 0,6271 · 14k 0,6011 · 15k 0,6026 ·
+    16k 0,6175 · 17k 0,6332 · 18k 0,6119 · 19k 0,6443;
+  - sau 18k xấu dần → dừng, giữ best 8000, không deploy.
+- **Train p75** từ đầu (23:37), config `configs/small_vienminh_p75.yaml`,
+  output `runs/acoustic_vienminh_p75`, log `artifacts/vienminh/chain_train_p75.log`:
+  - probe 100 bước: 0,738 s/bước, 3,0 GB MPS, loss 16,59;
+  - val 1000: **0,6493** (bản gốc 0,6897); val 2000: **0,6336** (bản gốc 0,6591).
+  - Đang chạy tới 60k.
+- f0 stats p75: `data/vienminh/f0_stats_p75.json` (local, `r5b_segment_stats`, sample 2500).
+
+## 4. Chấm bản gốc 0,5 s
+
+`artifacts/eval_vienminh_8000/` (log `artifacts/eval_vienminh_8000.log`):
+
+| mốc | tf_syl val | free holdout | CER | tone real val | thanh A/B/C |
+|---|---|---|---|---|---|
+| 4000 | 6,7 dB | 10,0 dB | 0,565 | 0,6531 | C 0,337 |
+| 8000 (best) | **6,5 dB** | **9,4 dB** | **0,255** | 0,6531 | 0,6878 / 0,6776 / 0,3917 |
+
+Tham chiếu N0: val/holdout ~4,0 dB, CER 0,1977, tone 0,762; N0 small 60k / 17,9 h, val mel
+~0,2632. Bản Viên Minh còn kém N0 ở cả mel lẫn CER; cần chấm lại sau p75.
+
+## 5. ASR đối chiếu
+
+- Full Cohere 2.0 trên 2.417 clip đã align: **WER 0,2923**, CER 0,2656, RTF 0,066.
+- ASR **không phải ground truth**: sửa được một số Pali (tư tác, trạo cử phóng dật, thực tánh
+  chân đế) nhưng sai/hallucinate (lặp "rõ biết", "quạt máy" → "cuộc máy", "sợ" → "sờ",
+  "quy y" → "quý"). Chỉ dùng làm flag/đối chiếu; không tự thay caption.
+- Chi tiết + bảng lỗi: `docs/ASR_CROSSCHECK.md` mục 9–10.
+
+## 6. Lệnh nhanh
+
+```bash
+# p75 manifests (đã có local)
+# MFA align đã xong; tạo lại manifests:
+python tools/mfa_to_durations.py --textgrid-dir data/vienminh/mfa_aligned_vm \
+  --manifest data/vienminh/splits/train.jsonl --manifest data/vienminh/splits/val.jsonl \
+  --manifest data/vienminh/splits/holdout.jsonl --out-dir data/vienminh/manifests_p75 \
+  --mfa-db "$HOME/Documents/MFA/mfa_corpus_vm/mfa_corpus_vm.db" --score-drop-fraction 0.05 \
+  --hard-phone-seconds 0.75
+
+# train p75
+.venv/bin/vifasttts train-v2 --config configs/small_vienminh_p75.yaml \
+  --train-manifest data/vienminh/manifests_p75/train_dur_seg_slot4.jsonl \
+  --val-manifest data/vienminh/manifests_p75/val_dur_seg_slot4.jsonl \
+  --output runs/acoustic_vienminh_p75
+
+# chấm
+RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
+  CFG=runs/acoustic_vienminh_p75/resolved_config.json \
+  MAN=data/vienminh/manifests_p75 F0_STATS=data/vienminh/f0_stats_p75.json \
+  OUT=artifacts/eval_vienminh_p75 RULER_DIR=artifacts/tone_path_vienminh_p75 \
+  tools/vienminh_eval.sh
+```
+
+## 7. Quyết định & việc còn lại
+
+- Quyết định 23/12: **nới ngưỡng 0,5 → 0,75 s** để thu hồi 667 clip sát ngưỡng; giữ C4 5%;
+  đây là đánh đổi dữ liệu/độ sạch, đã thấy cải thiện val sớm. Nếu p75 60k không vượt bản gốc
+  đáng kể thì quay lại ngưỡng 0,5 s.
+- Còn: chạy hết 60k, chấm p75 @best (mel, CER, thanh, rè), so N0; nếu đạt thì export ONNX +
+  demo nghe thử; **chưa deploy** (live đang là N0 Ngọc Huyền).
