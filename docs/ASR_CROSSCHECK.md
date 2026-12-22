@@ -1,0 +1,114 @@
+# Đối chiếu ASR cho dữ liệu Viên Minh (pilot 22/12/2026)
+
+Tài liệu này ghi lại câu hỏi "có nên dùng ASR mới để đối chiếu caption YouTube không",
+kết quả pilot và quyết định. **Chưa thay caption hàng loạt**; caption vẫn là baseline,
+ASR là lớp kiểm tra/đề xuất sửa, MFA vẫn là trọng tài cuối.
+
+## 1. Câu hỏi
+
+Caption YouTube của 17 video Viên Minh (2026) do YouTube tự tạo, có thể sai/thiếu từ,
+nhất là thuật ngữ Pali và các đoạn bị cắt theo timing. Trước đây `PhoWhisper-large`
+(2024) chạy local chậm (23,9 s cho clip 19,5 s) và ra text kém hơn caption trên clip thử,
+nên đã không dùng. Đến 22/12/2026 có các model mở mới tốt hơn nhiều; cần biết có đáng
+dùng chúng để đối chiếu không, với chi phí local gần bằng 0.
+
+## 2. Model đã thử
+
+| Model | Giấy phép | Tham số | Vai trò |
+|---|---|---:|---|
+| [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | Apache 2.0 | 2B | Ứng viên chính: verbatim/clean, word timestamp, forced aligner |
+| [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | Apache 2.0 | 450M | Bản nhanh |
+| [Eliana-ASR-2.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi) | CC-BY-NC-SA 4.0 | 353M | Chuyên tiếng Việt, offline/streaming; license phi thương mại |
+| [Qwen3-ASR-1.7B-hf](https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf) | Apache 2.0 | 1,7B | Model độc lập; có prompt từ vựng |
+
+Không dùng trong pilot: `Voxtral-Mini-4B-Realtime-2602` (card HF không liệt kê tiếng
+Việt), `QUAN-Transcribe-1.0` (gated + license Gemma), `PhoWhisper-large` (cũ). Các ứng
+viên khác: `VibeVoice-ASR` (MIT, 60 phút/1 pass, hotword — nặng 17GB, để sau),
+`Nemotron-3.5-ASR-0.6B` (OpenMDW, streaming), `Whisper large-v3-turbo` (baseline).
+
+## 3. Thiết lập
+
+- Env riêng `/Users/mps/asr_env`: transformers 5.27.1, torch 2.16.0, eliana-asr 2.0.0
+  (không đụng `.venv` của repo đang chạy diarization).
+- Mẫu: `artifacts/asr_pilot/sample.jsonl` — 32 clip, 555,2 s:
+  - 30 clip sạch đã diarization (`other_s < 0.5`), 6+6+6+4+4+4 từ 7sSi/Q6P1/0T56/uPWy/ulj/R0d;
+  - 2 clip bị `vienminh_prepare` loại vì caption `parse_bad`/`fallback`
+    (R0d2vMDKQWs_0114 và _0133, lỗi "thấtc").
+- `text_norm` của caption là tham chiếu; WER/CER ở đây **so với caption**, không phải
+  ground truth. Caption có thể sai/thiếu.
+- Công cụ: `tools/asr_pilot_sample.py`, `tools/asr_crosscheck.py`,
+  `tools/asr_pilot_aggregate.py`; test `tests/test_asr_crosscheck.py`.
+- Lệnh ví dụ:
+
+```bash
+/Users/mps/asr_env/bin/python tools/asr_crosscheck.py \
+  --sample artifacts/asr_pilot/sample.jsonl \
+  --model-id CohereLabs/cohere-transcribe-2.0 \
+  --cohere-mode verbatim --language vi \
+  --out artifacts/asr_pilot/transcripts/cohere20_verbatim.jsonl
+```
+
+## 4. Kết quả
+
+| Lần chạy | WER so caption | CER so caption | RTF (thời gian/audio) |
+|---|---:|---:|---:|
+| Cohere 2.0 verbatim | 0,3388 | 0,2988 | 0,165 |
+| Cohere 2.0 clean | 0,3420 | 0,3022 | 0,108 |
+| Cohere 2.0 Nano verbatim | 0,3600 | 0,3077 | 0,083 |
+| Eliana 2.0 | 0,3384 | 0,2964 | 1,325 |
+| Qwen3-ASR 1.7B (plain) | 0,3636 | 0,3053 | 0,236 |
+| Qwen3-ASR 1.7B (prompt từ vựng) | 0,3616 | 0,3062 | 0,174 |
+
+RTF trên M6 MPS cho Cohere/Nano/Qwen; Eliana chạy theo package (CPU) nên chậm hơn nhiều.
+Bất đồng cặp (WER trung bình): Cohere verbatim–clean 0,0091; Cohere–Nano 0,0607;
+Cohere–Eliana 0,0669; Cohere–Qwen 0,0873; Qwen plain–prompt 0,0310.
+
+## 5. Quan sát
+
+1. **Caption thường bị cắt ngắn** so với audio clip: ví dụ 7sSi_0037 caption chỉ
+   "chứ nó không có không có nhất định là" trong khi ASR nghe thêm "phải theo đuổi một
+   cái đối tượng nào"; 7sSi_0076 caption dừng ở "cái giấc ngủ", ASR còn phần "Nhưng mà
+   khi mà tâm mình bình an...". WER so caption vì thế **phạt ASR oan** ở các clip này.
+2. **ASR có lỗi thuật ngữ riêng**: cả Cohere/Eliana/Qwen đọc "gieo duyên" thành "giao
+   duyên" ở 7sSi_0163 (Nano lại đúng "gieo duyên"); "dâng y" → "dân y"; "xả kỷ vị tha" →
+   "xạ kỵ"; "thất giác chi" → Cohere "sắc giác chi", Eliana "thực giác chi", **Qwen đúng
+   "thất giác chi"**. Qwen prompt từ vựng không cải thiện đáng kể (WER 0,3636 → 0,3616).
+3. **R0d2vMDKQWs_0114/0133**: đây là clip bị loại vì caption "thấtc". Qwen sửa được
+   thành "thất giác chi"; Cohere thành "sắc giác chi"; Eliana "thực giác chi"; caption
+   vẫn "thấtc". Đây là ứng viên **cứu dữ liệu** nếu có đồng thuận + MFA.
+4. Cohere 2.0 verbatim và Eliana 2.0 gần nhau về WER; Cohere nhanh hơn nhiều và license
+   Apache. Nano nhanh nhất nhưng kém hơn ~2-3 điểm WER. Qwen 1.7B là model độc lập tốt,
+   có lợi thế riêng ở "thất giác chi", nhưng tổng thể kém Cohere/Eliana một chút.
+5. Chưa có ground truth người; cần MFA/nghe tay trước khi quyết định sửa hoặc thay.
+
+## 6. Quyết định tạm thời
+
+- **Không thay caption toàn bộ**. Dùng các model như lớp **đối chiếu/flag**:
+  Cohere 2.0 verbatim (chính), Eliana 2.0 (kiểm tra độc lập, chỉ khi chấp nhận license
+  NC-SA), Qwen 1.7B (độc lập; tốt cho một số thuật ngữ). Nano chỉ để chạy nhanh.
+- Ưu tiên dùng ASR để:
+  1. **cứu các clip bị loại vì caption** (parse_bad/fallback) nếu model đồng thuận và
+     MFA xác nhận;
+  2. **cờ các clip** mà model đồng thuận khác caption (caps/thiếu từ), rồi MFA/nghe tay;
+  3. **bổ sung đoạn bị caption cắt** ở các clip có bằng chứng audio khớp.
+- **MFA vẫn là trọng tài** cho nhãn âm thanh — text; ASR không thay MFA. Khi có quyết
+  định sửa text, cần chạy lại `vienminh_prepare` → MFA → durations; không sửa tay sau MFA.
+- Nếu làm full: ưu tiên **Cohere 2.0 verbatim** trên corpus sạch cuối (ước tính ~2,5 h cho
+  15 h audio ở RTF 0,165), có thể thêm Qwen cho các clip bất đồng. Eliana full rất chậm
+  trên CPU hiện tại; chỉ chạy mẫu/đối chứng.
+
+## 7. Giới hạn
+
+- Pilot 32 clip, 1 vùng dữ liệu (các kim liệu 2026); chưa đại diện toàn bộ 17 video.
+- WER so caption bị lệch do caption ngắn; số liệu chỉ để sàng lọc model.
+- License Eliana là CC-BY-NC-SA 4.0: không phù hợp nếu cần phát hành thương mại/share-alike
+  không mong muốn; Cohere/Qwen Apache 2.0 an toàn hơn.
+- Word timestamp/forced aligner của Cohere mới được đánh giá kỹ trên en/fr/nl; tiếng Việt
+  vẫn dùng MFA.
+
+## 8. Việc tiếp theo
+
+1. Chờ diarization 17 shard xong → merge → prepare cuối (drop list) → MFA.
+2. Quyết định có chạy full ASR Cohere 2.0 trên corpus sạch cuối hay chỉ chạy các clip
+   bất đồng/dropped; mọi thay đổi text phải quay lại bước prepare + MFA.
+3. Ghi số liệu ASR/MFA vào `docs/ACOUSTIC_V2.md` khi có kết quả cuối.

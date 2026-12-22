@@ -18,6 +18,7 @@
 | Xem thiết kế/đo acoustic v2 | `docs/ACOUSTIC_V2.md` |
 | Chấm một checkpoint | `docs/EVAL_TOOLS.md` |
 | Benchmark N0 + model ngoài | `docs/BENCHMARK_N0.md` |
+| Đối chiếu ASR mới với caption YouTube (Viên Minh) | `docs/ASR_CROSSCHECK.md` |
 | Train lại N0 | `docs/TRAINING_N0.md` |
 | Triển khai ONNX/demo | `docs/handoff/N0_DEPLOY.md` |
 | Xem quyết định Q | `docs/Q_ONSET.md` |
@@ -94,6 +95,7 @@
 | `docs/APPLE_SILICON.md` | MPS/MLX/ANE, provider ONNX trên Mac |
 | `docs/DATA_PIPELINE.md` | Pipeline dữ liệu từ YouTube → manifest |
 | `docs/YOUTUBE_DATASET.md` | `vifasttts youtube-fetch` và giấy phép dữ liệu |
+| `docs/ASR_CROSSCHECK.md` | Pilot 22/12/2026: Cohere 2.0/Eliana/Qwen vs caption; quyết định chỉ đối chiếu, chưa thay caption |
 | `docs/VOCODER_VOCOS.md` | Vocos pretrained + fine-tune, quy trình chốt (N0 dùng pretrained) |
 
 ### 2.4 Nghiên cứu & tham chiếu
