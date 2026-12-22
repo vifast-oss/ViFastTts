@@ -108,7 +108,20 @@ Cohere–Eliana 0,0669; Cohere–Qwen 0,0873; Qwen plain–prompt 0,0310.
 
 ## 8. Việc tiếp theo
 
-1. Chờ diarization 17 shard xong → merge → prepare cuối (drop list) → MFA.
-2. Quyết định có chạy full ASR Cohere 2.0 trên corpus sạch cuối hay chỉ chạy các clip
+1. Diarization + prepare cuối đã chạy (22/12/2026): 4.909 clip / 23,925 h trước lọc
+   người nói; `diar_other` loại 1.104 clip; còn 3.805 clip / 18,612 h. Chia: train
+   3.535 clip / 17,319 h; val 164 / 0,787 h; holdout 106 / 0,506 h. Các bộ lọc khác:
+   `parse_bad` 127, `fallback` 113, `too_slow` 92, `annotation` 79, `clipping` 46,
+   `noisy` 46. Anchor diarization không đạt: gI84 69 clip, kGWX 1 clip (đã bị drop/loại
+   theo ngưỡng; không ảnh hưởng split).
+2. MFA S0–S3b xong (22/12, `tools/vienminh_chain.sh`), cache `cache/vienminh_v2`,
+   f0 `data/vienminh/f0_stats_v2.json`. Segment sau cut: train 10.360 / 8,060 h (gồm
+   khoảng nghỉ), val 533 / 0,410 h, holdout 201 / 0,179 h. Có 517 row N=1 trong train
+   (được `SlotDataset(min_syllables=2)` lọc, đúng bẫy MPS), 19 ở val, 10 ở holdout;
+   không có frame_range chồng lấn.
+3. Probe 100 bước: 0,737 s/bước, 3,8 GB MPS; loss 16,31 (b50) → 16,87 (b100), mel
+   0,72 → 0,78 — chưa giảm, cần theo dõi sát khi train đầy đủ. Train 60k bắt đầu
+   15:23, log `artifacts/vienminh/chain_train.log`.
+4. Quyết định có chạy full ASR Cohere 2.0 trên corpus sạch cuối hay chỉ chạy các clip
    bất đồng/dropped; mọi thay đổi text phải quay lại bước prepare + MFA.
-3. Ghi số liệu ASR/MFA vào `docs/ACOUSTIC_V2.md` khi có kết quả cuối.
+5. Ghi số liệu ASR/MFA vào `docs/ACOUSTIC_V2.md` khi có kết quả cuối.
