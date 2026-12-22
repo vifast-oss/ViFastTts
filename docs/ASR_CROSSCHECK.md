@@ -150,3 +150,22 @@ thấp** (lỗi im lặng). Đã sửa để đọc cả hai schema + test; lầ
 4. Quyết định có chạy full ASR Cohere 2.0 trên corpus sạch cuối hay chỉ chạy các clip
    bất đồng/dropped; mọi thay đổi text phải quay lại bước prepare + MFA.
 5. Ghi số liệu ASR/MFA vào `docs/ACOUSTIC_V2.md` khi có kết quả cuối.
+
+## 9. Bổ sung 22/12/2026: Whisper large-v3, PhoWhisper và nguồn sub
+
+- **Whisper large-v3** (openai, CPU, 32 clip pilot): WER so caption **0,4035**,
+  CER 0,3435, RTF 2,81 — **kém hơn** Cohere 2.0 verbatim (0,3388) và Eliana (0,3384).
+  MFA score **-0,0024744** vs caption **-0,00249**: gần trùng; MFA không phân định.
+- **PhoWhisper-large** (VinAI) bị **gated** trên Hugging Face; token hiện tại chưa có
+  quyền truy cập, nên chưa thử được. Có thể xin quyền rồi chạy lại cùng pipeline.
+- **Nguồn phụ đề**: 17 video đều **không có phụ đề thủ công**; YouTube chỉ có auto
+  captions (`vi`, `vi-orig` trùng nhau). Trang Trung Tâm Hộ Tông (Tổ đình Bửu Long)
+  có mp3 nhưng **không có transcript** và chất lượng thấp hơn (16 kHz / 32 kbps so
+  với 24 kHz mono của YouTube). Bộ mp3 budsas cũng không có transcript.
+- **Kết luận**: chưa có nguồn "audio + sub chất lượng cao" tốt hơn bản hiện có.
+  Giữ caption YouTube làm baseline; ASR chỉ dùng để **flag** clip bất đồng, ưu tiên
+  duyệt tay các clip lệch nặng + thuật ngữ Pali. Không thay caption hàng loạt.
+- **Ghi chú chẩn đoán "rè" ở 10k**: 10k không phải best (best tạm 8000, val mel
+  hữu thanh 0,5797); model mới 13–15k/60k và chỉ có 8,06 h train, so với N0 17,9 h
+  60k (val ~0,263). Cần tách hai nguyên nhân: **nhãn auto có nhiễu** và **chưa đủ
+  train/dữ liệu**; chưa thể quy một mình cho gán nhãn.
