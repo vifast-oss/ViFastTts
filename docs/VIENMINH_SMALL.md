@@ -1,6 +1,7 @@
 # Viên Minh small — dữ liệu, huấn luyện, chấm
 
-Trạng thái cập nhật: **23/12/2026** (đã dừng p75; ứng viên là bản gốc 0,5 s @8000). Đây là nguồn trạng thái riêng cho
+Trạng thái cập nhật: **23/12/2026** (đã dừng p75; ứng viên là bản gốc 0,5 s @8000;
+**model để nội bộ, không công khai**). Đây là nguồn trạng thái riêng cho
 giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở `docs/ASR_CROSSCHECK.md`.
 
 ## 1. Nguồn và quyền sử dụng
@@ -123,5 +124,11 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - **Kết quả 23/12**: đã dừng p75 ở ~8.350 bước; p75@8000 không vượt bản gốc 0,5 s về
   mel/CER/median, creak NANG cũng xấu hơn (HNR synth −2,63 vs −0,61 thật; bản gốc −1,54).
   → **quay lại bản gốc 0,5 s @8000** làm ứng viên small Viên Minh.
-- Còn: chấm/nghe thử bản gốc @8000 (đã có demo cũ), so N0; nếu đạt thì export ONNX +
-  demo nghe thử; **chưa deploy** (live đang là N0 Ngọc Huyền).
+- **Người dùng chốt 23/12: model để nội bộ, không công khai.** Không deploy lên
+  `tts.vifast.org`/HF Space; chỉ nghe thử nội bộ.
+- Đã export ONNX bản gốc @8000: `artifacts/onnx/vienminh_small/acoustic.onnx` (30 MB, FP32),
+  smoke-test `synthesize-onnx` 3,39 s (CPU). Chưa upload đi đâu.
+- Demo nghe thử bản @8000 (alpha 1,5, 8 clip val) + đối chiếu @10000: thư mục
+  `artifacts/listen_vienminh_best_a15/` (không commit; nguyên nhân rè cần tai người xác nhận).
+- Còn: chờ người dùng nghe @8000 xem còn rè không; nếu còn, so alpha 1,0 và các mốc creak
+  (bản gốc @8000 NANG Δ HNR −1,41) để quyết định có cần lọc/nhãn thêm.
