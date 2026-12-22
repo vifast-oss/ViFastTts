@@ -1,6 +1,6 @@
 # Viên Minh small — dữ liệu, huấn luyện, chấm
 
-Trạng thái cập nhật: **23/12/2026** (đang train bản p75). Đây là nguồn trạng thái riêng cho
+Trạng thái cập nhật: **23/12/2026** (đã dừng p75; ứng viên là bản gốc 0,5 s @8000). Đây là nguồn trạng thái riêng cho
 giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở `docs/ASR_CROSSCHECK.md`.
 
 ## 1. Nguồn và quyền sử dụng
@@ -49,7 +49,10 @@ MFA chuỗi S0–S3b (TextGrid → durations → cắt 3–10 s → seg_duration
   - probe 100 bước: 0,738 s/bước, 3,0 GB MPS, loss 16,59;
   - val 1000: **0,6493** (bản gốc 0,6897); val 2000: **0,6336** (bản gốc 0,6591).
     val 3000: 0,6200 (0,6495); val 4000: **0,6196** (0,6414).
-  - Đang chạy tới 60k.
+    val 5000: 0,6012 (0,6459); val 6000: **0,5847** (0,6094); val 7000: 0,6042
+    (0,6415); val 8000: 0,5883 (0,5797).
+  - **Đã dừng ở ~8.350 bước (23/12)**: p75 không vượt bản gốc về mel @8000
+    (0,5883 vs 0,5797) và CER chỉ ngang (xem §4). Best p75 theo mel là 6000.
 - f0 stats p75: `data/vienminh/f0_stats_p75.json` (local, `r5b_segment_stats`, sample 2500).
 
 ## 4. Chấm bản gốc 0,5 s
@@ -63,6 +66,18 @@ MFA chuỗi S0–S3b (TextGrid → durations → cắt 3–10 s → seg_duration
 
 Tham chiếu N0: val/holdout ~4,0 dB, CER 0,1977, tone 0,762; N0 small 60k / 17,9 h, val mel
 ~0,2632. Bản Viên Minh còn kém N0 ở cả mel lẫn CER; cần chấm lại sau p75.
+
+**CER p75 trên cùng holdout cũ** (60 clip, so trực tiếp bản gốc@8000):
+
+| checkpoint | CER mean | CER median | val mel |
+|---|---|---|---|
+| gốc 0,5 s @8000 | 0,2550 | 0,1625 | 0,5797 |
+| p75 @6000 | 0,4973* | 0,274 | 0,5847 |
+| p75 @8000 | **0,2544** | 0,2021 | 0,5883 |
+
+\* p75@6000 bị một clip text "À" ASR hallucinate "Hẹn gặp lại!" (CER 11); bỏ clip này
+mean còn ~0,325. Kết luận: p75@8000 **không vượt** bản gốc (mean ngang, median kém hơn,
+val mel kém hơn); nới ngưỡng không tạo lợi thế chất lượng.
 
 ## 5. ASR đối chiếu
 
@@ -105,5 +120,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Quyết định 23/12: **nới ngưỡng 0,5 → 0,75 s** để thu hồi 667 clip sát ngưỡng; giữ C4 5%;
   đây là đánh đổi dữ liệu/độ sạch, đã thấy cải thiện val sớm. Nếu p75 60k không vượt bản gốc
   đáng kể thì quay lại ngưỡng 0,5 s.
-- Còn: chạy hết 60k, chấm p75 @best (mel, CER, thanh, rè), so N0; nếu đạt thì export ONNX +
+- **Kết quả 23/12**: đã dừng p75 ở ~8.350 bước; p75@8000 không vượt bản gốc 0,5 s về
+  mel/CER/median, creak NANG cũng xấu hơn (HNR synth −2,63 vs −0,61 thật; bản gốc −1,54).
+  → **quay lại bản gốc 0,5 s @8000** làm ứng viên small Viên Minh.
+- Còn: chấm/nghe thử bản gốc @8000 (đã có demo cũ), so N0; nếu đạt thì export ONNX +
   demo nghe thử; **chưa deploy** (live đang là N0 Ngọc Huyền).
