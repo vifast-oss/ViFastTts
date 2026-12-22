@@ -65,6 +65,10 @@ FAKE_YTDLP = textwrap.dedent(
             Path(out + ".vi.json3").write_text(subs[vid], encoding="utf-8")
         sys.exit(0)
 
+    if os.environ.get("FAKE_403_BESTAUDIO") == "1" and opt("-f") == "bestaudio":
+        print("ERROR: unable to download video data: HTTP Error 403: Forbidden", file=sys.stderr)
+        sys.exit(1)
+
     seconds = float(os.environ.get("FAKE_SECONDS", "8"))
     amplitude = float(os.environ.get("FAKE_AMPLITUDE", "8000"))
     rate = 24000
@@ -131,12 +135,14 @@ def _options(tmp_path: Path, fake_ytdlp: Path, **overrides) -> FetchOptions:
     return FetchOptions(**defaults)
 
 
-def _set_fake_env(monkeypatch, entries=ENTRIES, subs=SUBS, seconds=8.0, amplitude=8000.0, fail=""):
+def _set_fake_env(monkeypatch, entries=ENTRIES, subs=SUBS, seconds=8.0, amplitude=8000.0, fail="",
+                  best_audio_403=False):
     monkeypatch.setenv("FAKE_ENTRIES", json.dumps({"entries": entries}))
     monkeypatch.setenv("FAKE_SUBS", json.dumps(subs))
     monkeypatch.setenv("FAKE_SECONDS", str(seconds))
     monkeypatch.setenv("FAKE_AMPLITUDE", str(amplitude))
     monkeypatch.setenv("FAKE_FAIL_IDS", fail)
+    monkeypatch.setenv("FAKE_403_BESTAUDIO", "1" if best_audio_403 else "0")
 
 
 def test_fetch_dataset_end_to_end(tmp_path: Path, fake_ytdlp: Path, monkeypatch):
@@ -395,3 +401,17 @@ def test_youtube_fetch_cli(tmp_path: Path, fake_ytdlp: Path, monkeypatch):
     assert "Tổng kết" in result.stdout
     assert (out / "manifest.jsonl").exists()
     assert (out / "dataset_card.md").exists()
+
+
+def test_download_audio_falls_back_when_bestaudio_403(tmp_path: Path, fake_ytdlp: Path,
+                                                       monkeypatch):
+    """Video 2026 có thể 403 riêng format bestaudio nhưng m4a 140 vẫn tải được."""
+    _set_fake_env(monkeypatch, best_audio_403=True)
+    options = _options(tmp_path, fake_ytdlp)
+    logs: list[str] = []
+    stats = fetch_dataset(options, log=logs.append)
+    assert stats["videos_processed"] == 2
+    assert stats["videos_error"] == 0
+    assert any("audio bestaudio bị 403" in line for line in logs)
+    assert (options.out / "raw" / "vidA.wav").exists()
+    assert (options.out / "manifest.jsonl").exists()

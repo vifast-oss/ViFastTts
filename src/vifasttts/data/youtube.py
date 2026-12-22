@@ -263,15 +263,30 @@ def download_audio(
             "Không tìm thấy ffmpeg. Cài bằng: pip install 'vifasttts[youtube]' "
             "(imageio-ffmpeg) hoặc brew install ffmpeg"
         )
-    command = [
-        *ytdlp, "--no-warnings", "-f", "bestaudio", "-x", "--audio-format", "wav",
-        "--postprocessor-args", f"ffmpeg:-ac 1 -ar {options.sample_rate} -c:a pcm_s16le",
-        "--retries", "3", "--extractor-retries", "3", "--fragment-retries", "3",
-        "--sleep-requests", str(options.sleep), "--sleep-interval", str(options.sleep),
-        "--ffmpeg-location", ffmpeg,
-        "-o", str(raw_dir / "%(id)s.%(ext)s"), video["url"],
-    ]
-    _run(command, log=log, retry_delay=options.retry_delay)
+    # `bestaudio` thường chọn webm/opus; một số video trả 403 riêng cho format đó
+    # dù format m4a 140 tải được (thấy với 2 video 2026). Thử lần lượt các format
+    # audio phổ biến; chỉ fallback khi lỗi là 403 — lỗi khác không do format.
+    last_error: RuntimeError | None = None
+    for selector in ("bestaudio", "140", "251"):
+        command = [
+            *ytdlp, "--no-warnings", "-f", selector, "-x", "--audio-format", "wav",
+            "--postprocessor-args", f"ffmpeg:-ac 1 -ar {options.sample_rate} -c:a pcm_s16le",
+            "--retries", "3", "--extractor-retries", "3", "--fragment-retries", "3",
+            "--sleep-requests", str(options.sleep), "--sleep-interval", str(options.sleep),
+            "--ffmpeg-location", ffmpeg,
+            "-o", str(raw_dir / "%(id)s.%(ext)s"), video["url"],
+        ]
+        try:
+            _run(command, log=log, retry_delay=options.retry_delay)
+            last_error = None
+            break
+        except RuntimeError as error:
+            last_error = error
+            if "403" not in str(error) and "Forbidden" not in str(error):
+                raise
+            log(f"    audio {selector} bị 403 — thử format kế tiếp")
+    if last_error is not None:
+        raise last_error
     if not target.exists():
         candidates = sorted(raw_dir.glob(f"{video['id']}.*.wav"))
         if not candidates:
