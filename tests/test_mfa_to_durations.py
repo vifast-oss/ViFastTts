@@ -238,3 +238,26 @@ def test_load_mfa_scores_va_loc_10_phan_tram(tmp_path: Path):
     dropped = score_drop_ids(scores, 0.34)  # 1/3 thấp nhất → s1
     assert dropped == {"s1"}
     assert score_drop_ids({}, 0.1) == set()
+
+
+def test_load_mfa_scores_schema_file_moi(tmp_path: Path):
+    import sqlite3
+
+    from tools.mfa_to_durations import load_mfa_scores
+
+    db = tmp_path / "mfa_new.db"
+    connection = sqlite3.connect(str(db))
+    connection.executescript(
+        "create table file (id integer primary key, name text, relative_path text);"
+        "create table utterance (id integer primary key, file_id integer, num_frames integer,"
+        " alignment_log_likelihood real);"
+    )
+    connection.execute("insert into file values (1, 'clip_a', '')")
+    connection.execute("insert into file values (2, 'clip_b', '')")
+    connection.execute("insert into utterance values (1, 1, 100, -500.0)")
+    connection.execute("insert into utterance values (2, 2, 50, -100.0)")
+    connection.commit()
+    connection.close()
+
+    scores = load_mfa_scores(db)
+    assert scores == {"clip_a": -5.0, "clip_b": -2.0}

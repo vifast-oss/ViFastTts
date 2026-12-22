@@ -81,6 +81,29 @@ Cohere–Eliana 0,0669; Cohere–Qwen 0,0873; Qwen plain–prompt 0,0310.
    có lợi thế riêng ở "thất giác chi", nhưng tổng thể kém Cohere/Eliana một chút.
 5. Chưa có ground truth người; cần MFA/nghe tay trước khi quyết định sửa hoặc thay.
 
+### 5.1 Chấm MFA trên cùng audio (pilot)
+
+`tools/asr_pilot_mfa.py` align lại 32 clip với 4 biến thể text bằng MFA, chấm
+`alignment_log_likelihood / num_frames` (cao hơn = khớp âm thanh hơn):
+
+| biến thể | n | mean score |
+| --- | ---: | ---: |
+| caption | 32 | -0,00249 |
+| cohere20_verbatim | 32 | -0,00247 |
+| eliana20 | 32 | -0,00247 |
+| qwen17_plain | 32 | -0,00247 |
+
+Chênh lệch rất nhỏ; ASR nhỉnh hơn ở 31/32 clip nhưng MFA không đủ mạnh để phân định.
+Điều này phù hợp với nhận xét caption thường cắt ngắn (ASR có thêm chữ nên khớp hơn
+một chút), nhưng lỗi thuật ngữ của ASR vẫn là rủi ro. **Không dùng MFA để thay caption
+hàng loạt.**
+
+Trong lúc kiểm tra phát hiện **lỗi lọc C4**: `mfa_to_durations.load_mfa_scores` chỉ đọc
+schema `sound_file`, còn MFA 2.2 ghi `file` — vì vậy lần chạy đầu **bỏ qua lọc 5% score
+thấp** (lỗi im lặng). Đã sửa để đọc cả hai schema + test; lần chạy 16:34 áp dụng đúng:
+170 clip train (score thấp) bị loại, nhưng do các clip này ngắn nên số segment audit vẫn
+10.360 (8,060 h); train khởi động lại từ đầu.
+
 ## 6. Quyết định tạm thời
 
 - **Không thay caption toàn bộ**. Dùng các model như lớp **đối chiếu/flag**:
@@ -120,8 +143,10 @@ Cohere–Eliana 0,0669; Cohere–Qwen 0,0873; Qwen plain–prompt 0,0310.
    (được `SlotDataset(min_syllables=2)` lọc, đúng bẫy MPS), 19 ở val, 10 ở holdout;
    không có frame_range chồng lấn.
 3. Probe 100 bước: 0,737 s/bước, 3,8 GB MPS; loss 16,31 (b50) → 16,87 (b100), mel
-   0,72 → 0,78 — chưa giảm, cần theo dõi sát khi train đầy đủ. Train 60k bắt đầu
-   15:23, log `artifacts/vienminh/chain_train.log`.
+   0,72 → 0,78. Train 60k lần 1 (15:23) đã tới 3000 bước (phase B, val_mel_voiced
+   0,6501) nhưng phát hiện lọc C4 bị bỏ qua. Đã sửa và **train lại từ đầu** 16:34, log
+   `artifacts/vienminh/chain_train_score.log`; bản cũ giữ ở
+   `runs/acoustic_vienminh_noscore*`.
 4. Quyết định có chạy full ASR Cohere 2.0 trên corpus sạch cuối hay chỉ chạy các clip
    bất đồng/dropped; mọi thay đổi text phải quay lại bước prepare + MFA.
 5. Ghi số liệu ASR/MFA vào `docs/ACOUSTIC_V2.md` khi có kết quả cuối.

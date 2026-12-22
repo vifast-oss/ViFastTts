@@ -123,18 +123,26 @@ def _duration_seconds(word_intervals: list[tuple[float, float, str]]) -> list[fl
 def load_mfa_scores(db_path: str | Path) -> dict[str, float]:
     """Đọc điểm align từ DB MFA: `{clip_id: alignment_log_likelihood / num_frames}`.
 
-    Bảng: `utterance.file_id → sound_file.file_id → sound_file_path` (lấy stem làm id).
-    Chỉ trả các utterance đã có điểm (sau `mfa align`); bảng thiếu/cột trống → trả {}.
+    Hỗ trợ hai schema MFA: bản cũ `sound_file.sound_file_path` và bản 2.2+
+    `file.name`. Chỉ trả các utterance đã có điểm (sau `mfa align`); bảng
+    thiếu/cột trống → trả {}.
     """
     import sqlite3
 
     try:
         connection = sqlite3.connect(str(db_path))
-        rows = connection.execute(
-            "select sf.sound_file_path, u.alignment_log_likelihood, u.num_frames "
-            "from utterance u join sound_file sf on u.file_id = sf.file_id "
-            "where u.alignment_log_likelihood is not null and u.num_frames > 0"
-        ).fetchall()
+        try:
+            rows = connection.execute(
+                "select f.name, u.alignment_log_likelihood, u.num_frames "
+                "from utterance u join file f on u.file_id = f.id "
+                "where u.alignment_log_likelihood is not null and u.num_frames > 0"
+            ).fetchall()
+        except sqlite3.Error:
+            rows = connection.execute(
+                "select sf.sound_file_path, u.alignment_log_likelihood, u.num_frames "
+                "from utterance u join sound_file sf on u.file_id = sf.file_id "
+                "where u.alignment_log_likelihood is not null and u.num_frames > 0"
+            ).fetchall()
         connection.close()
     except sqlite3.Error:
         return {}
