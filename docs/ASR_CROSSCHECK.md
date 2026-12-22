@@ -169,3 +169,20 @@ thấp** (lỗi im lặng). Đã sửa để đọc cả hai schema + test; lầ
   hữu thanh 0,5797); model mới 13–15k/60k và chỉ có 8,06 h train, so với N0 17,9 h
   60k (val ~0,263). Cần tách hai nguyên nhân: **nhãn auto có nhiễu** và **chưa đủ
   train/dữ liệu**; chưa thể quy một mình cho gán nhãn.
+
+## 10. Full Cohere 2.0 trên 2.417 clip đã align (22/12/2026)
+
+- Chạy full trên `train_dur + val_dur + holdout_dur` (2.417 clip, 8,06 h):
+  **WER 0,2923**, **CER 0,2656**, `elapsed_s` 2.845,7, RTF trung bình 0,066
+  (bỏ thời gian load model), `empty` 0. Kết quả thô ở `artifacts/asr_full/`
+  (local, không commit).
+- ASR **không phải ground truth**: có chỗ sửa được caption (ví dụ "trung ương tác"
+  → "tư tác", "trạo tâm phóng vật" → "trạo cử phóng dật", caption thiếu
+  "thực tánh chân đế"), nhưng cũng sai/hallucinate (lặp "rõ biết" rất dài ở clip
+  `7sSi9vgSkDw_0214`; "quạt máy" → "cuộc máy", "sợ" → "sờ", "quy y" → "quý").
+- **Kết luận**: vẫn chỉ dùng ASR làm tín hiệu flag / đối chiếu; mọi sửa text phải
+  duyệt tay và quay lại prepare + MFA. Không tự động thay caption.
+- **Bottleneck dữ liệu lộ rõ hơn**: MFA loại 1.108 clip train vì `phone > 0.5s`
+  (+170 clip C4), val 40 (+12), holdout 50 (+8), nên chỉ còn 2.257/3.535 clip train
+  (8,06/17,3 h). Cần xem lại ngưỡng `phone > 0.5s` hoặc chất lượng TEXT khiến MFA
+  kéo dài phone; đây là hướng nâng dữ liệu có khả năng cao hơn.
