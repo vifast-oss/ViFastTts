@@ -48,6 +48,7 @@ MFA chuỗi S0–S3b (TextGrid → durations → cắt 3–10 s → seg_duration
   output `runs/acoustic_vienminh_p75`, log `artifacts/vienminh/chain_train_p75.log`:
   - probe 100 bước: 0,738 s/bước, 3,0 GB MPS, loss 16,59;
   - val 1000: **0,6493** (bản gốc 0,6897); val 2000: **0,6336** (bản gốc 0,6591).
+    val 3000: 0,6200 (0,6495); val 4000: **0,6196** (0,6414).
   - Đang chạy tới 60k.
 - f0 stats p75: `data/vienminh/f0_stats_p75.json` (local, `r5b_segment_stats`, sample 2500).
 
@@ -66,6 +67,9 @@ Tham chiếu N0: val/holdout ~4,0 dB, CER 0,1977, tone 0,762; N0 small 60k / 17,
 ## 5. ASR đối chiếu
 
 - Full Cohere 2.0 trên 2.417 clip đã align: **WER 0,2923**, CER 0,2656, RTF 0,066.
+- Riêng **698 clip p75-only** (phần thu hồi thêm): **WER 0,3139**, CER 0,2827, RTF 0,062;
+  17 clip WER ≥0,6 và 3 clip ≥0,8. Clip xấu nhất là lỗi caption Pali (caption "trung ương
+  tác" vs ASR "tư tác"), không phải hỏng audio hàng loạt → chấp nhận, không lọc theo WER.
 - ASR **không phải ground truth**: sửa được một số Pali (tư tác, trạo cử phóng dật, thực tánh
   chân đế) nhưng sai/hallucinate (lặp "rõ biết", "quạt máy" → "cuộc máy", "sợ" → "sờ",
   "quy y" → "quý"). Chỉ dùng làm flag/đối chiếu; không tự thay caption.
