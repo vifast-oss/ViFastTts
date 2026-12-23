@@ -355,6 +355,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   537; `student_filter` loại **471** (15,1%; diar 452 + near+marker 19).
 - MFA 19: 2.650 từ, 1.147 OOV, dict 6.723 dòng; đang align 3 talk mới
   (k0i/uQw/tAQ, 3.881 clip) — 16 talk đã align xong.
+- MFA giữ theo video 16 talk: hQQ 1.041/1.634 (63,7%), T_1 64,2%, 5ev 76,4%,
+  R4E 84,5%, 13YB 87,3%, 2Pgg 90,1%; val `_rE` chỉ 176/403 (43,7%), b9 88,2%.
+  hQQ sạch nhưng MFA bỏ nhiều (phone > 0,5 s) — cần xem lại trước khi chốt.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
