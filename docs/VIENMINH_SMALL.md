@@ -300,6 +300,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   7kW 23,6%, B8c 23,2%, 13YB 22,1%, 2Pgg 10,6%. Pass A có vẻ **quá tay** ở
   5ev/FzH (marker văn bản chỉ 6,0%/0%) → **không dùng pass A** để lọc; chờ pass B
   per-video anchors rồi kiểm lại.
+  **Xác nhận quá tay:** các clip pass A loại ở 5ev/FzH có nội dung rõ ràng là lời
+  Thầy, ví dụ 5ev_0002 "về cái sống thiền...", 5ev_0008 "mà chúng ta đang sống
+  đang thở...", FzH_0015 "cái đề mục nào đó hoặc là niệm Phật...". Vì vậy **pass A
+  không dùng được**; chờ pass B và kiểm tra lại bằng text/tai trước khi lọc.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
