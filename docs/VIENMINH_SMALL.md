@@ -322,6 +322,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   thấy **438 lần "cái" lặp** + vài từ cuối, là hallucination, không phải lời thật;
   `alignment_error` chỉ còn 479 từ cuối. Đã tạo ASR v4 19 talk (tAQ thay bản cũ,
   b9 vẫn bản retry 0 lỗi) và cắt clip tAQ: **3.902 clip** (bỏ 214 chant).
+- Cắt tAQ bằng `--mode fast` bị **hủy** sau 18 phút vì decode cả 42.460 s, RAM lên
+  39,7% (~12,7 GB) mà chưa ghi clip nào; chuyển `--mode ffmpeg` (cắt từng clip,
+  RAM thấp), tốc độ ~124 clip/phút.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
