@@ -1,4 +1,4 @@
-from tools.vienminh_words_to_clips import build_rows, segment_words
+from tools.vienminh_words_to_clips import build_rows, is_chant_like, segment_words
 
 
 def w(text: str, start: float, end: float) -> dict:
@@ -33,3 +33,9 @@ def test_build_rows_tao_id_va_text():
     assert rows[0]["id"] == "video_0001"
     assert rows[0]["text"] == "a b"
     assert rows[1]["id"] == "video_0002"
+
+
+def test_nhan_doan_chant_va_doan_lap():
+    assert is_chant_like("Nam mô tả sắc bạch vâng")
+    assert is_chant_like("mặt, sắc mặt, sắc mặt, sắc mặt, sắc mặt, sắc mặt")
+    assert not is_chant_like("Hôm nay trời đẹp quá")

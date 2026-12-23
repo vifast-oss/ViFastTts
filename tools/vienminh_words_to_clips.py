@@ -13,12 +13,33 @@ pipeline hiện có. Chữ ASR là bản thô, cần hậu kiểm Pali/caption t
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 STRONG_END = re.compile(r"[.!?…]+$")
+CHANT_TOKENS = {
+    "nam",
+    "namo",
+    "mô",
+    "mo",
+    "tassa",
+    "bhagavato",
+    "arahato",
+    "sammasambuddhassa",
+    "sammā",
+    "sambuddha",
+    "buddha",
+    "buddham",
+    "dhamma",
+    "dhammam",
+    "sangha",
+    "saṅgha",
+    "sangham",
+}
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -81,20 +102,41 @@ def build_rows(records: list[dict[str, Any]], target_seconds: float, max_seconds
     return rows
 
 
+def is_chant_like(text: str) -> bool:
+    """Đánh dấu đoạn chant/Pali bị ASR lặp hoặc lai tạp; không dùng làm text train."""
+    tokens = [token.strip(".,!?;:…").lower() for token in text.split()]
+    tokens = [token for token in tokens if token]
+    if len(tokens) < 3:
+        return False
+    if any(token in CHANT_TOKENS for token in tokens):
+        return True
+    most_common = Counter(tokens).most_common(1)[0][1]
+    if most_common / len(tokens) >= 0.5:
+        return True
+    bigrams = Counter(itertools.pairwise(tokens))
+    return bool(bigrams) and bigrams.most_common(1)[0][1] >= 4
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--words", required=True, help="JSONL word-level từ asr_word_timestamps.py")
     parser.add_argument("--out", required=True)
     parser.add_argument("--target-seconds", type=float, default=8.0)
     parser.add_argument("--max-seconds", type=float, default=15.0)
+    parser.add_argument("--drop-chant", action="store_true", help="bỏ đoạn giống chant/Pali lặp")
     args = parser.parse_args()
     rows = build_rows(read_jsonl(Path(args.words)), args.target_seconds, args.max_seconds)
+    dropped = 0
+    if args.drop_chant:
+        kept = [row for row in rows if not is_chant_like(row["text"])]
+        dropped = len(rows) - len(kept)
+        rows = kept
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"[clips] {len(rows)} đoạn ứng viên → {out}")
+    print(f"[clips] {len(rows)} đoạn ứng viên (bỏ chant: {dropped}) → {out}")
 
 
 if __name__ == "__main__":

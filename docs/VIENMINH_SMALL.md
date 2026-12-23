@@ -176,4 +176,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   để làm glossary tra Pali; đây là công cụ hậu kiểm, không phải ground truth.
 - Đã thêm `tools/vienminh_words_to_clips.py`: cắt JSONL word-level theo pause/dấu câu/
   trần thời lượng thành clip ứng viên (start/end/text), chưa cắt WAV hay syllabify;
-  dùng sau khi batch ASR 19 talk xong.
+  dùng sau khi batch ASR 19 talk xong. Có `--drop-chant` (bỏ đoạn có từ Pali hoặc lặp
+  nặng): thử 13YB loại 26/611 đoạn; corpus cũ 5.253 clip có 23 clip chứa "Nam mô/
+  Buddha/Dhamma/tassa" — cần loại khỏi train chứ không học text chant bị ASR làm hỏng.
