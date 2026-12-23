@@ -337,6 +337,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   lời Thầy (vd 5ev_0381 "Bà con xin cảm ơn...").
 - Chạy `vienminh_student_filter.py` trên 2.190 clip pass B hiện có: loại **349**
   (15,9%; diar 333 + near+marker 16) → danh sách tạm `drop_student_partial.txt`.
+- Chia 11 talk còn lại (6.441 clip) thành 4 shard diarization, mỗi shard kèm anchor
+  13YB_0014: s1 hQQ 1.696; s2 jsJ+T_1+b9+uQw 1.596; s3 R4E+_rE+Taf 1.598;
+  s4 _okA+k0i+UWq 1.551. Đang chạy s1/s2; s3/s4 sau khi pass B 7 talk xong.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
