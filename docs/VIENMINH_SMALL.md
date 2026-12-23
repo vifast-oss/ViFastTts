@@ -300,3 +300,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   7kW 23,6%, B8c 23,2%, 13YB 22,1%, 2Pgg 10,6%. Pass A có vẻ **quá tay** ở
   5ev/FzH (marker văn bản chỉ 6,0%/0%) → **không dùng pass A** để lọc; chờ pass B
   per-video anchors rồi kiểm lại.
+- **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
+  **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
+  holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
