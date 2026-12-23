@@ -203,3 +203,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   feet 3, kita 3, campuchia 3… → prepare loại các clip này; muốn giữ phải bổ sung
   custom reading/lexicon. Đã kiểm bằng `is_chant_like`: **0/2.945 clip giữ** còn
   dấu hiệu chant/Pali lặp.
+- 7 talk mới có **Q&A / học viên hỏi**: 152/2.945 clip giữ có dấu hiệu học viên
+  ("dạ con xin", "thưa thầy", "sư ông", "con chào thầy"…). Phải lọc theo người nói
+  bằng `diarize_filter.py`. Thử 50 clip 13YB: **anchor học viên 0006 → loại oan
+  41/50**; **anchor Thầy 0014 → loại đúng 13/50** (0005–0013 là học viên, 0014 trở
+  đi là Thầy). Đang chạy diarization toàn bộ 3.122 clip với anchor Thầy.
