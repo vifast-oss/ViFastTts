@@ -288,3 +288,7 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   zero_frac 2. UWq chỉ giữ 27,9% (clipping nguồn), `_rE` 75,5%, `jsJ` 81,5%.
 - MFA 16 talk: 2.427 từ, **979 OOV** đã G2P + gộp dict 6.275 dòng; đang align
   7.966 clip / 20,7 h (chưa xong).
+- Sub YouTube: đã tải 145 file `.vi.srt` trong đợt quét kênh; **19/19** talk chọn
+  có `.vi.srt` (3 `.en.srt`, 26 info JSON). Là **sub tự động**, sai nặng ở Pali/tụng
+  kinh (13YB: "Nam mô tà phô / arah tô samma") nên **không dùng làm nhãn/ground
+  truth**, chỉ đối chiếu sơ bộ nội dung; nhãn chính vẫn là ASR + MFA + QC.
