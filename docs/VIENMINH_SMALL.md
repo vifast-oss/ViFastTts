@@ -304,6 +304,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   Thầy, ví dụ 5ev_0002 "về cái sống thiền...", 5ev_0008 "mà chúng ta đang sống
   đang thở...", FzH_0015 "cái đề mục nào đó hoặc là niệm Phật...". Vì vậy **pass A
   không dùng được**; chờ pass B và kiểm tra lại bằng text/tai trước khi lọc.
+- **Test pass B riêng 80 clip 5ev** (anchor 0001): pass A loại **41/80**, pass B
+  loại **0/80**, other_s max 0,0 → pass B sửa được lỗi anchor toàn cục; bắt buộc
+  dùng pass B, không dùng pass A.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
