@@ -374,6 +374,15 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   MFA clean: train **7.735 / 20,207 h**, val **338 / 0,901 h**, holdout **802 / 2,078 h**.
   Segment clean: train **22.565 / 17,067 h**, val **1.032 / 0,730 h**,
   holdout **2.402 / 1,721 h**; audit bất biến OK.
+- **Bổ sung tAQ:** tAQ (3.275 clip, 8,29 h QC) bị bỏ sót khi chia shard trước.
+  Pass A global (anchor 3364) loại 26–29% (quá tay); pass B theo video với
+  anchor `tAQ_0242` (giáo viên) ổn định 16,8–18,4%, anchor fail 0–1. Chạy
+  `student_filter`: loại **688 clip** tAQ. Bộ 19 cuối: train **8.823 clip**
+  (−688), MFA **7.169 / 18,780 h**, segment **21.106 / 15,817 h**; val/holdout
+  không đổi. Audit OK.
+- Cache 19 đủ train/val/holdout; f0 stats v2 tính lại trên train cuối.
+  Mel stats giữ bản trước lọc tAQ (new khác mean tối đa 0,189; std 0,151) để
+  không đổi khoá cache; ghi thêm `mel_stats_tAqfilt.json` tham chiếu.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
