@@ -315,6 +315,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   còn marker, vd 13YB_0013 0,45; 13YB_0063 0,33; 13YB_0133 0,40; 13YB_0190 0,11)
   → luật cuối dự kiến: loại nếu other ≥ 0,5 **hoặc** other ≥ 0,3 kèm marker mạnh;
   soát tay các clip near-threshold.
+- Đã tách manifest **11 talk còn lại** cho diarization (`remaining_11_cut.jsonl`,
+  6.441 clip: 9 talk mới của bộ 16 + k0i/uQw) — chờ chạy pass A/B sau khi MFA/tAQ
+  xong. Pass B 7 talk hiện 1.155; 5ev mới 22 clip, 0 clip bị loại (khớp test).
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
