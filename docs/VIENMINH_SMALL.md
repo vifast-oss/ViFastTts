@@ -174,3 +174,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã tải **1.839 mục Pali–Việt** của Thiền viện Phước Sơn
   (`data/vienminh/pali/phuocson_pali_vi.jsonl`, local; `tools/fetch_pali_dictionary.py`)
   để làm glossary tra Pali; đây là công cụ hậu kiểm, không phải ground truth.
+- Đã thêm `tools/vienminh_words_to_clips.py`: cắt JSONL word-level theo pause/dấu câu/
+  trần thời lượng thành clip ứng viên (start/end/text), chưa cắt WAV hay syllabify;
+  dùng sau khi batch ASR 19 talk xong.
