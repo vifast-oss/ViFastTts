@@ -369,6 +369,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   diarization 11 talk xong.
 - Tạm dừng cache 19 ở 56 file khi load lên 16,7 để MFA 3 talk mới + 4 shard
   diarization chạy xong trước; cache resume sau.
+- MFA 3 talk mới xong **first-pass** (3.881/3.881, 23:34), đang fMLLR; đã resume
+  cache 19 8 worker từ 56 file.
 - Lọc thử 19 bằng drop 7 talk (471 id): train 10.220 → **9.794** (−426);
   val/holdout không đổi (0 clip khớp); 11 talk còn lại chưa diarize nên chưa lọc.
 - MFA giữ theo video 16 talk: hQQ 1.041/1.634 (63,7%), T_1 64,2%, 5ev 76,4%,
