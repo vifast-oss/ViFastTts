@@ -307,6 +307,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - **Test pass B riêng 80 clip 5ev** (anchor 0001): pass A loại **41/80**, pass B
   loại **0/80**, other_s max 0,0 → pass B sửa được lỗi anchor toàn cục; bắt buộc
   dùng pass B, không dùng pass A.
+- **Pass B bắt đúng câu hỏi học viên:** 13YB_0005 ("muốn hỏi..."), 2Pgg_0006/0007
+  ("Dạ sư... vì sao..."), 2Pgg_0040 ("con xin sư ông cho con hỏi..."). Tuy vậy
+  ngưỡng 0,5 vẫn **bỏ lọt** 13YB_0013 (other 0,45, "Dạ con xin mong thầy...") →
+  phải kết hợp pass B + marker text/hạ ngưỡng và soát tay các clip sát ngưỡng.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
