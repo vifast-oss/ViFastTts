@@ -198,3 +198,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   (SNR trung vị 32,0 dB); loại: noisy 62, parse_bad 95, fallback 94, clipping 12,
   too_fast 7, too_slow 22, too_short 4, too_few_syllables 4. Chưa chọn val/holdout
   (cả 7 talk đang train) — khi đủ 19 talk sẽ chọn 2 val + 2 holdout theo video.
+- 95 clip `parse_bad` / 94 clip fallback chủ yếu do từ Pali/Anh trong bài giảng:
+  vipassana 25, yoga 15, angulimala 13, toilet 5, vata 5, picasso 4, covid 3,
+  feet 3, kita 3, campuchia 3… → prepare loại các clip này; muốn giữ phải bổ sung
+  custom reading/lexicon. Đã kiểm bằng `is_chant_like`: **0/2.945 clip giữ** còn
+  dấu hiệu chant/Pali lặp.
