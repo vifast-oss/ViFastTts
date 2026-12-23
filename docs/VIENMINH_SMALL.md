@@ -347,6 +347,14 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - MFA 16 giữ: train **5.246/6.824** (bỏ 1.226 phone>0,5 s + 352 score thấp),
   val **363/615**, holdout **442/527**. Segment: train **15.463 / 11,847 h**,
   val **1.089 / 0,791 h**, holdout **1.282 / 0,985 h**; bất biến audit OK.
+- **QC 19 talk xong:** giữ **11.847 clip / 30,578 h**; train 10.220/26,359 h,
+  val 615/1,598 h, holdout 1.012/2,621 h. Lọc: clipping 923, parse_bad 362,
+  fallback 358, noisy 172, too_fast 150, too_slow 99, zero_frac 37,
+  too_few_syllables 29, too_short 15, too_long 10.
+- **Diarization 7 talk xong:** 3.122 clip; tiếng khác 1.089 h (13,5%); pass B loại
+  537; `student_filter` loại **471** (15,1%; diar 452 + near+marker 19).
+- MFA 19: 2.650 từ, 1.147 OOV, dict 6.723 dòng; đang align 3 talk mới
+  (k0i/uQw/tAQ, 3.881 clip) — 16 talk đã align xong.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
