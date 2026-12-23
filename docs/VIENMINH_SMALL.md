@@ -408,6 +408,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   (xấu hơn); length_ratio **1,015 → 0,858** (quá ngắn); pause F1 0,749 → 0,744.
   Kết luận tạm: 7.000 tốt hơn rõ về mel/phổ, nhưng chưa tốt hơn về CER/độ dài;
   chưa phải kết quả cuối vì mới 11k/60k. Bước 11.000 val mel 0,5384.
+- Bước 12.000: val mel hữu thanh **0,4789** (best mới), nét 0,3067; CER/độ dài
+  chưa chấm lại. Tiếp tục train tới ~19k rồi chấm CER cùng bộ với bản cũ.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
