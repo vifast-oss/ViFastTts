@@ -157,8 +157,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Thử trên B8c (Khóa XGGD 7) 60 s giữa bài: **124 từ**, 0 từ không align. Bản verbatim
   giữ filler ("ờ", "nó") đúng chất giảng; đây là lớp thời gian, chưa phải bản chốt text.
 - Thử **toàn bộ 81 phút B8c**: **13.073 từ**, 0 từ không align, không lỗi alignment
-  (`artifacts/vienminh_words/B8c.full.words.jsonl`). Cohere 2.0 tự chunk được audio dài
-  trên MPS; đây là bằng chứng có thể chạy word-level cho toàn bộ talk, không cần cắt tay.
+  (`artifacts/vienminh_words/B8c.full.words.jsonl`). Tuy vậy, file **1,8 h** (13YB) chạy
+  nguyên bị treo >17 phút; đã thêm `--chunk-seconds` (nạp 16k mono, cắt mảng, cộng offset).
+  Chunk 60 s cho đúng 155 từ như chạy nguyên đoạn 60 s; dùng chunk 600 s cho dữ liệu mới.
 - **Pali là điểm yếu chí mạng của ASR/caption**: chant mở đầu
   "Namo tassa bhagavato arahato sammāsambuddhassa" (3 lần) bị ASR thành
   "Nam mô tả sắp hạ gà vât ông. Arahatosama. Sambuatasama"; caption YouTube cũng thành
