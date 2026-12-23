@@ -366,8 +366,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   hQQ sạch nhưng MFA bỏ nhiều (phone > 0,5 s).
 - Đã soát nguyên nhân: hQQ có 515/1.634 clip (31,5%) có phone > 0,5 s, chủ yếu
   `ŋ` 213, `l` 114, `n` 103, `ɲ` 53, `m` 41; T_1 31,7% chủ yếu nguyên âm dài
-  (`aː` 74...). Chỉ 1,7–3,3% nằm ở rìa clip, tức lệch ở giữa chứ không phải rìa;
+   (`aː` 74...). Chỉ 1,7–3,3% nằm ở rìa clip, tức lệch ở giữa chứ không phải rìa;
   giữ ngưỡng 0,5 để ưu tiên sạch, chấp nhận bỏ.
+- Ví dụ lỗi cụ thể: hQQ_0014 từ "bản" bị kéo 2,38–4,88 s (phone `ŋ` 2,43 s) giữa
+  câu "cái bản ngã" — MFA kéo từ qua khoảng ngắt; đây là lý do nên bỏ clip này.
 - Soát 33 clip pass B loại sát ngưỡng 0,5–0,72 không có marker: 32 là học viên;
   riêng 7kW_0003 ("Chuẩn bị câu hỏi chưa?", other 0,53) có thể là Thầy — ghi
   nhận để soát lại, chưa đưa vào train.
