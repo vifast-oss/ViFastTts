@@ -170,3 +170,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Còn lại: cần từ điển Pali/Phật học + sửa tay/LLM các thuật ngữ trong phần giảng;
   word-level ASR là lớp thời gian, MFA là trọng tài cuối; từ không chắc phải được flag
   trước khi đưa vào train.
+- Đã tải **1.839 mục Pali–Việt** của Thiền viện Phước Sơn
+  (`data/vienminh/pali/phuocson_pali_vi.jsonl`, local; `tools/fetch_pali_dictionary.py`)
+  để làm glossary tra Pali; đây là công cụ hậu kiểm, không phải ground truth.

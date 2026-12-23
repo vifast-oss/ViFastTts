@@ -28,3 +28,23 @@ def test_build_record_du_duong_dan_va_dem_tu():
     assert record["text"] == "Nam"
     assert record["words"] == [{"text": "Nam", "start": 0.1, "end": 0.4}]
     assert record["alignment_error"] is None
+
+
+def test_parse_entries_tu_dien_phuoc_son():
+    from tools.fetch_pali_dictionary import parse_entries
+
+    html = (
+        '<details class="dict-entry" id="m100155"><summary>'
+        '<span class="hw" lang="pi">abbhāna</span>'
+        '<span class="snip">dt. &#39;phục vị&#39;, sự phục vị.</span>'
+        "</summary></details>"
+    )
+    rows = parse_entries(html)
+    assert rows == [
+        {
+            "id": "100155",
+            "pali": "abbhāna",
+            "vi": "dt. 'phục vị', sự phục vị.",
+            "source": "phuocson.org/tu-dien?sach=duc-hien",
+        }
+    ]
