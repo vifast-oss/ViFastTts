@@ -416,6 +416,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Bước 13.000: val mel hữu thanh 0,5572 (xấu hơn 12.000); best vẫn 12.000.
 - Bước 14.000: val mel hữu thanh **0,4683** (best mới), nét 0,3276; tiếp tục
   tới ~19k rồi chấm CER/tone/creak cùng bộ.
+- Đã dừng ở bước 19.000 (val 0,5200; best vẫn **14.000**, 0,4683) để chấm cuối
+  CER/tone/creak cùng bộ với bản cũ; kết quả eval cuối ở `artifacts/eval_vienminh_19_final`.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
