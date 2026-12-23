@@ -368,6 +368,12 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   bỏ phone > 0,5 s: 1.642/219/118, score thấp: 352/33/13. Đang cắt segment 19.
 - Segment 19 trước lọc học viên: train **23.756 segment / 18,302 h**,
   val **1.089 / 0,791 h**, holdout **2.564 / 1,920 h**.
+- Đã lọc học viên 11 talk: pass B xong cả 4 shard; `student_filter` loại
+  43/125/314/182 (s1–s4) = 664 clip; cộng 7 talk 471 → **1.135 clip** (unique).
+  Bộ 19 clean: train **9.511 clip** (−709), val **517** (−98), holdout **923** (−89).
+  MFA clean: train **7.735 / 20,207 h**, val **338 / 0,901 h**, holdout **802 / 2,078 h**.
+  Segment clean: train **22.565 / 17,067 h**, val **1.032 / 0,730 h**,
+  holdout **2.402 / 1,721 h**; audit bất biến OK.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
