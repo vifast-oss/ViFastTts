@@ -248,3 +248,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã tạo `configs/small_vienminh_new.yaml`: recipe small b8 giữ nguyên, trỏ
   `normalize_path`/`f0_stats_path` vào `new_prepare_input`, cache riêng
   `cache/vienminh_new_v2`; chưa train, chờ dữ liệu 16–19 talk và lọc diarization.
+- Đã xoá 17 raw WAV cũ trong `data/vienminh/raw/` sau khi xác nhận clip cũ dùng
+  `data/vienminh/audio/`; giải phóng ~3 GB (đĩa từ 11 lên 14 GB). Không đụng dữ liệu
+  mới/raw_official/audio cũ.
