@@ -254,3 +254,5 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - So sánh MFA: dữ liệu mới giữ **2.487/2.945 = 84,4%** (loại 458 = 15,6% phone >0,5 s);
   MFA cũ giữ 2.257/3.535 = 63,8% (loại 1.108 phone + 170 score thấp). Dữ liệu 7 talk
   mới sạch hơn rõ rệt dù chưa lọc diarization.
+- Đã xoá `cache/codelung_v2` (10 GB, cache B0 cũ không phục vụ Viên Minh) → đĩa lên
+  **16 GB**; giữ `cache/ngochuyen_v2` và `cache/vienminh_v2`.
