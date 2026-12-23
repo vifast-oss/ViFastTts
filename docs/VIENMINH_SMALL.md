@@ -295,3 +295,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã tạo `configs/small_vienminh_all.yaml` cho 16 talk (stats/cache riêng
   `new_prepare_input_all` / `cache/vienminh_all_v2`) và tính mel_stats: 800 clip /
   657.793 frame, clamp 0.
+- Diarization pass A (global anchor 13YB_0014) trên 3.122 clip: nếu lấy ngưỡng
+  other ≥ 0,5 thì loại **879 clip = 28,2%**; 5ev 55,0%, FzH 46,7%, BNd 25,6%,
+  7kW 23,6%, B8c 23,2%, 13YB 22,1%, 2Pgg 10,6%. Pass A có vẻ **quá tay** ở
+  5ev/FzH (marker văn bản chỉ 6,0%/0%) → **không dùng pass A** để lọc; chờ pass B
+  per-video anchors rồi kiểm lại.
