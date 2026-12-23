@@ -403,6 +403,11 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Bước 8.000: val mel hữu thanh **0,5108** (hơi xấu hơn 7.000); best vẫn 7.000.
 - Bước 9.000: val mel hữu thanh **0,5416**, nét 0,3285; best vẫn 7.000; đang
   theo dõi dao động, chưa dừng sớm vì cosine còn dài.
+- **So cùng bộ 60 clip jsJ** (model cũ chạy lại, model mới best 7.000):
+  mel MAE **13,82 → 10,29 dB**; mel_L1 **1,345 → 0,723**; CER **0,426 → 0,487**
+  (xấu hơn); length_ratio **1,015 → 0,858** (quá ngắn); pause F1 0,749 → 0,744.
+  Kết luận tạm: 7.000 tốt hơn rõ về mel/phổ, nhưng chưa tốt hơn về CER/độ dài;
+  chưa phải kết quả cuối vì mới 11k/60k. Bước 11.000 val mel 0,5384.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
