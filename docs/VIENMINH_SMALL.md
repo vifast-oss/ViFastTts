@@ -351,6 +351,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   val 615/1,598 h, holdout 1.012/2,621 h. Lọc: clipping 923, parse_bad 362,
   fallback 358, noisy 172, too_fast 150, too_slow 99, zero_frac 37,
   too_few_syllables 29, too_short 15, too_long 10.
+- Mel stats 19 (tạm, train split): 500 clip, 411.480 frame, clamp 0,
+  min_log_energy -6; sẽ tính lại trên train đã qua MFA/lọc cuối.
 - QC theo video: tAQ **3.275/3.902 (83,9%) / 8,29 h**; hQQ 96,3%; 13YB 97,3%;
   k0i 96,8%; uQw 96,0%; UWq chỉ **27,9%** (clipping 332), `_rE` 75,5% (clipping 122).
   Kiểm 19 clip tAQ >10 s mà ≤3 âm tiết: **cả 19 đều bị QC loại** (0 lọt vào kept).
