@@ -474,3 +474,23 @@ còn **độ dài ngắn hơn và pause hơi kém**; nội bộ, chưa deploy.
 - Người dùng nghe thấy **nền rè ở cả cũ và 14k**; 19k free-run ASR rõ hơn.
   Nghi vấn chính: vocoder pretrained Vocos chưa fine-tune giọng Viên Minh +
   nhiễu nền nguồn; chưa kết luận do kiến trúc (cùng `v2_slot5` small).
+
+## Audit chất lượng dữ liệu — vì sao rè (24/12)
+
+- **Nền ồn (300 clip train, frame 10 ms):**
+  - N0 Ngọc Huyền: p10 **−107,4 dB**, p90 −13,6 dB, SNR p90−p10 **93,8 dB**.
+  - Viên Minh clean: p10 **−48,9 dB**, p90 −16,2 dB, SNR **32,6 dB**.
+  - Tức nền Viên Minh cao hơn ~58 dB; đây là nguồn YouTube, N0 là studio gần như
+    im lặng số. Vocoder Vocos **giống nhau** ở cả hai → rè chủ yếu do nguồn, không
+    phải kiến trúc.
+- **Nhãn/caption (100 clip train, Whisper small, cùng manifest):**
+  - N0 real CER **0,087** (median 0,035); Viên Minh **0,270** (median 0,191).
+  - Lọc clip ≥3 s: N0 0,089 vs Viên Minh 0,157 — vẫn cao hơn; clip ngắn 1–2 s
+    của Viên Minh CER 0,387. Caption YouTube auto, đã biết lỗi Pali/thuật ngữ.
+- **MFA:** N0 giữ **6.291/6.291** clip; Viên Minh giữ **8.226/10.220**
+    (**19,5%** bị loại do phone >0,5 s/C4) — caption và ranh giới âm tiết kém hơn.
+- **Phân loại:** còn **39 clip marker học viên** (0,44% train) chưa bị lọc; nhãn
+    caption sai có thể gây lẫn tiếng/nuốt chữ, nền ồn gây rè.
+- **Kết luận:** giả thuyết "dữ liệu gán nhãn/nguồn chưa tốt" đúng hơn giả thuyết
+    vocoder/kiến trúc. Cần denoise/lọc nền, sửa/re-align caption, audit 39 clip;
+    CER bị nhiễu bởi nền và clip ngắn nên chưa tách được hoàn toàn lỗi nhãn.
