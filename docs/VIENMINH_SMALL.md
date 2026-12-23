@@ -164,6 +164,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   "Namo tassa bhagavato arahato sammāsambuddhassa" (3 lần) bị ASR thành
   "Nam mô tả sắp hạ gà vât ông. Arahatosama. Sambuatasama"; caption YouTube cũng thành
   "Nam mô twa…" → không dùng caption/ASR thô cho chant.
+- Caption `.vi.srt` của các video mới cũng là auto-generated (13YB: "Nam mô tà phô /
+  arah tô samma / [âm nhạc] / Nam mô taw…") → **không dùng caption làm ground truth**;
+  ASR Cohere word-level là lớp chính, Pali vẫn phải force-align/chuyên gia.
 - **Cách xử lý đã kiểm**: đưa text Pali chuẩn làm `--reference-text` cho Cohere force-align;
   cùng 60 s ra **29 từ**, 0 từ không align: Namo 8,16–8,48; tassa 9,28–10,32;
   bhagavato 10,40–11,75; arahato 14,48–16,87; sammāsambuddhassa 17,36–20,33; lặp 3 lần.
