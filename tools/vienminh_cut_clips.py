@@ -17,7 +17,7 @@ import json
 import subprocess
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -59,8 +59,13 @@ def cut_fast(
     rows: list[dict[str, Any]],
     out_dir: Path,
     sample_rate: int = 24000,
+    manifest_handle: TextIO | None = None,
 ) -> list[dict[str, Any]]:
-    """Giải mã mỗi talk một lần, cắt mảng bằng soundfile (nhanh hơn ffmpeg/clip)."""
+    """Giải mã mỗi talk một lần, cắt mảng bằng soundfile (nhanh hơn ffmpeg/clip).
+
+    Nếu có ``manifest_handle`` thì ghi từng row ngay khi cắt xong, để manifest
+    không bị mất trắng nếu tiến trình dừng giữa chừng.
+    """
     import librosa
     import soundfile as sf
 
@@ -92,6 +97,8 @@ def cut_fast(
             item["source_audio_path"] = source
             item["audio_path"] = str(out_path)
             updated[str(row["id"])] = item
+            if manifest_handle is not None:
+                manifest_handle.write(json.dumps(item, ensure_ascii=False) + "\n")
             done += 1
             if done % 1000 == 0:
                 print(f"[cut-fast] {done}/{len(rows)} clip", flush=True)
@@ -117,10 +124,8 @@ def main() -> None:
     manifest = Path(args.manifest)
     manifest.parent.mkdir(parents=True, exist_ok=True)
     if args.mode == "fast":
-        cut_rows = cut_fast(rows, out_dir, args.sample_rate)
         with manifest.open("w", encoding="utf-8") as handle:
-            for row in cut_rows:
-                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+            cut_rows = cut_fast(rows, out_dir, args.sample_rate, handle)
         print(f"[cut] {len(cut_rows)} clip (fast) → {manifest}")
         return
 
