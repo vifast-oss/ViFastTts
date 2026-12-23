@@ -208,3 +208,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   bằng `diarize_filter.py`. Thử 50 clip 13YB: **anchor học viên 0006 → loại oan
   41/50**; **anchor Thầy 0014 → loại đúng 13/50** (0005–0013 là học viên, 0014 trở
   đi là Thầy). Đang chạy diarization toàn bộ 3.122 clip với anchor Thầy.
+- Đang chạy song song: MFA G2P + align cho **2.945 clip / 7,677 h** mới
+  (`data/vienminh/new_prepare_input/`, 555 từ OOV) để kiểm pipeline MFA trước khi lọc
+  học viên; batch ASR 19 talk vẫn chạy (12/19).
