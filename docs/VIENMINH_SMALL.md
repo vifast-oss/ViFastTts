@@ -395,6 +395,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   best.pt vẫn là bước 3.000. Đang theo dõi dao động khi LR phase B lên đỉnh.
 - Bước 5.000: val mel hữu thanh **0,5633**, nét 0,2919 — hồi so với 4.000 nhưng
   chưa bằng 3.000; best vẫn 3.000.
+- Bước 6.000: val mel hữu thanh **0,5192** (tốt nhất đến giờ), nét 0,2976;
+  phase B đã vượt rõ mốc 0,5797. Tone ruler 19 (CPU) đang train, val_acc ~0,69.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
