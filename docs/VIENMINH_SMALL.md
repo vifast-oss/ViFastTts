@@ -410,6 +410,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   chưa phải kết quả cuối vì mới 11k/60k. Bước 11.000 val mel 0,5384.
 - Bước 12.000: val mel hữu thanh **0,4789** (best mới), nét 0,3067; CER/độ dài
   chưa chấm lại. Tiếp tục train tới ~19k rồi chấm CER cùng bộ với bản cũ.
+- Chấm CER cùng bộ 60 clip jsJ ở bước 12.000: **CER 0,379** (cũ 0,426; 7k 0,487),
+  mel 10,25 dB (cũ 13,82), pause F1 0,761 (cũ 0,749); length_ratio 0,844 vẫn
+  ngắn hơn cũ 1,015. Bản 12.000 đã vượt CER trên cùng bộ; tiếp tục train.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
