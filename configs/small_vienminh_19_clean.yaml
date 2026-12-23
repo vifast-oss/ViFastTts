@@ -1,8 +1,9 @@
 # ViFastTts — acoustic v2 small cho **Hòa thượng Viên Minh** (single speaker, 24 kHz).
-# Dataset: 19 talk Tổ Đình Bửu Long, Viên Minh (41,4h ASR; QC cuối đang làm).
+# Dataset: 19 talk Tổ Đình Bửu Long, Viên Minh (41,4h ASR; đã QC + lọc học viên:
+# 9.511 train / 517 val / 923 holdout; 17,067 h segment train).
 # Được phép sử dụng theo xác nhận của Tổ đình Bửu Long (22/12/2026).
 # Kiến trúc/loss giữ nguyên recipe small b8 (v2_slot5, 6,1M); cache riêng
-# `cache/vienminh_v2` để không đụng dữ liệu N0/codelung.
+# `cache/vienminh_19_v2` để không đụng dữ liệu N0/codelung.
 # Bản 19 clean: đủ 19 talk, đã lọc diarization học viên; model internal, không deploy.
 project: ViFastTts
 seed: 42
