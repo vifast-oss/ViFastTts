@@ -401,6 +401,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   Tone ruler 19 xong: val_acc **0,705** (7.298 âm tiết); đã lưu
   `artifacts/tone_path_vienminh_19/tone_ruler.pt` để chấm thanh sau train.
 - Bước 8.000: val mel hữu thanh **0,5108** (hơi xấu hơn 7.000); best vẫn 7.000.
+- Bước 9.000: val mel hữu thanh **0,5416**, nét 0,3285; best vẫn 7.000; đang
+  theo dõi dao động, chưa dừng sớm vì cosine còn dài.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
