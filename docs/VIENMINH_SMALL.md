@@ -218,3 +218,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   `_rEChUt32Ik` (Khóa 24, 98,7 phút) + `b9PKcCWjUrA` (Tiêu Dao, 48,3 phút);
   **holdout** = `jsJx1mHbDS0` (Khóa 24 bế giảng, 119,2 phút) + `k0i65pufxdY`
   (Vesak, 92,5 phút); còn lại 15 talk train. 7 talk này chưa ASR xong.
+- Tỉ lệ clip có dấu hiệu học viên (text filter) theo video 7 talk: 13YB 6,7% (38/569),
+  2Pgg 3,4% (18/527), 5ev 6,0% (26/433), 7kW 6,9% (30/437), B8c 3,8% (15/396),
+  BNd 8,3% (25/303), FzH 0% (0/280); sẽ để diarization quyết định, không chỉ text.
