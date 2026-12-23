@@ -243,3 +243,5 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   `add_seg_durations` 0 lỗi bất biến, fallback 221 (0,3%); audit
   **7.112 đoạn / 5,392 h**, bất biến OK. Đây mới là 7 talk (3.122 clip), chưa lọc
   diarization học viên; dữ liệu 16 talk/MFA chưa chạy.
+- Đã tính `data/vienminh/new_prepare_input/mel_stats.json` từ 800 clip/640.930 frame
+  của 7 talk train_dur (mean/std 100 mel, clamp 0) để chuẩn bị cache/train.
