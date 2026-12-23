@@ -245,3 +245,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   diarization học viên; dữ liệu 16 talk/MFA chưa chạy.
 - Đã tính `data/vienminh/new_prepare_input/mel_stats.json` từ 800 clip/640.930 frame
   của 7 talk train_dur (mean/std 100 mel, clamp 0) để chuẩn bị cache/train.
+- Đã tạo `configs/small_vienminh_new.yaml`: recipe small b8 giữ nguyên, trỏ
+  `normalize_path`/`f0_stats_path` vào `new_prepare_input`, cache riêng
+  `cache/vienminh_new_v2`; chưa train, chờ dữ liệu 16–19 talk và lọc diarization.
