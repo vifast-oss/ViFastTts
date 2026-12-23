@@ -265,3 +265,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - f0_stats mới đã xong: 800 clip · 23.038 âm tiết · 700.086 frame hữu thanh;
   log-F0 mean 4,959 / std 0,237; DCT std [4,444; 2,007; 1,409; 1,032];
   energy mean −1,200 / std 2,730.
+- **Bẫy schema:** `compute_f0_stats.py` chỉ ghi 15 key (clips/dct/energy…), thiếu
+  `shape_by_role`, `shape_mean/std`, `shape_tone_prior`, `energy_mean_nucleus`,
+  `f0_mask`… mà train cần. Phải dùng `tools/r5b_segment_stats.py` (có
+  `seg_durations`) để sinh `f0_stats_v2.json`; bản compute đã giữ ở
+  `f0_stats_v2_compute.json`.
