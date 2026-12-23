@@ -335,6 +335,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   other < 0,3 (vd 13YB_0190 0,11 "Dạ con cảm ơn sư ông..."; 13YB_0341 0,25;
   5ev_0198 0,06). Cần soát tay; **không loại marker đơn thuần** vì có thể trúng
   lời Thầy (vd 5ev_0381 "Bà con xin cảm ơn...").
+- Chạy `vienminh_student_filter.py` trên 2.190 clip pass B hiện có: loại **349**
+  (15,9%; diar 333 + near+marker 16) → danh sách tạm `drop_student_partial.txt`.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
