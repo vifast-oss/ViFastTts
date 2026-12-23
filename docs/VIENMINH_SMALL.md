@@ -232,3 +232,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã thêm `tools/vienminh_merge_asr.py` để thay row ASR theo id (gộp b9 chạy lại vào
   batch chính mà không chạy lại cả 19 talk); test merge giữ thứ tự, thay id trùng,
   thêm id mới.
+- Với **16 talk** đã ASR (gồm b9 đã sửa): clip builder ra **8.936 clip / 23,16 h**
+  (bỏ 522 clip chant); syllabify fallback trung bình 0,0018; 236 clip có fallback.
+  Còn 3 talk (k0i, tAQ, uQw); chưa cắt WAV/QC toàn bộ 8.936 clip.
