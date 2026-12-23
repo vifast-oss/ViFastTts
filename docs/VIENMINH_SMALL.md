@@ -214,3 +214,7 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đang chạy song song: MFA G2P + align cho **2.945 clip / 7,677 h** mới
   (`data/vienminh/new_prepare_input/`, 555 từ OOV) để kiểm pipeline MFA trước khi lọc
   học viên; batch ASR 19 talk vẫn chạy (12/19).
+- Dự kiến split khi đủ 19 talk (giữ theo video, không rò rỉ): **val** =
+  `_rEChUt32Ik` (Khóa 24, 98,7 phút) + `b9PKcCWjUrA` (Tiêu Dao, 48,3 phút);
+  **holdout** = `jsJx1mHbDS0` (Khóa 24 bế giảng, 119,2 phút) + `k0i65pufxdY`
+  (Vesak, 92,5 phút); còn lại 15 talk train. 7 talk này chưa ASR xong.
