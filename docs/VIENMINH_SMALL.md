@@ -364,6 +364,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - MFA 3 talk mới xong (5.422,7 s) nhưng chỉ 3.880/3.881 TextGrid; thiếu
   `tAQvveMfHho_3364` → align riêng (242,8 s), đã ghép đủ **11.847 TextGrid**
   trong `new_prepare_input_19/mfa_aligned`.
+- MFA 19 giữ: train **8.226/10.220**, val **363/615**, holdout **881/1.012**;
+  bỏ phone > 0,5 s: 1.642/219/118, score thấp: 352/33/13. Đang cắt segment 19.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
