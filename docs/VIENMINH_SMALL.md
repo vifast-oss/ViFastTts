@@ -185,3 +185,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã thêm `tools/vienminh_cut_clips.py`: cắt WAV 24 kHz mono từ JSONL ứng viên bằng
   ffmpeg, giữ `source_audio_path`; đã thử 3 clip đầu (13YB) ra WAV đúng. Chạy toàn bộ
   sau khi batch 19 talk xong.
+- Đã thêm `tools/vienminh_syllabify.py`: chạy frontend `parse_text` để thêm
+  `syllables/text_norm/n_syllables/fallback_ratio` cho clip ASR; thử 3 clip 13YB:
+  33 âm tiết, fallback 0. Chưa phải QC/Pali, chỉ là lớp hình thức cho prepare/MFA.
