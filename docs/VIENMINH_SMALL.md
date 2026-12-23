@@ -351,6 +351,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   val 615/1,598 h, holdout 1.012/2,621 h. Lọc: clipping 923, parse_bad 362,
   fallback 358, noisy 172, too_fast 150, too_slow 99, zero_frac 37,
   too_few_syllables 29, too_short 15, too_long 10.
+- QC theo video: tAQ **3.275/3.902 (83,9%) / 8,29 h**; hQQ 96,3%; 13YB 97,3%;
+  k0i 96,8%; uQw 96,0%; UWq chỉ **27,9%** (clipping 332), `_rE` 75,5% (clipping 122).
 - **Diarization 7 talk xong:** 3.122 clip; tiếng khác 1.089 h (13,5%); pass B loại
   537; `student_filter` loại **471** (15,1%; diar 452 + near+marker 19).
   Sau lọc còn **2.651 clip / 6,856 h** (nguồn 7,677 h).
