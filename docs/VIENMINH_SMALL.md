@@ -221,3 +221,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Tỉ lệ clip có dấu hiệu học viên (text filter) theo video 7 talk: 13YB 6,7% (38/569),
   2Pgg 3,4% (18/527), 5ev 6,0% (26/433), 7kW 6,9% (30/437), B8c 3,8% (15/396),
   BNd 8,3% (25/303), FzH 0% (0/280); sẽ để diarization quyết định, không chỉ text.
+- Giữ theo video sau prepare: 13YB 1,50 h; 2Pgg 1,37 h; 5ev 1,13 h; 7kW 1,14 h;
+  B8c 1,03 h; BNd 0,79 h; FzH 0,71 h; tổng 7,68 h. SNR trung vị từng video
+  28,6–36,0 dB. MFA đã qua MFCC/training graph, đang first-pass alignment.
