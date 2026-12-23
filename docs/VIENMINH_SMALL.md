@@ -357,7 +357,11 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   (k0i/uQw/tAQ, 3.881 clip) — 16 talk đã align xong.
 - MFA giữ theo video 16 talk: hQQ 1.041/1.634 (63,7%), T_1 64,2%, 5ev 76,4%,
   R4E 84,5%, 13YB 87,3%, 2Pgg 90,1%; val `_rE` chỉ 176/403 (43,7%), b9 88,2%.
-  hQQ sạch nhưng MFA bỏ nhiều (phone > 0,5 s) — cần xem lại trước khi chốt.
+  hQQ sạch nhưng MFA bỏ nhiều (phone > 0,5 s).
+- Đã soát nguyên nhân: hQQ có 515/1.634 clip (31,5%) có phone > 0,5 s, chủ yếu
+  `ŋ` 213, `l` 114, `n` 103, `ɲ` 53, `m` 41; T_1 31,7% chủ yếu nguyên âm dài
+  (`aː` 74...). Chỉ 1,7–3,3% nằm ở rìa clip, tức lệch ở giữa chứ không phải rìa;
+  giữ ngưỡng 0,5 để ưu tiên sạch, chấp nhận bỏ.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
