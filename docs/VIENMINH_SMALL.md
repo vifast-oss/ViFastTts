@@ -358,6 +358,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   Sau lọc còn **2.651 clip / 6,856 h** (nguồn 7,677 h).
 - MFA 19: 2.650 từ, 1.147 OOV, dict 6.723 dòng; đang align 3 talk mới
   (k0i/uQw/tAQ, 3.881 clip) — 16 talk đã align xong.
+- Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
+  3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - MFA giữ theo video 16 talk: hQQ 1.041/1.634 (63,7%), T_1 64,2%, 5ev 76,4%,
   R4E 84,5%, 13YB 87,3%, 2Pgg 90,1%; val `_rE` chỉ 176/403 (43,7%), b9 88,2%.
   hQQ sạch nhưng MFA bỏ nhiều (phone > 0,5 s).
