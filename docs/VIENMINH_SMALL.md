@@ -383,6 +383,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Cache 19 đủ train/val/holdout; f0 stats v2 tính lại trên train cuối.
   Mel stats giữ bản trước lọc tAQ (new khác mean tối đa 0,189; std 0,151) để
   không đổi khoá cache; ghi thêm `mel_stats_tAqfilt.json` tham chiếu.
+- Probe 100 bước đạt 0,755 s/bước; **training 19 clean bắt đầu 18:03 VN 23/12**
+  (`runs/acoustic_vienminh_19`). Bước 1.000: val mel hữu thanh **0,6419**,
+  nét 0,231; tốc độ ~0,92 s/bước → 60k dự kiến ~15 h. Chưa eval cuối.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
