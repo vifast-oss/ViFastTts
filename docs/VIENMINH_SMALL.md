@@ -361,6 +361,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   Sau lọc còn **2.651 clip / 6,856 h** (nguồn 7,677 h).
 - MFA 19: 2.650 từ, 1.147 OOV, dict 6.723 dòng; đang align 3 talk mới
   (k0i/uQw/tAQ, 3.881 clip) — 16 talk đã align xong.
+- MFA 3 talk mới xong (5.422,7 s) nhưng chỉ 3.880/3.881 TextGrid; thiếu
+  `tAQvveMfHho_3364` → align riêng (242,8 s), đã ghép đủ **11.847 TextGrid**
+  trong `new_prepare_input_19/mfa_aligned`.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
