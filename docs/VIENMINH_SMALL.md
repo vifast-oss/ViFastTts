@@ -389,6 +389,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Bước 2.000: val mel hữu thanh **0,5713**, nét 0,2591; đã dưới mốc cũ
   0,5797 ở cùng thước (chưa phải kết luận cuối). Bắt đầu phase B; 60k dự kiến
   hoàn tất khoảng 10:00–11:00 VN ngày 24/12.
+- Bước 3.000 (phase B): val mel hữu thanh **0,5508**, nét 0,2979; loss phase B
+  thấp hơn do mở khoá. Tốc độ ~1,0–1,1 s/bước → 60k dự kiến khoảng 12:00 VN 24/12.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
