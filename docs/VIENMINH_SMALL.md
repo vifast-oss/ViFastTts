@@ -224,3 +224,7 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Giữ theo video sau prepare: 13YB 1,50 h; 2Pgg 1,37 h; 5ev 1,13 h; 7kW 1,14 h;
   B8c 1,03 h; BNd 0,79 h; FzH 0,71 h; tổng 7,68 h. SNR trung vị từng video
   28,6–36,0 dB. MFA đã qua MFCC/training graph, đang first-pass alignment.
+- **b9 (ASR 14/19) lỗi align một chunk**: text 7.235 token nhưng chỉ 5.985 từ có
+  timestamp; **1.250 từ cuối không align** (alignment_error: "last 1250 words…"), có
+  1 khoảng lớn 10,27 s. Không dùng nguyên trạng cho val/train: cần chạy lại b9 với
+  chunk nhỏ hơn (300 s) hoặc loại b9 khỏi split.
