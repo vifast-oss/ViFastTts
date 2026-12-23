@@ -292,3 +292,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   có `.vi.srt` (3 `.en.srt`, 26 info JSON). Là **sub tự động**, sai nặng ở Pali/tụng
   kinh (13YB: "Nam mô tà phô / arah tô samma") nên **không dùng làm nhãn/ground
   truth**, chỉ đối chiếu sơ bộ nội dung; nhãn chính vẫn là ASR + MFA + QC.
+- Đã tạo `configs/small_vienminh_all.yaml` cho 16 talk (stats/cache riêng
+  `new_prepare_input_all` / `cache/vienminh_all_v2`) và tính mel_stats: 800 clip /
+  657.793 frame, clamp 0.
