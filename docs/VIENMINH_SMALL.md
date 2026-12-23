@@ -353,6 +353,7 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   too_few_syllables 29, too_short 15, too_long 10.
 - **Diarization 7 talk xong:** 3.122 clip; tiếng khác 1.089 h (13,5%); pass B loại
   537; `student_filter` loại **471** (15,1%; diar 452 + near+marker 19).
+  Sau lọc còn **2.651 clip / 6,856 h** (nguồn 7,677 h).
 - MFA 19: 2.650 từ, 1.147 OOV, dict 6.723 dòng; đang align 3 talk mới
   (k0i/uQw/tAQ, 3.881 clip) — 16 talk đã align xong.
 - MFA giữ theo video 16 talk: hQQ 1.041/1.634 (63,7%), T_1 64,2%, 5ev 76,4%,
