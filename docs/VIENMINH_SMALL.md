@@ -168,6 +168,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   cùng 60 s ra **29 từ**, 0 từ không align: Namo 8,16–8,48; tassa 9,28–10,32;
   bhagavato 10,40–11,75; arahato 14,48–16,87; sammāsambuddhassa 17,36–20,33; lặp 3 lần.
   → **chant Pali: dùng text chuẩn + force-align**, không để ASR tự đoán.
+- 13YB (0–46 s, 3 lần Namo tassa): force-align ra **15 từ**, 0 unaligned, chant kết thúc
+  **44,7 s** — khớp ASR tự động bị lặp đến 44,94 s. Vì vậy cắt đầu ~45 s hoặc dùng riêng
+  text force-align cho chant; phần giảng sau đó mới dùng ASR thường.
 - Còn lại: cần từ điển Pali/Phật học + sửa tay/LLM các thuật ngữ trong phần giảng;
   word-level ASR là lớp thời gian, MFA là trọng tài cuối; từ không chắc phải được flag
   trước khi đưa vào train.
