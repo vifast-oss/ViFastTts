@@ -256,3 +256,7 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   mới sạch hơn rõ rệt dù chưa lọc diarization.
 - Đã xoá `cache/codelung_v2` (10 GB, cache B0 cũ không phục vụ Viên Minh) → đĩa lên
   **16 GB**; giữ `cache/ngochuyen_v2` và `cache/vienminh_v2`.
+- Marker học viên trên 8.936 clip/16 talk: **367 clip (4,1%)**; cao nhất `_rE` 9,6%,
+  BNd 8,0%, 7kW 7,5%, 13YB 6,7%, UWq 6,2%; thấp hQQ 0,7%, b9 0,4%, FzH 0,3%.
+  Marker văn bản chỉ là dưới mức thực (13YB diar 26% vs marker 6,7%) → vẫn phải
+  diarization.
