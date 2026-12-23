@@ -235,3 +235,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Với **16 talk** đã ASR (gồm b9 đã sửa): clip builder ra **8.936 clip / 23,16 h**
   (bỏ 522 clip chant); syllabify fallback trung bình 0,0018; 236 clip có fallback.
   Còn 3 talk (k0i, tAQ, uQw); chưa cắt WAV/QC toàn bộ 8.936 clip.
+- `vienminh_cut_clips.py` có thêm `--mode fast`: giải mã mỗi talk một lần (librosa
+  24 kHz mono), cắt mảng bằng soundfile thay vì gọi ffmpeg 8.936 lần; thử 3 clip cho
+  kích thước WAV giống ffmpeg. Đang cắt nhanh toàn bộ 8.936 clip.

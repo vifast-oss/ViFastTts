@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,57 @@ def cut_command(source: str, start: float, end: float, out_path: Path, sample_ra
     ]
 
 
+def clip_bounds(start: float, end: float, sample_rate: int, total_samples: int) -> tuple[int, int]:
+    """Đổi [start, end] giây thành chỉ số mẫu đã kẹp trong audio."""
+    first = max(0, round(start * sample_rate))
+    last = min(total_samples, round(end * sample_rate))
+    return first, last
+
+
+def cut_fast(
+    rows: list[dict[str, Any]],
+    out_dir: Path,
+    sample_rate: int = 24000,
+) -> list[dict[str, Any]]:
+    """Giải mã mỗi talk một lần, cắt mảng bằng soundfile (nhanh hơn ffmpeg/clip)."""
+    import librosa
+    import soundfile as sf
+
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        groups[str(row["audio_path"])].append(row)
+    updated: dict[str, dict[str, Any]] = {}
+    done = 0
+    for source, group in groups.items():
+        window_start = max(0.0, min(float(row["start"]) for row in group))
+        window_end = max(float(row["end"]) for row in group)
+        audio, rate = librosa.load(
+            source,
+            sr=sample_rate,
+            mono=True,
+            offset=window_start,
+            duration=window_end - window_start,
+        )
+        for row in group:
+            first, last = clip_bounds(
+                float(row["start"]) - window_start,
+                float(row["end"]) - window_start,
+                rate,
+                len(audio),
+            )
+            out_path = out_dir / f"{row['id']}.wav"
+            sf.write(out_path, audio[first:last], rate, subtype="PCM_16")
+            item = dict(row)
+            item["source_audio_path"] = source
+            item["audio_path"] = str(out_path)
+            updated[str(row["id"])] = item
+            done += 1
+            if done % 1000 == 0:
+                print(f"[cut-fast] {done}/{len(rows)} clip", flush=True)
+        del audio
+    return [updated[str(row["id"])] for row in rows]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--clips", required=True)
@@ -54,6 +106,7 @@ def main() -> None:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--sample-rate", type=int, default=24000)
     parser.add_argument("--limit", type=int, default=0, help="0 = tất cả")
+    parser.add_argument("--mode", choices=("ffmpeg", "fast"), default="ffmpeg")
     args = parser.parse_args()
 
     rows = read_jsonl(Path(args.clips))
@@ -63,6 +116,14 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = Path(args.manifest)
     manifest.parent.mkdir(parents=True, exist_ok=True)
+    if args.mode == "fast":
+        cut_rows = cut_fast(rows, out_dir, args.sample_rate)
+        with manifest.open("w", encoding="utf-8") as handle:
+            for row in cut_rows:
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(f"[cut] {len(cut_rows)} clip (fast) → {manifest}")
+        return
+
     done = 0
     with manifest.open("w", encoding="utf-8") as handle:
         for row in rows:
