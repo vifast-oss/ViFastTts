@@ -188,3 +188,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã thêm `tools/vienminh_syllabify.py`: chạy frontend `parse_text` để thêm
   `syllables/text_norm/n_syllables/fallback_ratio` cho clip ASR; thử 3 clip 13YB:
   33 âm tiết, fallback 0. Chưa phải QC/Pali, chỉ là lớp hình thức cho prepare/MFA.
+- Đã syllabify **3.122 clip** (7 talk đầu): fallback trung bình **0,002**; 95 clip có
+  fallback (94 clip >0,02; 2 clip >0,2); 4 clip ≤2 âm tiết. Đang cắt WAV 24k mono
+  cho 3.122 clip này (`data/vienminh/new_audio/`), chưa chạy prepare/MFA.
