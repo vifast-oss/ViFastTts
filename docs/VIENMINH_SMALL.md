@@ -191,3 +191,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã syllabify **3.122 clip** (7 talk đầu): fallback trung bình **0,002**; 95 clip có
   fallback (94 clip >0,02; 2 clip >0,2); 4 clip ≤2 âm tiết. Đang cắt WAV 24k mono
   cho 3.122 clip này (`data/vienminh/new_audio/`), chưa chạy prepare/MFA.
+- Đã thêm `tools/vienminh_prepare_input.py`: join tiêu đề video, dựng
+  `manifest.jsonl` + `clips.jsonl` cho `vienminh_prepare.py`. Lần đầu manifest thiếu
+  `syllables` nên prepare giữ 0/1.277 clip (đã sửa: manifest phải có `text` + `syllables`).
+  Chạy lại trên **3.122 clip / 7 talk**: prepare giữ **2.945 clip / 7,677 h**
+  (SNR trung vị 32,0 dB); loại: noisy 62, parse_bad 95, fallback 94, clipping 12,
+  too_fast 7, too_slow 22, too_short 4, too_few_syllables 4. Chưa chọn val/holdout
+  (cả 7 talk đang train) — khi đủ 19 talk sẽ chọn 2 val + 2 holdout theo video.
