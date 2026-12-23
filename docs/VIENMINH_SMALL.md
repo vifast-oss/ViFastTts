@@ -329,6 +329,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   có ≤3 âm tiết mà >10 s, dài nhất 105,8 s chỉ chứa "đúng". Đây là lỗi align của
   ASR, không phải lời thật → QC `too_slow`/`too_long`/MFA phải loại; theo dõi kỹ
   riêng tAQ trước khi train.
+- Pass B theo video (một phần): 13YB 130/585 = 22,2%; 2Pgg 50/548 = 9,1%;
+  5ev **53/471 = 11,3%** (pass A 55% → xác nhận pass A sai); 7kW 85/466 = 18,2%.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
