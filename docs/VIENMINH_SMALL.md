@@ -342,6 +342,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   s4 _okA+k0i+UWq 1.551. Đang chạy s1/s2; s3/s4 sau khi pass B 7 talk xong.
 - **tAQ cắt xong đủ 3.902 clip**; gộp 19 talk = **13.465 clip** và bắt đầu QC 19
   (`new_prepare_input_19`). Các shard s1–s4 diarization đã chạy cùng lúc.
+- **MFA 16 talk xong:** 7.966 TextGrid, 5.989 s; đã bắt đầu chain 16 talk
+  (`STOP_BEFORE_TRAIN=1`: durations → segment → audit → cache → f0 stats).
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
