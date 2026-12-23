@@ -31,7 +31,7 @@ from vifasttts.server import TtsEngine
 
 ROOT = Path(__file__).resolve().parents[1]
 NEW_CONFIG = ROOT / "runs/acoustic_vienminh_19/resolved_config.json"
-NEW_CHECKPOINT = ROOT / "runs/acoustic_vienminh_19/best.pt"
+NEW_CHECKPOINT = ROOT / "runs/acoustic_vienminh_19/ckpt_19000.pt"
 OLD_CONFIG = ROOT / "configs/small_vienminh.yaml"
 OLD_CHECKPOINT = ROOT / "runs/acoustic_vienminh/best.pt"
 MAX_TEXT_CHARS = 500
@@ -115,7 +115,7 @@ def _html() -> str:
 <main>
   <header>
     <h1>Viên Minh · nghe thử bản small</h1>
-    <p class="sub">Bản nội bộ — chưa deploy. So sánh bản mới (best 14.000) và bản cũ.</p>
+    <p class="sub">Bản nội bộ — chưa deploy. So sánh bản mới (19k) và bản cũ.</p>
     <p class="note">Nhập chữ rồi bấm nghe. Đây là giọng tổng hợp, không phải bản ghi thật.</p>
   </header>
 
@@ -138,8 +138,8 @@ def _html() -> str:
 
   <section class="grid">
     <article class="model new">
-      <h2>Bản mới <span class="tag">best 14k</span></h2>
-      <p>mel/CER/tone trên bộ kiểm tra tốt hơn bản cũ; output còn ngắn hơn.</p>
+      <h2>Bản mới <span class="tag">19k</span></h2>
+      <p>19k: CER/free tốt hơn 14k; output còn ngắn hơn bản cũ.</p>
       <audio id="audioNew" controls preload="none"></audio>
       <a class="download" id="dlNew" download="vienminh_new.wav" style="display:none">Tải WAV</a>
     </article>
@@ -154,14 +154,14 @@ def _html() -> str:
   <section class="card">
     <h2 style="margin:0 0 4px;font-size:16px">Tham khảo (cùng 60 clip kiểm tra)</h2>
     <div class="metrics">
-      <div class="metric"><b>10,55 dB</b><span>mel MAE — bản mới (cũ 13,82)</span></div>
-      <div class="metric"><b>0,382</b><span>CER — bản mới (cũ 0,426)</span></div>
-      <div class="metric"><b>0,791</b><span>length_ratio — cũ 1,015</span></div>
+      <div class="metric"><b>11,22 dB</b><span>mel MAE — bản mới 19k (cũ 13,82)</span></div>
+      <div class="metric"><b>0,376</b><span>CER — bản mới 19k (cũ 0,426)</span></div>
+      <div class="metric"><b>0,897</b><span>length_ratio — cũ 1,015</span></div>
     </div>
     <div class="warn">Chưa nghe lại bằng tai; số đo trên 60 clip, chưa phải kết luận toàn bộ.
       Bản mới đang ngắn hơn bản cũ; nếu nghe thấy nuốt chữ hoặc sai thanh, báo lại.</div>
   </section>
-  <footer>ViFastTts · nội bộ · best bước 14.000/19.000 · không deploy production.</footer>
+  <footer>ViFastTts · nội bộ · bản mới: 19.000 bước (14.000 best val nhưng free-run kém hơn) · không deploy production.</footer>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -389,8 +389,8 @@ def main() -> None:
     info = {
         "version": __version__,
         "device": args.device,
-        "new": {"checkpoint": args.new_checkpoint, "label": "best 14k",
-                "mel_mae_db": 10.55, "cer": 0.382, "length_ratio": 0.791},
+        "new": {"checkpoint": args.new_checkpoint, "label": "19k",
+                "mel_mae_db": 11.22, "cer": 0.376, "length_ratio": 0.897},
         "old": {"checkpoint": args.old_checkpoint, "label": "baseline",
                 "mel_mae_db": 13.82, "cer": 0.426, "length_ratio": 1.015},
         "load_seconds": round(time.perf_counter() - t0, 2),

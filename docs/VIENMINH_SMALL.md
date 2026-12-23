@@ -463,3 +463,14 @@ còn **độ dài ngắn hơn và pause hơi kém**; nội bộ, chưa deploy.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
+
+## Web nghe thử + 19k free-run
+
+- Web nội bộ: `tools/vienminh_web_preview.py` (commit `649a645`), đổi mặc định
+  sang **19k** vì free-run nghe rõ hơn 14k.
+- Cùng 60 clip jsJ: 19k **CER 0,376**, mel 11,22 dB, length_ratio 0,897,
+  pause F1 0,753 (14k: CER 0,382, mel 10,56, length 0,791; cũ: CER 0,426,
+  mel 13,82, length 1,015).
+- Người dùng nghe thấy **nền rè ở cả cũ và 14k**; 19k free-run ASR rõ hơn.
+  Nghi vấn chính: vocoder pretrained Vocos chưa fine-tune giọng Viên Minh +
+  nhiễu nền nguồn; chưa kết luận do kiến trúc (cùng `v2_slot5` small).
