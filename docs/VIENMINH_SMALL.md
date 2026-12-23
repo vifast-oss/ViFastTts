@@ -132,3 +132,38 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   `artifacts/listen_vienminh_best_a15/` (không commit; nguyên nhân rè cần tai người xác nhận).
 - Còn: chờ người dùng nghe @8000 xem còn rè không; nếu còn, so alpha 1,0 và các mốc creak
   (bản gốc @8000 NANG Δ HNR −1,41) để quyết định có cần lọc/nhãn thêm.
+
+## 8. Mở rộng nguồn 23/12/2026 (đang thu thập)
+
+- Kênh chính thức `@todinhbuulong`: **408 video / 332,7 h**; **363 video nhắc Thầy /
+  282,7 h**; ngoài 17 video cũ còn **347 video / 261,2 h**. Đây là nguồn chính, chất lượng
+  cao nhất (audio 251/opus, phụ đề auto `vi`). Đang tải **audio-only opus** vào
+  `data/vienminh/raw_official/` kèm `.info.json` + `.vi.srt` (local, không commit).
+- Nguồn khác đã kiểm: `trungtamhotong.org` (chính thức nhưng mp3 **32 kbps / 16 kHz** —
+  chỉ để backup/đối chiếu); `budsas.asia` 427 pháp thoại (domain đã chết; bản mp3 cũng
+  16 kHz/32 kbps — không ưu tiên); `khemarama.net`, Apple Podcasts "Thầy Viên Minh",
+  Facebook fanpage, các kênh re-upload (Phật Pháp Vấn Đáp, Pháp Thoại Viên Minh,
+  Thiên Địa Nhân) — ứng viên chất lượng cao, lấy sau khi xong nguồn chính.
+- Giới hạn đĩa: chỉ còn **18 GB** trống lúc bắt đầu → không tải WAV 24 kHz hàng loạt;
+  tải opus, xử lý theo lô, xoá bản trung gian sau khi đã qua ASR/MFA.
+
+## 9. Word-level: ASR + Pali (23/12/2026)
+
+- `tools/asr_word_timestamps.py`: Cohere Transcribe 2.0,
+  `generate(return_alignment_logits=True)` + `align_word_timestamps`; xuất
+  `words[{text,start,end}]` (10 ms), `unaligned_words`, `alignment_error`; có
+  `--reference-text` để force-align text đã biết. Chạy trong env ASR riêng
+  (`/Users/mps/asr_env`), không phải env repo.
+- Thử trên B8c (Khóa XGGD 7) 60 s giữa bài: **124 từ**, 0 từ không align. Bản verbatim
+  giữ filler ("ờ", "nó") đúng chất giảng; đây là lớp thời gian, chưa phải bản chốt text.
+- **Pali là điểm yếu chí mạng của ASR/caption**: chant mở đầu
+  "Namo tassa bhagavato arahato sammāsambuddhassa" (3 lần) bị ASR thành
+  "Nam mô tả sắp hạ gà vât ông. Arahatosama. Sambuatasama"; caption YouTube cũng thành
+  "Nam mô twa…" → không dùng caption/ASR thô cho chant.
+- **Cách xử lý đã kiểm**: đưa text Pali chuẩn làm `--reference-text` cho Cohere force-align;
+  cùng 60 s ra **29 từ**, 0 từ không align: Namo 8,16–8,48; tassa 9,28–10,32;
+  bhagavato 10,40–11,75; arahato 14,48–16,87; sammāsambuddhassa 17,36–20,33; lặp 3 lần.
+  → **chant Pali: dùng text chuẩn + force-align**, không để ASR tự đoán.
+- Còn lại: cần từ điển Pali/Phật học + sửa tay/LLM các thuật ngữ trong phần giảng;
+  word-level ASR là lớp thời gian, MFA là trọng tài cuối; từ không chắc phải được flag
+  trước khi đưa vào train.
