@@ -238,3 +238,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - `vienminh_cut_clips.py` có thêm `--mode fast`: giải mã mỗi talk một lần (librosa
   24 kHz mono), cắt mảng bằng soundfile thay vì gọi ffmpeg 8.936 lần; thử 3 clip cho
   kích thước WAV giống ffmpeg. Đang cắt nhanh toàn bộ 8.936 clip.
+- MFA 2.945 clip đã xong (2171 s): giữ **2.487 clip** (loại 458 do phone >0,5 s;
+  15 clip 1-frame; median 170,7 ms; p95 341,3 ms). `cut_segments` ra **7.112 đoạn**;
+  `add_seg_durations` 0 lỗi bất biến, fallback 221 (0,3%); audit
+  **7.112 đoạn / 5,392 h**, bất biến OK. Đây mới là 7 talk (3.122 clip), chưa lọc
+  diarization học viên; dữ liệu 16 talk/MFA chưa chạy.
