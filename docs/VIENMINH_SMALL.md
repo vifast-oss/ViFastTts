@@ -331,6 +331,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   riêng tAQ trước khi train.
 - Pass B theo video (một phần): 13YB 130/585 = 22,2%; 2Pgg 50/548 = 9,1%;
   5ev **53/471 = 11,3%** (pass A 55% → xác nhận pass A sai); 7kW 85/466 = 18,2%.
+- Trên 2.151 clip pass B: giữ 1.821; **17 clip** giữ nhưng có marker học viên +
+  other < 0,3 (vd 13YB_0190 0,11 "Dạ con cảm ơn sư ông..."; 13YB_0341 0,25;
+  5ev_0198 0,06). Cần soát tay; **không loại marker đơn thuần** vì có thể trúng
+  lời Thầy (vd 5ev_0381 "Bà con xin cảm ơn...").
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
