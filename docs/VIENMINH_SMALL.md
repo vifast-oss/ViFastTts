@@ -418,6 +418,24 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   tới ~19k rồi chấm CER/tone/creak cùng bộ.
 - Đã dừng ở bước 19.000 (val 0,5200; best vẫn **14.000**, 0,4683) để chấm cuối
   CER/tone/creak cùng bộ với bản cũ; kết quả eval cuối ở `artifacts/eval_vienminh_19_final`.
+
+### Kết quả cuối (best bước 14.000, cùng 60 clip jsJ)
+
+| Metric | Bản cũ | Bản mới 14k |
+|---|---:|---:|
+| mel MAE | 13,82 dB | **10,55 dB** |
+| mel L1 | 1,345 | **0,741** |
+| CER | 0,426 | **0,382** (12k: 0,379) |
+| length_ratio | 1,015 | 0,791 (ngắn hơn) |
+| pause F1 | 0,749 | 0,728 |
+| tone A (ruler riêng) | 0,688 | **0,785** |
+| tone A (cùng ruler cũ) | 0,688 | **0,744** |
+
+Val tf_syl 300 clip: mel 7,67 dB; L1 0,536; VUV 0,994. Tone B/C:
+0,729/0,488 (cùng ruler cũ) — đều hơn bản cũ 0,674/0,390.
+Rè: NANG ΔHNR -3,07 (cũ -1,41), jitter -0,0132 (cũ -0,0044); chưa kết luận
+mạnh vì mẫu ít. Kết luận: bản 14k **cải thiện mel/CER/tone** trên cùng bộ,
+còn **độ dài ngắn hơn và pause hơi kém**; nội bộ, chưa deploy.
 - Máy quá tải (load 21): tạm dừng cache 16 ở 1.081 file để nhường CPU cho MFA
   3 talk mới và 4 shard diarization; sẽ chạy lại sau (cache dùng lại được).
 - Bắt đầu cache train 19 (`cache/vienminh_19_v2`, 4 worker) trên split 19 hiện tại;
