@@ -344,6 +344,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   (`new_prepare_input_19`). Các shard s1–s4 diarization đã chạy cùng lúc.
 - **MFA 16 talk xong:** 7.966 TextGrid, 5.989 s; đã bắt đầu chain 16 talk
   (`STOP_BEFORE_TRAIN=1`: durations → segment → audit → cache → f0 stats).
+- MFA 16 giữ: train **5.246/6.824** (bỏ 1.226 phone>0,5 s + 352 score thấp),
+  val **363/615**, holdout **442/527**. Segment: train **15.463 / 11,847 h**,
+  val **1.089 / 0,791 h**, holdout **1.282 / 0,985 h**; bất biến audit OK.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
