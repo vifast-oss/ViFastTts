@@ -262,3 +262,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   diarization.
 - MFA giữ theo talk (7 talk): 13YB 90,7% · 2Pgg 96,0% · 5ev 78,1% · 7kW 80,5% ·
   B8c 73,5% · BNd 79,2% · FzH 87,1%; B8c/5ev thấp nhất, cần xem lại nếu cần thêm giờ.
+- f0_stats mới đã xong: 800 clip · 23.038 âm tiết · 700.086 frame hữu thanh;
+  log-F0 mean 4,959 / std 0,237; DCT std [4,444; 2,007; 1,409; 1,032];
+  energy mean −1,200 / std 2,730.
