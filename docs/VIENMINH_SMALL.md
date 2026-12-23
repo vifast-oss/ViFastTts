@@ -365,6 +365,9 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   `ŋ` 213, `l` 114, `n` 103, `ɲ` 53, `m` 41; T_1 31,7% chủ yếu nguyên âm dài
   (`aː` 74...). Chỉ 1,7–3,3% nằm ở rìa clip, tức lệch ở giữa chứ không phải rìa;
   giữ ngưỡng 0,5 để ưu tiên sạch, chấp nhận bỏ.
+- Soát 33 clip pass B loại sát ngưỡng 0,5–0,72 không có marker: 32 là học viên;
+  riêng 7kW_0003 ("Chuẩn bị câu hỏi chưa?", other 0,53) có thể là Thầy — ghi
+  nhận để soát lại, chưa đưa vào train.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
