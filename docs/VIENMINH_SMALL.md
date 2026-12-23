@@ -367,6 +367,8 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   cache theo audio nên dùng lại được sau khi lọc học viên.
 - Tăng cache train 19 lên **8 worker** (resume từ file đã có) để kịp trước khi
   diarization 11 talk xong.
+- Tạm dừng cache 19 ở 56 file khi load lên 16,7 để MFA 3 talk mới + 4 shard
+  diarization chạy xong trước; cache resume sau.
 - MFA giữ theo video 16 talk: hQQ 1.041/1.634 (63,7%), T_1 64,2%, 5ev 76,4%,
   R4E 84,5%, 13YB 87,3%, 2Pgg 90,1%; val `_rE` chỉ 176/403 (43,7%), b9 88,2%.
   hQQ sạch nhưng MFA bỏ nhiều (phone > 0,5 s).
