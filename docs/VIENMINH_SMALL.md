@@ -251,3 +251,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Đã xoá 17 raw WAV cũ trong `data/vienminh/raw/` sau khi xác nhận clip cũ dùng
   `data/vienminh/audio/`; giải phóng ~3 GB (đĩa từ 11 lên 14 GB). Không đụng dữ liệu
   mới/raw_official/audio cũ.
+- So sánh MFA: dữ liệu mới giữ **2.487/2.945 = 84,4%** (loại 458 = 15,6% phone >0,5 s);
+  MFA cũ giữ 2.257/3.535 = 63,8% (loại 1.108 phone + 170 score thấp). Dữ liệu 7 talk
+  mới sạch hơn rõ rệt dù chưa lọc diarization.
