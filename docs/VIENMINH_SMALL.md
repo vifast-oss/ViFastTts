@@ -278,3 +278,6 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   (chưa lọc diarization học viên).
 - r5b đã sinh `f0_stats_v2.json` đúng schema (shape_by_role, tone_prior,
   energy nucleus, f0_mask…).
+- Điều tra clipping 517 clip: tập trung ở UWq (70,8%), _rE (22,8%), T_1 (8,8%),
+  B8c (2,8%). Clip UWq_0015: max 1,0 và 818 mẫu ≥0,9999 ở **cả** fast lẫn ffmpeg,
+  lệch trung bình 0,0001 → nguồn đã clip, không phải lỗi cắt; giữ lọc mặc định.
