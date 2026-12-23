@@ -281,3 +281,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
 - Điều tra clipping 517 clip: tập trung ở UWq (70,8%), _rE (22,8%), T_1 (8,8%),
   B8c (2,8%). Clip UWq_0015: max 1,0 và 818 mẫu ≥0,9999 ở **cả** fast lẫn ffmpeg,
   lệch trung bình 0,0001 → nguồn đã clip, không phải lỗi cắt; giữ lọc mặc định.
+- **QC đầy đủ 16 talk:** 8.936 clip → giữ **7.966 clip / 20,724 h**;
+  train **6.824 / 17,756 h**, val **615 / 1,598 h** (`_rE`, `b9`),
+  holdout **527 / 1,371 h** (`jsJ`). Lọc: clipping 613, parse_bad 236, fallback 234,
+  noisy 112, too_fast 40, too_slow 38, too_few_syllables 8, too_short 7, too_long 2,
+  zero_frac 2. UWq chỉ giữ 27,9% (clipping nguồn), `_rE` 75,5%, `jsJ` 81,5%.
+- MFA 16 talk: 2.427 từ, **979 OOV** đã G2P + gộp dict 6.275 dòng; đang align
+  7.966 clip / 20,7 h (chưa xong).
