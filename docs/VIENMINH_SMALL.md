@@ -260,3 +260,5 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   BNd 8,0%, 7kW 7,5%, 13YB 6,7%, UWq 6,2%; thấp hQQ 0,7%, b9 0,4%, FzH 0,3%.
   Marker văn bản chỉ là dưới mức thực (13YB diar 26% vs marker 6,7%) → vẫn phải
   diarization.
+- MFA giữ theo talk (7 talk): 13YB 90,7% · 2Pgg 96,0% · 5ev 78,1% · 7kW 80,5% ·
+  B8c 73,5% · BNd 79,2% · FzH 87,1%; B8c/5ev thấp nhất, cần xem lại nếu cần thêm giờ.
