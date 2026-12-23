@@ -270,3 +270,11 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   `f0_mask`… mà train cần. Phải dùng `tools/r5b_segment_stats.py` (có
   `seg_durations`) để sinh `f0_stats_v2.json`; bản compute đã giữ ở
   `f0_stats_v2_compute.json`.
+- ASR xong **19/19**: tAQ 42.460 s / 121.977 từ nhưng **3.934 từ cuối** (4 chunk
+  600 s) không align; uQw 1.411 s / 3.602 từ sạch; đã chạy lại riêng tAQ với
+  chunk 300 s (giống b9).
+- QC thử trên 13 talk đã cắt (6.352 clip): giữ **5.593 clip / 14,632 h**; loại
+  clipping 517, parse_bad 150, fallback 149, noisy 99, too_slow 34, too_fast 15…
+  (chưa lọc diarization học viên).
+- r5b đã sinh `f0_stats_v2.json` đúng schema (shape_by_role, tone_prior,
+  energy nucleus, f0_mask…).
