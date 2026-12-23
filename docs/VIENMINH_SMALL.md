@@ -311,6 +311,10 @@ RUN=runs/acoustic_vienminh_p75 CK=runs/acoustic_vienminh_p75/best.pt \
   ("Dạ sư... vì sao..."), 2Pgg_0040 ("con xin sư ông cho con hỏi..."). Tuy vậy
   ngưỡng 0,5 vẫn **bỏ lọt** 13YB_0013 (other 0,45, "Dạ con xin mong thầy...") →
   phải kết hợp pass B + marker text/hạ ngưỡng và soát tay các clip sát ngưỡng.
+- Trên 1.078 clip pass B: loại 177 (31 clip có marker học viên), giữ 901 (16 clip
+  còn marker, vd 13YB_0013 0,45; 13YB_0063 0,33; 13YB_0133 0,40; 13YB_0190 0,11)
+  → luật cuối dự kiến: loại nếu other ≥ 0,5 **hoặc** other ≥ 0,3 kèm marker mạnh;
+  soát tay các clip near-threshold.
 - **18 talk** (thêm k0i/uQw, 627 clip): cắt WAV xong, tổng 9.563; QC giữ
   **8.572 clip / 22,29 h**; train **6.945 / 18,07 h**, val **615 / 1,598 h**,
   holdout **1.012 / 2,621 h** (`jsJ` + `k0i`). tAQ vẫn chưa có nên chưa lên 19 talk.
