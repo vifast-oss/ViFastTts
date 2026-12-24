@@ -509,3 +509,11 @@ Trên 10 clip train Viên Minh, so cùng 10 clip:
 - `ffmpeg arnndn` (RNNoise `cb.rnnn`): p10 **−44,7 → −61,7 dB**, SNR
   **30,4 → 46,8**, nhưng CER **tăng nhẹ +0,039** — có artefact tiếng; không dùng
   thay noisereduce.
+
+## Tool denoise manifest
+
+- `tools/denoise_manifest.py` — denoise theo file parent bằng noisereduce,
+  xuất audio mới + manifest mới, không sửa nguồn. Đã test 3 file/10 segment:
+  p10 của một clip −49 → **−67,6 dB** (prop 0,95).
+- Chưa chạy toàn bộ: ổ chỉ còn ~6 GB; audio nguồn 5,6 GB + cache denoise ~6,6 GB.
+  Cần xoá cache cũ/audio trùng trước, hoặc chỉ train trên subset.
