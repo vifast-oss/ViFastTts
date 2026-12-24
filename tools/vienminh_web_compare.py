@@ -46,6 +46,9 @@ MODELS = [
     ("final", "runs/acoustic_vienminh_19_nr95_full/resolved_config.json",
      "runs/acoustic_vienminh_19_nr95_full/ckpt_20000.pt",
      "Final processed", "fine-tune cuối trên tập đã xử lý"),
+    ("interp05", "runs/acoustic_vienminh_19_nr95_interp05/resolved_config.json",
+     "runs/acoustic_vienminh_19_nr95_interp05/ckpt_20000.pt",
+     "Final 0.5", "pha 50% trọng số 19k và final — giảm rè vừa phải"),
     ("n0", "runs/acoustic_ngochuyen_q/resolved_config.json", "runs/acoustic_ngochuyen_q/init_q.pt",
      "N0 (tham chiếu)", "giọng Ngọc Huyền, dữ liệu sạch — chỉ để so nền rè"),
 ]

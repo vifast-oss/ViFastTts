@@ -565,3 +565,9 @@ kết luận rè do dữ liệu, không phải Vocos.
   `https://ladder-implemented-obj-digit.trycloudflare.com/?k=PXtDUUEQRKDPvWYN`
 - Kết luận: denoise giảm nền ~11 dB nhưng làm lệch mel; val xấu đi. Không nên
   train from-scratch 60k trước khi sửa nhãn caption/MFA.
+
+## Model soup 19k + final (24/12)
+
+- Pha trọng số 50% giữa 19k và final: p10 **−49,4 dB**, SNR **32,0**,
+  ASR tương đương 19k. Đây là điểm trung gian rè/chất lượng; đã thêm vào trang.
+- 6 bản trên trang: cũ · 19k · denoise 9,5k · final · final 0.5 · N0.
