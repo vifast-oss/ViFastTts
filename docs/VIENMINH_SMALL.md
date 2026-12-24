@@ -527,3 +527,12 @@ Trên 10 clip train Viên Minh, so cùng 10 clip:
   SNR **50,1 dB** (raw: −48,9 / −16,2 / 32,6). Chưa fine-tune lại.
 - Đã giải phóng cache cũ/probe (16 GB trống) để chạy full; cache 19 cũ đã xoá,
   sẽ rebuild khi cần.
+
+## Pilot denoise giữ mức — kết quả (24/12)
+
+- Fine-tune 19k → 20k trên 1.500 clip denoise giữ mức: val mel **1,0915**
+  (bản chưa giữ mức 1,4793) — vẫn kém 0,4683 của model gốc.
+- Synth thử cùng câu, cùng engine: p10 **−55,8 dB**, SNR **38,6 dB** so với
+  19k gốc **−44,2 dB / 25,7 dB** → nền giảm ~12 dB, nhưng ASR hơi kém hơn
+  (subset 1.500 clip quá ít). Cần fine-tune trên full train denoise.
+- Full cache đã chạy lại; dự kiến fine-tune full 1k bước rồi chấm lại.
