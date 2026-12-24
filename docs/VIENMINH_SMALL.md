@@ -579,3 +579,16 @@ kết luận rè do dữ liệu, không phải Vocos.
 - Không cải thiện rè. Đã revert code thử nghiệm; không dùng trong production.
 - Hướng kế tiếp vẫn là postnet/spectral **sau khi sửa nhãn**, không phải
   thêm trọng số tần số vào L1 hiện tại.
+
+## Bảng 6 bản — cùng câu, cùng Vocos (24/12)
+
+| Bản | p10 nền | SNR | ASR |
+|---|---:|---:|---|
+| Cũ | −43,7 dB | 26,4 | sai |
+| 19k | −44,2 dB | 25,7 | sai |
+| Denoise 9,5k | −55,4 dB | 36,6 | sai tương đương |
+| Final full | −55,5 dB | 38,2 | sai tương đương |
+| Final 0.5 | −49,4 dB | 32,0 | sai tương đương |
+| N0 | **−120,0 dB** | **106,7** | gần đúng |
+
+Số thô: `artifacts/vienminh_models_compare.json`.
