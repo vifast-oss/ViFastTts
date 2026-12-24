@@ -554,3 +554,14 @@ kết luận rè do dữ liệu, không phải Vocos.
 - ASR gần tương đương 19k (cùng mức sai từ); nền thấp hơn nhưng val xấu đi.
 - Kết luận: denoise 0,95 giảm rè nhưng làm lệch phân bố mel; cần denoise
   nhẹ hơn/nguồn sạch hơn, không chỉ fine-tune thêm.
+
+## Final processed — fine-tune full (24/12)
+
+- Full 21.106 segment đã cache xong (7.210 parent).
+- Fine-tune tiếp từ 19k, 1k bước trên toàn bộ tập denoise 0,95:
+  val mel hữu thanh **1,0691** (vẫn kém 0,4683); synth cùng câu p10 **−55,5 dB**,
+  SNR **38,2**, ASR tương đương 19k (cùng mức sai).
+- Trang so sánh 5 bản: cũ · 19k · denoise 9,5k · final · N0.
+  `https://ladder-implemented-obj-digit.trycloudflare.com/?k=PXtDUUEQRKDPvWYN`
+- Kết luận: denoise giảm nền ~11 dB nhưng làm lệch mel; val xấu đi. Không nên
+  train from-scratch 60k trước khi sửa nhãn caption/MFA.
