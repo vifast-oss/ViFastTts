@@ -506,3 +506,6 @@ Trên 10 clip train Viên Minh, so cùng 10 clip:
   (**−0,003**) — vẫn cách N0 (−107 dB) ~37 dB.
 - CER bị caption/Whisper chi phối (có clip CER 4–7), không phải thước đủ nhạy
   cho mức denoise; cần người nghe A/B trước khi kết luận.
+- `ffmpeg arnndn` (RNNoise `cb.rnnn`): p10 **−44,7 → −62,1 dB**, SNR
+  **30,4 → 46,7**, nhưng CER **tăng nhẹ +0,039** — có artefact tiếng; không dùng
+  thay noisereduce.
