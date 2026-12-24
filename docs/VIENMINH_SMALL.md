@@ -571,3 +571,11 @@ kết luận rè do dữ liệu, không phải Vocos.
 - Pha trọng số 50% giữa 19k và final: p10 **−49,4 dB**, SNR **32,0**,
   ASR tương đương 19k. Đây là điểm trung gian rè/chất lượng; đã thêm vào trang.
 - 6 bản trên trang: cũ · 19k · denoise 9,5k · final · final 0.5 · N0.
+
+## Thử loss tăng trọng số 25% bin cao (HF-weighted mel) — âm tính
+
+- Fine-tune 1k trên full denoise, `mel_hf_weight=2.0`: val **1,0698**
+  (bản thường 1,0691); synth p10 **−55,6 dB** (thường −55,5), ASR tương đương.
+- Không cải thiện rè. Đã revert code thử nghiệm; không dùng trong production.
+- Hướng kế tiếp vẫn là postnet/spectral **sau khi sửa nhãn**, không phải
+  thêm trọng số tần số vào L1 hiện tại.
