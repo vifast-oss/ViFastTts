@@ -498,8 +498,8 @@ còn **độ dài ngắn hơn và pause hơi kém**; nội bộ, chưa deploy.
 ## Denoise thử (24/12)
 
 Trên 10 clip train Viên Minh, so cùng 10 clip:
-- `ffmpeg afftdn` (nr=20, nf=-40): p10 −46,6 → −46,6 dB? (đo thực tế mỗi clip
-  giảm 1–4 dB, trung bình **−46,6 → −46,6** làm tròn; SNR 32,3 → 32,3) — không đủ.
+- `ffmpeg afftdn` (nr=20, nf=-40): p10 **−44,7 → −46,6 dB**, SNR **30,4 → 32,3**
+  (mỗi clip giảm 1–4 dB) — không đủ.
 - `noisereduce` prop 0,8: p10 **−58,6 dB**, SNR **38,2**, CER trung bình giảm
   **−0,035**.
 - `noisereduce` prop 0,95: p10 **−70,5 dB**, SNR **48,3**, CER gần như không đổi
