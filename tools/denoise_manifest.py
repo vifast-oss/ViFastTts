@@ -26,15 +26,32 @@ import numpy as np
 import soundfile as sf
 
 
+def _p90_speech_db(x: np.ndarray, sr: int) -> float:
+    """Mức tiếng p90 dB trên frame 20 ms — dùng để giữ mức âm lượng gốc."""
+    hop = max(1, int(sr * 0.02))
+    count = len(x) // hop
+    if count < 5:
+        return 20.0 * float(np.log10(np.sqrt(np.mean(x * x)) + 1e-9))
+    frames = x[: count * hop].reshape(count, hop)
+    rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
+    return float(20.0 * np.log10(np.percentile(rms, 90) + 1e-9))
+
+
 def _denoise_one(job: tuple[str, str, float]) -> tuple[str, str, bool]:
-    """Denoise một file; trả (nguồn, đích, đã ghi)."""
+    """Denoise một file, giữ mức tiếng p90 gốc; trả (nguồn, đích, đã ghi)."""
     import noisereduce as nr
 
     src, dst, prop = job
     data, sr = sf.read(src, dtype="float32", always_2d=False)
     if data.ndim > 1:
         data = data.mean(axis=1)
+    target_db = _p90_speech_db(data, sr)
     clean = nr.reduce_noise(y=data, sr=sr, stationary=False, prop_decrease=prop)
+    delta = target_db - _p90_speech_db(clean, sr)
+    clean = np.asarray(clean, dtype=np.float32) * float(10.0 ** (delta / 20.0))
+    peak = float(np.max(np.abs(clean))) if len(clean) else 0.0
+    if peak > 0.99:
+        clean = clean * (0.99 / peak)
     target = Path(dst)
     target.parent.mkdir(parents=True, exist_ok=True)
     sf.write(target, np.asarray(clean, dtype=np.float32), sr, subtype="PCM_16")

@@ -517,3 +517,13 @@ Trên 10 clip train Viên Minh, so cùng 10 clip:
   p10 của một clip −49 → **−67,6 dB** (prop 0,95).
 - Chưa chạy toàn bộ: ổ chỉ còn ~6 GB; audio nguồn 5,6 GB + cache denoise ~6,6 GB.
   Cần xoá cache cũ/audio trùng trước, hoặc chỉ train trên subset.
+
+## Denoise full + giữ mức tiếng
+
+- noisereduce làm **tụt mức tiếng ~8 dB**; pilot fine-tune 1.500 clip cho val mel
+  **1,4793** (tệ) có thể do lệch mức này chứ không chỉ do ít dữ liệu.
+- Đã sửa `tools/denoise_manifest.py` chuẩn hoá p90 tiếng về mức gốc trước khi ghi.
+  Full train 8.823 segment / 7.169 file: p10 **−68,0 dB**, p90 **−17,9 dB**,
+  SNR **50,1 dB** (raw: −48,9 / −16,2 / 32,6). Chưa fine-tune lại.
+- Đã giải phóng cache cũ/probe (16 GB trống) để chạy full; cache 19 cũ đã xoá,
+  sẽ rebuild khi cần.
