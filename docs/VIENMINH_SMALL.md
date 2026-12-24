@@ -494,3 +494,15 @@ còn **độ dài ngắn hơn và pause hơi kém**; nội bộ, chưa deploy.
 - **Kết luận:** giả thuyết "dữ liệu gán nhãn/nguồn chưa tốt" đúng hơn giả thuyết
     vocoder/kiến trúc. Cần denoise/lọc nền, sửa/re-align caption, audit 39 clip;
     CER bị nhiễu bởi nền và clip ngắn nên chưa tách được hoàn toàn lỗi nhãn.
+
+## Denoise thử (24/12)
+
+Trên 10 clip train Viên Minh, so cùng 10 clip:
+- `ffmpeg afftdn` (nr=20, nf=-40): p10 −46,6 → −46,6 dB? (đo thực tế mỗi clip
+  giảm 1–4 dB, trung bình **−46,6 → −46,6** làm tròn; SNR 32,3 → 32,3) — không đủ.
+- `noisereduce` prop 0,8: p10 **−58,6 dB**, SNR **38,2**, CER trung bình giảm
+  **−0,035**.
+- `noisereduce` prop 0,95: p10 **−70,5 dB**, SNR **48,3**, CER gần như không đổi
+  (**−0,003**) — vẫn cách N0 (−107 dB) ~37 dB.
+- CER bị caption/Whisper chi phối (có clip CER 4–7), không phải thước đủ nhạy
+  cho mức denoise; cần người nghe A/B trước khi kết luận.
