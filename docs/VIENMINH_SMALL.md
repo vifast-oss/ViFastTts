@@ -536,3 +536,13 @@ Trên 10 clip train Viên Minh, so cùng 10 clip:
   19k gốc **−44,2 dB / 25,7 dB** → nền giảm ~12 dB, nhưng ASR hơi kém hơn
   (subset 1.500 clip quá ít). Cần fine-tune trên full train denoise.
 - Full cache đã chạy lại; dự kiến fine-tune full 1k bước rồi chấm lại.
+
+## So synth N0 vs Viên Minh (cùng câu, cùng Vocos)
+
+| Model | p10 nền | SNR | ASR |
+|---|---:|---:|---|
+| N0 Ngọc Huyền | **−120,0 dB** | **106,7** | gần đúng |
+| Viên Minh 19k | −44,2 dB | 25,7 | sai nhiều |
+
+Vocos và kiến trúc giống nhau; khác biệt chính là dữ liệu sạch/ồn. Củng cố
+kết luận rè do dữ liệu, không phải Vocos.
