@@ -546,3 +546,11 @@ Trên 10 clip train Viên Minh, so cùng 10 clip:
 
 Vocos và kiến trúc giống nhau; khác biệt chính là dữ liệu sạch/ồn. Củng cố
 kết luận rè do dữ liệu, không phải Vocos.
+
+## Fine-tune denoise trên 9.500 segment đã cache (24/12)
+
+- Val mel hữu thanh **1,1097** (vẫn kém 0,4683), nhưng synth cùng câu:
+  p10 **−55,4 dB**, SNR **36,6** (19k gốc −44,2 / 25,7) → nền giảm ~11 dB.
+- ASR gần tương đương 19k (cùng mức sai từ); nền thấp hơn nhưng val xấu đi.
+- Kết luận: denoise 0,95 giảm rè nhưng làm lệch phân bố mel; cần denoise
+  nhẹ hơn/nguồn sạch hơn, không chỉ fine-tune thêm.
