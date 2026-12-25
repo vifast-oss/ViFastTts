@@ -121,7 +121,7 @@ async function synth(m){{
  if(a.dataset.url)URL.revokeObjectURL(a.dataset.url); a.src=url;a.dataset.url=url;d.href=url;d.style.display='inline-block';
  return a;
 }}
-async function runOne(m){{if(busy&&!m.quiet)return;setStatus('Đang tạo '+m.label+'…');
+async function runOne(m){{setStatus('Đang tạo '+m.label+'…');
  try{{const a=await synth(m);await a.play();setStatus('Đã tạo '+m.label)}}catch(e){{setStatus(m.label+': '+e.message)}}}}
 async function runAll(){{if(busy)return;setBusy(true);stop=false;
  for(const m of models){{if(stop)break;await runOne(m);if(!stop)await new Promise(r=>setTimeout(r,150));}}
