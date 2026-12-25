@@ -71,3 +71,175 @@
 - Công cụ: `tools/vienminh_fix_labels.py` (các bước `prepare`, `accept`,
   `asr-needed`, `mfa-corpus`, `assemble`, `content-corpus`, `content-apply`) và test
   `tests/test_vienminh_fix_labels.py`.
+
+## Sửa lỗi `lead_frames`, geometry và loại row chưa xác minh (25/12/2026)
+
+- **Lỗi lead quan trọng:** 1.197 row dựng lại bằng MFA có `lead_frames > 0`
+  (tối đa 168 frame). `dataset_v2`/`v2_targets` cắt segment từ frame 0 trong khi
+  feature crop bắt đầu ở `frame_range[0]`; `starts_of` cũng bỏ qua lead với row
+  đã có `frame_range`. Hậu quả: nhãn thời lượng/onset của 1.196 row bị lệch
+  (có onset tới 53–54 frame cho âm tiết 1 frame). Đã sửa
+  `build_row_from_textgrid` để cắt im lặng đầu, sửa `repair-lead` (1.197 row,
+  `frame_range[0] += lead`, `lead_frames = 0`, tính lại `durations/gaps/seg_durations`
+  từ TextGrid) và thêm kiểm tra `lead_frames == 0` vào `validate_rows`.
+- **Geometry:** áp chuẩn v3.2 (`gap tối đa 60 frame`, tổng frame tối thiểu 23)
+  cho row sửa; cắt đuôi 96 gap >60, loại 90 row có gap nội bộ >60 và 3 row quá
+  ngắn → 20.955 row. Sau các bước sau còn cắt thêm 4 đuôi gap (content fix).
+- **Loại row chưa xác minh ranh giới:** loại 1.073 row / 0,711 h gồm
+  `unmatched` (239 row), `unresolved` (150 row) và `changed_rejected` (684 row —
+  145 `worse`, 39 `empty_segment`, 4 `short_segment`, 10 `no_gain`, 9 `no_asr`,
+  207 parent khác; xem `exclude_unverified_report.json`). Các nhóm này không đủ
+  bằng chứng 2 phía/khớp word index nên không giữ trong train sạch.
+- **Loại dị thường timing:** 9 row có phone MFA >0,5 s (`long_phone_rows.json`);
+  1 row 1 âm tiết chỉ 4 frame tiếng (`TafMviV7UYE_0134__s02`, dưới mức tối
+  thiểu 9 frame của gốc) → còn **19.872 row / 6.815 parent / 14,835 h** (trạng thái
+  sau bước loại row chưa xác minh; sau đợt sửa nội dung v3–v17 và cap audio cuối
+  còn 19.771 row — xem mục cuối tài liệu).
+- **Manifest cuối:** `train_dur_seg_slot4_filt_fixed.jsonl` (raw) và
+  `train_dur_seg_slot4_filt_nr95_fixed.jsonl` (denoise), cùng nhãn/frame/durations.
+  So với bản gốc `train_dur_seg_slot4_filt.jsonl` (21.106 row / 15,82 h):
+  - 1.426 row khác `text` = 1.411 row ranh giới giữ lại sau dọn + 15 row sửa
+    nội dung (3 ca cũ + 12 ca đợt 2);
+  - 1.399 row khác `frame_range`; 0 lỗi bất biến; 0 row còn `lead_frames > 0`;
+  - `T max = 942` frame; `gap max = 60`; 0 row chồng lấn.
+- **Sửa nội dung đợt 2 (đã duyệt tay, 12 row):** `trị ra→chỉ ra`,
+  `hiệu cái nghĩa→hiểu cái nghĩa` (2 row), `miếng dịch→miễn dịch`,
+  `và cái→và tiếp`, `mất điện→mất tiền`,
+  `thiền nghiệp…bất thiền→thiện nghiệp…bất thiện`, `mạ hoá→mã hóa`,
+  `phang duyên→phan duyên` (3 row), `nói là xạ→nói là xả`. Các ca sửa được
+  MFA lại 12 TextGrid (`content_fix_v2/`), giữ đúng số âm tiết, rồi áp vào cả
+  raw và nr95.
+- **Audit timing (`timing_audit.json`, `tools/vienminh_timing_audit.py`):**
+  - 19.872 row: 0 lỗi bất biến (`Σ = dur + gaps`, `seg_durations khớp`,
+    gap ≤60, tổng ≥23, lead=0).
+  - 1.427 row có TextGrid cô lập (ranh giới + sửa nội dung): 0 lệch số từ,
+    0 lệch thời lượng >0,015 s, 0 phone >0,5 s; phone max 0,500 s;
+    `floor_rate` trung bình 0,0035; coverage trung bình 0,766.
+  - Phân bố onset/duration của nhóm sửa và nhóm giữ nguyên trùng bản gốc:
+    onset ratio mean **0,366**, p50 0,333, p95 0,667, p99 0,786 (bản gốc:
+    mean 0,366, p95 0,667, p99 0,786); duration p50 15 frame, p99 39–43.
+  - **Giới hạn:** đây là kiểm cấu trúc + MFA cô lập, không phải ground truth
+    nghe tay. Timing vẫn phụ thuộc chất lượng forced alignment; các row đã loại
+    khỏi train mới; val/holdout (1.032/2.402 row) chưa audit ranh giới/nội dung.
+- Quy trình chạy: `tools/vienminh_fix_labels.py` (`repair-lead`, `clean-geometry`,
+  `exclude-unverified`, `drop-ids`, `content-corpus`, `content-apply`) + test
+  `tests/test_vienminh_fix_labels.py`.
+
+## Công cụ xác thực & khảo sát bổ sung
+
+- Đã thêm `tools/vienminh_content_audit.py` (so ASR đa model với nhãn, chuẩn hoá
+  chính tả kiểu cũ/mới `hoá→hóa`, tách hư từ/filler, gom đồng thuận theo id;
+  không tự sửa) + `tools/vienminh_timing_audit.py` (bất biến + đối chiếu TextGrid)
+  và test tương ứng.
+- Khảo sát công cụ hiện có trong repo: `tools/align_quality_report.py`,
+  `tools/mfa_to_durations.py`, `tools/eval_creak.py`, `tools/clip_quality.py`,
+  pipeline `tools/vienminh_fix_labels.py` đã đủ cho audit cấu trúc/MFA; không cần
+  thêm dependency nặng cho một lượt làm sạch.
+- Khuyến nghị ưu tiên P0 (chưa tích hợp vì cần thêm mã/dependency):
+  1. Lưu và dùng metadata alignment của Cohere (`unaligned_words`,
+     `alignment_error`, `last_end`) khi chấm ranh giới, thay vì chỉ so WER.
+  2. Mở rộng `align_quality_report.py`: sai lệch thời lượng phone so thống kê,
+     tỷ lệ interval ngắn, cảnh báo phone >0,5 s; so log-likelihood chỉ khi cùng
+     beam (beam rộng 40/300 làm LL không so được giữa các lần align).
+  3. Hàng đợi rà soát (không chặn cứng): Silero VAD + CTC forced alignment
+     (`nguyenvulebinh/wav2vec2-base-vi-vlsp2020`) cho row nghi ngờ; cần cài
+     thêm và kiểm trên dữ liệu thật trước khi dùng làm cổng.
+- Không nên dùng: cleanlab/NeMo Curator (không giải quyết lỗi Pali/thuật ngữ),
+  UTMOS làm cổng (đã bỏ khỏi repo), hoặc chấm denoise chỉ bằng val mel khi
+  train/val lệch miền audio; giữ raw cùng denoise để đối chiếu.
+
+## Kiểm nhãn nội dung toàn bộ Cohere + Eliana, chốt dữ liệu sạch (25/12/2026)
+
+Mục này thay thế các số liệu tạm ở trên sau khi hoàn tất kiểm tra nội dung toàn bộ
+và sửa nhãn v2–v17.
+
+- **ASR đối chiếu:**
+  - Cohere transcribe 2.0 (verbatim) chạy đủ **21.048/21.048** row của manifest
+    trước sửa (`artifacts/label_audit/cohere_full.jsonl`); WER cao do nhãn cũ và
+    từ Pali/viết tắt, chỉ dùng để gắn cờ.
+  - Eliana-ASR-2.0-vi chạy **6.257 row** = 2.647 (lô 1) + 1.847 (lô 2) + 1.763
+    (lô 3) trên toàn bộ candidate Cohere; không chạy lại các row Cohere không gắn cờ.
+  - `vienminh_content_audit.py`: Cohere đơn mô hình cho **6.160** candidate; lọc
+    đồng thuận ≥2 mô hình còn **901 row**; phần còn lại là ASR nghe sai, từ đệm,
+    ranh giới hoặc khác biệt chính tả kiểu `hoá/hóa`.
+  - **Không tự động thay caption bằng ASR.** Chỉ sửa tay khi ngữ cảnh Phật pháp,
+    đối chiếu parent và đồng thuận đủ chắc; giữ nguyên các từ hợp lệ dù ASR nghe
+    khác (ví dụ `cung đường`, `thêm bước` phần lớn giữ, `tượng` trong "đi bằng
+    tượng", `sự đó`, `định hình`, `hữu bối`, `quẻ kiềng`, `hữu phần`, `sát na`,
+    `phát xuất`, `trông chờ`).
+
+- **Các đợt sửa nội dung (đã re-MFA đúng số âm tiết, áp cả raw và nr95):**
+
+| đợt | row sửa | nội dung chính |
+|---|---:|---|
+| initial | 3 | 3 ca đầu (bạn vẽ→bản vẽ, đền này→định này, mà sự đó→mà sợ đó) |
+| v2 | 12 | trị ra→chỉ ra, hiệu cái nghĩa→hiểu cái nghĩa, miếng dịch→miễn dịch, bất thiền→bất thiện… |
+| v3 | 111 | đợt rà đầu từ Cohere: thuật ngữ, Pali, chính tả |
+| v4 | 137 | đợt rà tiếp; nhiều `tỉnh giác`, `nhãn môn`, `vô ngã`… |
+| v5–v10 | 353 | rà từng vùng: `thuận pháp`, `tánh biết`, `trở về`, đại ngã/tiểu ngã, chuồn chuồn, vọng khởi… |
+| v11 | 36 | tiếng Anh (web/file/save/share — xem caveat), `chân thật`, `trực chỉ nhân tâm kiến tánh`, `gạn lọc`, `đạo Khổng`… |
+| v12 | 64 | tinh giác→tỉnh giác (35), thêm bước→thêm bớt (6 consensus), ngã mạn/ngã chấp, Taf_0066 đỉnh→định… |
+| v13 | 46 | trông thấy/nghe/xúc/biết→trong… (32), mũi lợi→mũi lưỡi (4), mắt tai, thời vị trung chính… |
+| v14 | 19 | từ ngã→tự ngã (5), đoàn giảm→đoạn giảm, bát tà (kiếm→kiến, ngự→ngữ, màng→mạng), ái thủ hữu, lạc xả, kinh điển, Bát Nhã… |
+| v15 | 23 | đoàn diệt/tầng/kiến/thực/từ→đoạn diệt/tận/kiến/thực/trừ, triệu ngã→tiểu ngã, đắc đạo… |
+| v16 | 19 | lục nhập xúc thọ, lau dọn, bàn ủi, trong lành, cãi Phật, bất thiện, giới định tuệ, I Ching "cảm nhi toại thông"… |
+| v17 | 22 | ái thụ/thú hữu→ái thủ hữu (16 row còn lại), tượng hành→tưởng hành (3), Đức Phật ra đời, cư trú… |
+| v18 | 1 | lăng sanh→lăng xăng (row còn sót; 27 row khác đã đúng) |
+
+  Tổng: **846 lượt sửa / 822 row duy nhất** trên lịch sử (v2–v18 + initial); 724
+  row còn trong manifest cuối. 11 row trong số này có text trở lại y hệt bản gốc sau
+  `content-apply` vì là nhãn phiên âm tiếng Anh (`quếp/phai/xép/se`) — xem caveat.
+
+- **Loại lỗi chính:** (1) dấu/thanh và từ đồng âm (`tinh giác→tỉnh giác`,
+  `chơn giác→chân giác`, `thêm bước→thêm bớt`, `mệnh quá→mạnh quá`,
+  `nhạy→nhảy`, `điều chính→điều chỉnh`, `vận nhận→vẫn nhận`, `lăng sanh→lăng xăng`);
+  (2) thuật ngữ Phật pháp/Pali (`sắc thọ tưởng hành thức`, `ái thủ hữu`,
+  `đoạn diệt/đoạn tận/đoạn kiến/đoạn thực/đoạn trừ`, `lục nhập xúc thọ`,
+  `tam tạng`, `Bát Nhã`, `tà kiến/tà ngữ/tà mạng`, `thời vị trung chính`,
+  `thất giác chi`, `tứ niệm xứ`, `giới định tuệ`, `bất thiện`);
+  (3) công thức "trong thấy chị thấy, trong nghe chị nghe" bị caption ghi `trông`
+  (32 row) và lục nhập `mũi lợi/mũi lười` (7 row); (4) ngữ pháp/đại từ/bổ ngữ
+  (`sống nhãn gì nhất→sống giản dị nhất`, `cứ trú→cư trú`, `được Phật tha đời→
+  Đức Phật ra đời`, `từ ngã→tự ngã`); (5) câu nguồn thiếu/thừa âm tiết — không sửa
+  được cùng số âm tiết thì loại row (3 row: `B8cUraifjIM_0445__s02`,
+  `_okAQnvdiQE_0590__s02`, `hQQ0T2GoPh0_1592__s02`).
+
+- **Chốt manifest cuối (local, chưa commit):**
+  - `train_dur_seg_slot4_filt_fixed.jsonl` (raw) + `train_dur_seg_slot4_filt_nr95_fixed.jsonl`
+    (denoise): **19.771 row / 6.810 parent / 14,723 h** (gốc: 21.106 row / 7.169
+    parent / 15,817 h). Bản nr95 giống hệt nhãn/frame/gaps/durations, khác `audio_path`.
+  - **Loại 1.335 row** so với gốc: ranh giới/lead khi assemble 58; geometry trước
+    content 93 (90 gap giữa + 3 quá ngắn); row chưa xác minh 1.073 (239 unmatched,
+    150 unresolved, 684 changed_rejected); phone >0,5 s 9; nội dung không sửa được 3;
+    timing sau content 79; geometry sau content 19; timing anomaly 1.
+  - **Textdiff cuối: 2.066 row / 1.384 parent** = 1.353 row ranh giới/lead + 713
+    row sửa nội dung còn khác bản gốc.
+  - **`cap-audio-end` (mới):** 361 row dựng lại có `frame_range[1]` vượt quá
+    `1 + n_samples//256` 3–4 frame; phần dư nằm trọn trong gap cuối (im lặng) nên
+    cắt đúng phần dư ở gap cuối, giữ nguyên mọi `durations`/`seg_durations`; 0 row
+    phải loại, 0 row còn vượt audio. Đã thêm `cap_audio_end` + test vào
+    `tools/vienminh_fix_labels.py` (`clean-geometry --cap-audio-end`).
+  - **Timing audit cuối (`timing_audit_v18.json`):** 19.771 row, 14,723 h, **0 lỗi
+    bất biến**; 2.077 row có TextGrid cô lập: **0 lệch số từ, 0 lệch thời lượng,
+    0 phone >0,5 s**, phone max 0,500 s, coverage 0,7716, floor_rate 0,0028;
+    onset ratio mean 0,3660 (p50 0,3448, p95 0,6667, p99 0,7857), duration mean
+    15,87 frame (p50 15, p95 30, p99 43), span mean 251,3 frame (max 942).
+  - **Cache:** `cache/vienminh_19_nr95_full` đủ cho toàn bộ train (6.810 audio),
+    val (1.032 row/338 audio), holdout (2.402 row/802 audio); **0 thiếu**.
+
+- **Caveat:**
+  - ASR và MFA forced alignment **không phải ground truth**; chưa nghe tay toàn bộ
+    19.771 row. Audio segment được cắt trước khi sửa lead/geometry nên có thể còn
+    biên; val/holdout chưa audit ranh giới/nội dung.
+  - **Nhãn tiếng Anh là phiên âm** (theo frontend TTS): `web→quếp`, `file→phai`,
+    `save→xép`, `share→se`; các sửa text tiếng Anh ở v11 bị `content-apply` dựng
+    lại từ `syllables` (nên quay về dạng phiên âm) — không ảnh hưởng acoustic,
+    và 11 row nói trên là no-op. Không sửa thêm để tránh lệch pronunciation.
+  - Không sửa các từ hợp lệ chỉ vì ASR nghe khác; không tự động thay caption.
+  - `train-v2` tự lọc 236 row 1 âm tiết khi train (MPS abort ConvPredictor N=1);
+    val/holdout giữ nguyên.
+  - Các giới hạn kỹ thuật cũ (drift timestamp của một số parent, 81 parent không
+    khớp word index, 43 parent chồng lấn, 207 parent reject theo ASR) vẫn giữ nguyên
+    trong lịch sử; các row/parent đó không vào train sạch.
+  - Chưa retrain/export/deploy trong mục này; kết quả retrain/eval ghi ở
+    `docs/VIENMINH_SMALL.md` khi có.

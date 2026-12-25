@@ -2,11 +2,14 @@
 
 import argparse
 import json
+import wave
 from pathlib import Path
 
 from tools.vienminh_fix_labels import (
+    cap_audio_end,
     clean_geometry,
     compute_parent_changes,
+    content_corpus,
     corrected_text_and_syllables,
     decide_parent,
     drop_ids_cli,
@@ -159,6 +162,35 @@ def test_clean_geometry_cat_gap_duoi_va_loai_gap_giua() -> None:
     assert report["dropped"]["short"]["ids"] == ["s"]
 
 
+def test_cap_audio_end_cat_gap_cuoi_theo_do_dai_audio(tmp_path: Path) -> None:
+    audio = tmp_path / "a.wav"
+    with wave.open(str(audio), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(24000)
+        handle.writeframes(b"\x00\x00" * (256 * 74))
+    row = {
+        "id": "s",
+        "audio_path": str(audio),
+        "syllables": [{}, {}],
+        "durations": [20, 20],
+        "gaps": [5, 34],
+        "lead_frames": 0,
+        "frame_range": [0, 79],
+        "seg_durations": [[10, 0, 8, 2], [10, 0, 8, 2]],
+    }
+    rows, report = cap_audio_end([row])
+    assert report["capped_audio_end"] == ["s"]
+    assert rows[0]["gaps"] == [5, 30]
+    assert rows[0]["frame_range"] == [0, 75]
+    assert rows[0]["durations"] == [20, 20]
+    assert sum(rows[0]["durations"]) + sum(rows[0]["gaps"]) == 75
+    too_long = {**row, "durations": [20, 54], "gaps": [5, 2], "frame_range": [0, 81]}
+    rows, report = cap_audio_end([too_long])
+    assert rows == []
+    assert report["dropped_audio_end"] == ["s"]
+
+
 def test_drop_ids_loai_row_va_dong_bo_nr95(tmp_path: Path) -> None:
     rows = [
         {"id": "a", "syllables": [{}, {}], "durations": [10, 10], "gaps": [5, 5],
@@ -183,3 +215,40 @@ def test_drop_ids_loai_row_va_dong_bo_nr95(tmp_path: Path) -> None:
     assert [row["id"] for row in kept] == ["a"]
     assert [row["id"] for row in kept_nr] == ["a"]
     assert json.loads(report.read_text(encoding="utf-8"))["dropped"] == 1
+
+
+def test_content_corpus_ap_dung_nhieu_thay_the_cung_row(tmp_path: Path) -> None:
+    from dataclasses import asdict
+
+    import soundfile as sf
+
+    from vifasttts.frontend.pipeline import parse_text
+
+    parent_wav = tmp_path / "parent.wav"
+    sf.write(parent_wav, [0.0] * 2048, 24000, subtype="PCM_16")
+    row = {
+        "id": "s", "parent": "p", "frame_range": [0, 4],
+        "text": "bạn ngã ảo tượng",
+        "syllables": [asdict(item) for item in parse_text("bạn ngã ảo tượng")],
+    }
+    parent = {"id": "p", "audio_path": str(parent_wav)}
+    manifest = tmp_path / "manifest.jsonl"
+    parent_manifest = tmp_path / "parents.jsonl"
+    manifest.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    parent_manifest.write_text(json.dumps(parent, ensure_ascii=False) + "\n", encoding="utf-8")
+    fixes = tmp_path / "fixes.jsonl"
+    fixes.write_text(
+        json.dumps({"id": "s", "old": "bạn ngã", "new": "bản ngã"}) + "\n"
+        + json.dumps({"id": "s", "old": "ảo tượng", "new": "ảo tưởng"}) + "\n",
+        encoding="utf-8",
+    )
+    args = argparse.Namespace(
+        fixes=fixes, manifest=manifest, parent_manifest=parent_manifest,
+        out_dir=tmp_path / "out",
+    )
+    content_corpus(args)
+    plan = json.loads((tmp_path / "out" / "content_plan.json").read_text(encoding="utf-8"))
+    assert len(plan) == 1
+    assert plan[0]["new_text"] == "bản ngã ảo tưởng"
+    assert len(plan[0]["syllables"]) == 4
+    assert (tmp_path / "out" / "corpus" / "s.wav").exists()

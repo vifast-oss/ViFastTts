@@ -28,6 +28,7 @@ import math
 import re
 import sys
 import unicodedata
+import wave
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -698,10 +699,19 @@ def content_corpus(args: argparse.Namespace) -> None:
     wav_dir = out_dir / "corpus"
     wav_dir.mkdir(parents=True, exist_ok=True)
     plan: list[dict[str, Any]] = []
+    fixes_by_id: dict[str, list[dict[str, Any]]] = {}
     for fix in fixes:
-        segment_id = str(fix["id"])
+        fixes_by_id.setdefault(str(fix["id"]), []).append(fix)
+    for segment_id, segment_fixes in fixes_by_id.items():
         row = rows[segment_id]
-        new_text, syllables = corrected_text_and_syllables(row, str(fix["old"]), str(fix["new"]))
+        new_text = str(row["text"])
+        syllables = list(row["syllables"])
+        # Một row có thể có nhiều thay thế (vd vừa "bạn ngã" vừa "ảo tượng").
+        for fix in segment_fixes:
+            trial = {**row, "text": new_text, "syllables": syllables}
+            new_text, syllables = corrected_text_and_syllables(
+                trial, str(fix["old"]), str(fix["new"])
+            )
         frames = [int(row["frame_range"][0]), int(row["frame_range"][1])]
         parent = parents[str(row["parent"])]
         audio_path = str(parent["audio_path"])
@@ -923,6 +933,45 @@ def clean_geometry(
     return kept, report
 
 
+def cap_audio_end(
+    rows: list[dict[str, Any]], *, hop_frames: int = 256
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Cắt đuôi row vượt quá độ dài audio thật.
+
+    Lỗi thấy ở các row dựng lại ranh giới: `frame_range[1]` có thể vượt
+    `1 + n_samples // 256` vài frame (MFA cộng dư khoảng lặng cuối). Cache feature
+    ngắn hơn frame_range nên `dataset_v2` báo lỗi khi train. Vì phần dư luôn nằm
+    trong gap cuối (im lặng), cắt đúng phần dư ở gap cuối và `frame_range[1]`;
+    không đổi durations/seg_durations. Row có phần dư vượt cả gap cuối bị loại
+    (không tự bịa thời lượng âm tiết).
+    """
+    kept: list[dict[str, Any]] = []
+    capped: list[str] = []
+    dropped: list[str] = []
+    for row in rows:
+        audio_path = row.get("audio_path")
+        if not audio_path or not Path(str(audio_path)).exists():
+            kept.append(row)
+            continue
+        with wave.open(str(audio_path), "rb") as handle:
+            audio_frames = 1 + handle.getnframes() // hop_frames
+        excess = int(row["frame_range"][1]) - audio_frames
+        if excess <= 0:
+            kept.append(row)
+            continue
+        gaps = [int(value) for value in row.get("gaps") or []]
+        if not gaps or excess > gaps[-1]:
+            dropped.append(str(row["id"]))
+            continue
+        gaps[-1] -= excess
+        new_row = dict(row)
+        new_row["gaps"] = gaps
+        new_row["frame_range"] = [int(row["frame_range"][0]), audio_frames]
+        kept.append(new_row)
+        capped.append(str(row["id"]))
+    return kept, {"capped_audio_end": capped, "dropped_audio_end": dropped}
+
+
 def clean_geometry_cli(args: argparse.Namespace) -> None:
     """CLI: làm sạch geometry manifest fixed + bản nr95 đi kèm."""
     manifest = Path(args.manifest)
@@ -930,6 +979,12 @@ def clean_geometry_cli(args: argparse.Namespace) -> None:
     kept, report = clean_geometry(
         rows, max_gap_frames=args.max_gap_frames, min_frames=args.min_frames
     )
+    if args.cap_audio_end:
+        kept, audio_end_report = cap_audio_end(kept)
+        report["capped_audio_end"] = audio_end_report["capped_audio_end"]
+        report["capped_audio_end_count"] = len(audio_end_report["capped_audio_end"])
+        report["dropped_audio_end"] = audio_end_report["dropped_audio_end"]
+        report["output_rows"] = len(kept)
     validation = validate_rows(kept)
     if validation["bad"]:
         raise SystemExit("Bất biến lỗi: " + "; ".join(validation["bad"][:5]))
@@ -1185,6 +1240,11 @@ def build_parser() -> argparse.ArgumentParser:
     geom.add_argument("--nr95-manifest", type=Path)
     geom.add_argument("--max-gap-frames", type=int, default=60)
     geom.add_argument("--min-frames", type=int, default=23)
+    geom.add_argument(
+        "--cap-audio-end",
+        action="store_true",
+        help="Cắt phần frame_range vượt quá độ dài audio thật (trong gap cuối).",
+    )
     geom.add_argument("--report", type=Path)
     geom.set_defaults(func=clean_geometry_cli)
 
