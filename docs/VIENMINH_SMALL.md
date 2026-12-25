@@ -592,3 +592,14 @@ kết luận rè do dữ liệu, không phải Vocos.
 | N0 | **−120,0 dB** | **106,7** | gần đúng |
 
 Số thô: `artifacts/vienminh_models_compare.json`.
+
+## Kiểm tra nhãn caption bằng ASR (25/12)
+
+- Pilot 50 segment (chia đúng frame_range): WER so caption — Cohere 0,192,
+  Eliana **0,1497**, Qwen 0,1946. Có 32/50 trường hợp ≥2 model trùng nhau;
+  13/50 khác caption.
+- MFA (điểm càng cao càng khớp) trên 50: caption −0,02571 · Cohere −0,02548
+  · Eliana **−0,02531** · Qwen −0,02555. Chênh rất nhỏ; ASR không chắc tốt hơn
+  caption, có case ASR sai (bản ngã→bạn ngã, xạ ly→hạ ly).
+- Tool review: `tools/vienminh_label_consensus.py` (mặc định không tự sửa).
+- Đang chạy Eliana trên 2.000 segment để xem tỉ lệ lỗi thật trước khi sửa full.
