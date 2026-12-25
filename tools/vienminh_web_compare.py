@@ -187,6 +187,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Robots-Tag", "noindex, nofollow")
+            if self.server.token:
+                # JS gọi /api/tts không kèm ?k; đặt cookie để giữ phiên đã mở link.
+                self.send_header(
+                    "Set-Cookie",
+                    f"vm_preview={self.server.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400",
+                )
             self.end_headers()
             self.wfile.write(body)
             return
