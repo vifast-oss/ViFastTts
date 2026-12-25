@@ -581,7 +581,13 @@ def build_row_from_textgrid(
     frame_range: tuple[int, int],
     textgrid_path: Path,
 ) -> dict[str, Any]:
-    """Dựng row segment mới từ TextGrid MFA cô lập (frames_total = len(wav)//hop)."""
+    """Dựng row segment mới từ TextGrid MFA cô lập (frames_total = len(wav)//hop).
+
+    Cắt luôn khoảng lặng đầu (MFA thường để vài frame trước âm tiết đầu) để row
+    segment giữ quy ước `lead_frames == 0` và `frame_range[0]` trỏ đúng âm tiết
+    đầu. Nếu giữ lead > 0, `segment_targets` tính cửa sổ từ frame 0 còn feature
+    lại cắt từ `frame_range[0]` (gồm cả lead) → lệch toàn bộ nhãn thời gian.
+    """
     from add_seg_durations import _abstract_of, phones_within, process_row
     from mfa_to_durations import compute_durations, parse_long_textgrid
 
@@ -596,31 +602,58 @@ def build_row_from_textgrid(
         for a, b, label in tiers.get("phones", [])
         if str(label).strip().lower() not in {"", "sil", "sp", "spn", "silence", "<eps>"}
     ]
-    frames_total = int(frame_range[1] - frame_range[0])
     if len(raw_words) != len(syllables):
         raise ValueError(f"{segment_id}: MFA {len(raw_words)} từ ≠ {len(syllables)} âm tiết")
+    boundaries = [item["boundaries"] for item in syllables]
+    frames_total = int(frame_range[1] - frame_range[0])
     durations = compute_durations(
         raw_words,
         frames_total=frames_total,
         sample_rate=SR,
         hop_length=HOP,
-        syllable_boundaries=[item["boundaries"] for item in syllables],
+        syllable_boundaries=boundaries,
     )
     if durations.get("dropped"):
         raise ValueError(f"{segment_id}: {durations['dropped']}")
+    lead = int(durations["lead_frames"])
+    trimmed_range = [int(frame_range[0]), int(frame_range[1])]
+    if lead > 0:
+        # Bỏ lead khỏi đầu crop, đưa frame_range[0] và TextGrid về cùng gốc.
+        lead_seconds = lead * HOP / SR
+        raw_words = [
+            (max(0.0, low - lead_seconds), max(0.0, high - lead_seconds), label)
+            for low, high, label in raw_words
+        ]
+        raw_phones = [
+            (max(0.0, low - lead_seconds), max(0.0, high - lead_seconds), label)
+            for low, high, label in raw_phones
+        ]
+        frames_total -= lead
+        trimmed_range[0] += lead
+        durations = compute_durations(
+            raw_words,
+            frames_total=frames_total,
+            sample_rate=SR,
+            hop_length=HOP,
+            syllable_boundaries=boundaries,
+        )
+        if durations.get("dropped"):
+            raise ValueError(f"{segment_id}: {durations['dropped']} sau khi bỏ lead")
+        if int(durations["lead_frames"]) != 0:
+            raise ValueError(f"{segment_id}: lead còn {durations['lead_frames']} sau khi cắt")
     text = " ".join(str(item["raw"]) for item in syllables)
     row: dict[str, Any] = {
         "id": segment_id,
         "audio_path": audio_path,
         "parent": parent_id,
-        "frame_range": [int(frame_range[0]), int(frame_range[1])],
+        "frame_range": trimmed_range,
         "syllables": syllables,
         "durations": durations["durations"],
         "gaps": durations["gaps"],
-        "lead_frames": durations["lead_frames"],
+        "lead_frames": 0,
         "text": text,
     }
-    offset_seconds = frame_range[0] * HOP / SR
+    offset_seconds = trimmed_range[0] * HOP / SR
     shifted_words = [(a + offset_seconds, b + offset_seconds, label) for a, b, label in raw_words]
     shifted_phones = [(a + offset_seconds, b + offset_seconds, label) for a, b, label in raw_phones]
     entries = [
@@ -753,11 +786,264 @@ def validate_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         frames = int(row["frame_range"][1]) - int(row["frame_range"][0])
         if total != frames:
             bad.append(f"{row['id']}: total {total} != frame_range {frames}")
+        if int(row.get("lead_frames") or 0) != 0:
+            bad.append(f"{row['id']}: segment lead_frames={row['lead_frames']} (phải 0)")
         for index, seg in enumerate(row["seg_durations"]):
             if sum(seg) != int(row["durations"][index]):
                 bad.append(f"{row['id']}: seg_durations[{index}]")
                 break
     return {"rows": len(rows), "bad": bad}
+
+
+def repair_lead(args: argparse.Namespace) -> None:
+    """Cắt lead_frames khỏi các row segment cũ và tính lại timing từ TextGrid.
+
+    Dùng khi manifest lỡ giữ `lead_frames > 0` (bug trước 25/12): cắt đầu crop,
+    dựng lại durations/gaps/seg_durations bằng đúng TextGrid MFA đã align.
+    """
+    manifest = Path(args.manifest)
+    rows = read_jsonl(manifest)
+    textgrid_dirs = [Path(path) for path in args.mfa_dir]
+    rebuilt: dict[str, dict[str, Any]] = {}
+    failed: dict[str, str] = {}
+    for row in rows:
+        if int(row.get("lead_frames") or 0) == 0:
+            continue
+        row_id = str(row["id"])
+        textgrid = next(
+            (folder / f"{row_id}.TextGrid" for folder in textgrid_dirs
+             if (folder / f"{row_id}.TextGrid").exists()),
+            None,
+        )
+        if textgrid is None:
+            failed[row_id] = "thiếu TextGrid"
+            continue
+        try:
+            built = build_row_from_textgrid(
+                row_id,
+                str(row["parent"]),
+                str(row["audio_path"]),
+                list(row["syllables"]),
+                (int(row["frame_range"][0]), int(row["frame_range"][1])),
+                textgrid,
+            )
+            rebuilt[row_id] = {**row, **built}
+        except Exception as error:  # noqa: BLE001 — ghi lỗi từng row, không đoán
+            failed[row_id] = f"{type(error).__name__}: {error}"
+    if failed:
+        raise SystemExit(f"Không sửa được {len(failed)} row: {list(failed.items())[:5]}")
+    out_rows = [rebuilt.get(str(row["id"]), row) for row in rows]
+    validation = validate_rows(out_rows)
+    if validation["bad"]:
+        raise SystemExit("Bất biến lỗi: " + "; ".join(validation["bad"][:5]))
+    write_jsonl(Path(args.out_manifest), out_rows)
+    companion_summary = None
+    if args.nr95_manifest:
+        nr95_rows = read_jsonl(Path(args.nr95_manifest))
+        updated = 0
+        out_nr95 = []
+        for row in nr95_rows:
+            row_id = str(row["id"])
+            if row_id in rebuilt:
+                base = rebuilt[row_id]
+                merged = {**row, **{key: base[key] for key in (
+                    "frame_range", "durations", "gaps", "lead_frames", "syllables",
+                    "text", "seg_durations", "seg_method", "seg_method_version",
+                    "seg_weights_hash", "pauses",
+                ) if key in base}}
+                out_nr95.append(merged)
+                updated += 1
+            else:
+                out_nr95.append(row)
+        validation_nr95 = validate_rows(out_nr95)
+        if validation_nr95["bad"]:
+            raise SystemExit("Bất biến nr95 lỗi: " + "; ".join(validation_nr95["bad"][:5]))
+        write_jsonl(Path(args.nr95_manifest), out_nr95)
+        companion_summary = {"rows": len(out_nr95), "updated": updated}
+    report = {
+        "input_rows": len(rows),
+        "repaired": len(rebuilt),
+        "out_rows": len(out_rows),
+        "validation": validation,
+        "nr95": companion_summary,
+        "examples": {key: {
+            "old_frame_range": next(r["frame_range"] for r in rows if r["id"] == key),
+            "new_frame_range": rebuilt[key]["frame_range"],
+            "durations": rebuilt[key]["durations"],
+            "gaps": rebuilt[key]["gaps"],
+            "lead_frames": rebuilt[key]["lead_frames"],
+        } for key in list(rebuilt)[:5]},
+    }
+    if args.report:
+        Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False))
+
+
+def clean_geometry(
+    rows: list[dict[str, Any]], *, max_gap_frames: int = 60, min_frames: int = 23
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Đưa geometry row đã sửa về quy ước segment gốc (v3.2: gap ≤ 60, T ≥ 23).
+
+    - gap **đuôi** > trần: cắt cụt về trần, giảm `frame_range[1]` (giữ bất biến);
+      cùng quy ước `cut_segments --max-gap-frames 60` của manifest gốc.
+    - gap **giữa** > trần: row này đã nuốt một pause dài (đáng lẽ là ranh giới
+      segment) → loại row, không cắt ngang audio/nhãn.
+    - row ngắn hơn sàn frame (sau khi cắt lead/đuôi) → loại row.
+    """
+    kept: list[dict[str, Any]] = []
+    dropped: dict[str, list[str]] = {"long_internal_gap": [], "short": []}
+    capped: list[str] = []
+    for row in rows:
+        gaps = [int(value) for value in row.get("gaps") or []]
+        frames = int(row["frame_range"][1]) - int(row["frame_range"][0])
+        if max(gaps[:-1], default=0) > max_gap_frames:
+            dropped["long_internal_gap"].append(str(row["id"]))
+            continue
+        new_row = dict(row)
+        if gaps and gaps[-1] > max_gap_frames:
+            excess = gaps[-1] - max_gap_frames
+            gaps[-1] = max_gap_frames
+            frames -= excess
+            new_row["gaps"] = gaps
+            new_row["frame_range"] = [int(row["frame_range"][0]),
+                                      int(row["frame_range"][1]) - excess]
+            capped.append(str(row["id"]))
+        if frames < min_frames:
+            dropped["short"].append(str(row["id"]))
+            continue
+        kept.append(new_row)
+    report = {
+        "input_rows": len(rows),
+        "output_rows": len(kept),
+        "capped_tail": len(capped),
+        "dropped": {key: {"count": len(value), "ids": value} for key, value in dropped.items()},
+        "max_gap_frames": max_gap_frames,
+        "min_frames": min_frames,
+    }
+    return kept, report
+
+
+def clean_geometry_cli(args: argparse.Namespace) -> None:
+    """CLI: làm sạch geometry manifest fixed + bản nr95 đi kèm."""
+    manifest = Path(args.manifest)
+    rows = read_jsonl(manifest)
+    kept, report = clean_geometry(
+        rows, max_gap_frames=args.max_gap_frames, min_frames=args.min_frames
+    )
+    validation = validate_rows(kept)
+    if validation["bad"]:
+        raise SystemExit("Bất biến lỗi: " + "; ".join(validation["bad"][:5]))
+    kept_by_id = {str(row["id"]): row for row in kept}
+    write_jsonl(Path(args.out_manifest), kept)
+    if args.nr95_manifest:
+        nr95 = read_jsonl(Path(args.nr95_manifest))
+        out_nr95 = []
+        for row in nr95:
+            base = kept_by_id.get(str(row["id"]))
+            if base is None:
+                continue
+            out_nr95.append({**row, "frame_range": base["frame_range"], "gaps": base["gaps"]})
+        validation_nr95 = validate_rows(out_nr95)
+        if validation_nr95["bad"]:
+            raise SystemExit("Bất biến nr95 lỗi: " + "; ".join(validation_nr95["bad"][:5]))
+        write_jsonl(Path(args.nr95_manifest), out_nr95)
+        report["nr95"] = {"rows": len(out_nr95), "validation": validation_nr95}
+    report["validation"] = validation
+    if args.report:
+        Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({key: value for key, value in report.items() if key != "dropped"}, ensure_ascii=False))
+    print("dropped:", {key: value["count"] for key, value in report["dropped"].items()})
+
+
+def exclude_unverified_cli(args: argparse.Namespace) -> None:
+    """Loại mọi parent chưa xác thực ranh giới khỏi manifest sạch.
+
+    Gồm `unmatched`, `unresolved` và `changed` bị reject (worse/empty/short/
+    no_gain/no_asr). Chỉ giữ `nochange` + `changed` đã accepted. Các parent này
+    chỉ chiếm phần nhỏ; loại để dữ liệu train không còn nhãn ranh giới chưa kiểm.
+    """
+    state = json.loads(Path(args.state).read_text(encoding="utf-8"))["states"]
+    decisions = json.loads(Path(args.decisions).read_text(encoding="utf-8"))
+    rows = read_jsonl(Path(args.manifest))
+    dropped: dict[str, list[str]] = {"unmatched": [], "unresolved": [], "changed_rejected": []}
+    kept: list[dict[str, Any]] = []
+    dropped_rows = 0
+    dropped_seconds = 0.0
+    for row in rows:
+        parent = str(row["parent"])
+        parent_state = state.get(parent)
+        if parent_state in {"unmatched", "unresolved"}:
+            reason = parent_state
+        elif parent_state == "changed" and decisions.get(parent) not in {"accepted", "strong"}:
+            reason = "changed_rejected"
+        else:
+            kept.append(row)
+            continue
+        dropped[reason].append(str(row["id"]))
+        dropped_rows += 1
+        dropped_seconds += (int(row["frame_range"][1]) - int(row["frame_range"][0])) * HOP / SR
+    validation = validate_rows(kept)
+    if validation["bad"]:
+        raise SystemExit("Bất biến lỗi: " + "; ".join(validation["bad"][:5]))
+    write_jsonl(Path(args.out_manifest), kept)
+    nr95_summary = None
+    if args.nr95_manifest:
+        keep_ids = {str(row["id"]) for row in kept}
+        nr95 = [row for row in read_jsonl(Path(args.nr95_manifest)) if str(row["id"]) in keep_ids]
+        validation_nr95 = validate_rows(nr95)
+        if validation_nr95["bad"]:
+            raise SystemExit("Bất biến nr95 lỗi: " + "; ".join(validation_nr95["bad"][:5]))
+        write_jsonl(Path(args.nr95_manifest), nr95)
+        nr95_summary = {"rows": len(nr95), "validation": validation_nr95}
+    report = {
+        "input_rows": len(rows),
+        "output_rows": len(kept),
+        "dropped_rows": dropped_rows,
+        "dropped_hours": round(dropped_seconds / 3600, 3),
+        "dropped_by_reason": {key: {"rows": len(value)} for key, value in dropped.items()},
+        "validation": validation,
+        "nr95": nr95_summary,
+    }
+    if args.report:
+        Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False))
+
+
+def drop_ids_cli(args: argparse.Namespace) -> None:
+    """Loại các row theo danh sách id (JSON list hoặc mỗi dòng một id) khỏi manifest + nr95."""
+    raw = Path(args.drop_list).read_text(encoding="utf-8").strip()
+    if not raw:
+        drop_ids: set[str] = set()
+    elif raw.startswith("["):
+        drop_ids = {str(item) for item in json.loads(raw)}
+    else:
+        drop_ids = {line.strip() for line in raw.splitlines() if line.strip()}
+    rows = read_jsonl(Path(args.manifest))
+    kept = [row for row in rows if str(row["id"]) not in drop_ids]
+    found = {str(row["id"]) for row in rows if str(row["id"]) in drop_ids}
+    validation = validate_rows(kept)
+    if validation["bad"]:
+        raise SystemExit("Bất biến lỗi: " + "; ".join(validation["bad"][:5]))
+    write_jsonl(Path(args.out_manifest), kept)
+    report = {
+        "input_rows": len(rows),
+        "output_rows": len(kept),
+        "requested": len(drop_ids),
+        "dropped": len(found),
+        "missing_ids": sorted(drop_ids - found),
+        "validation": validation,
+    }
+    if args.nr95_manifest:
+        keep_ids = {str(row["id"]) for row in kept}
+        nr95 = [row for row in read_jsonl(Path(args.nr95_manifest)) if str(row["id"]) in keep_ids]
+        validation_nr95 = validate_rows(nr95)
+        if validation_nr95["bad"]:
+            raise SystemExit("Bất biến nr95 lỗi: " + "; ".join(validation_nr95["bad"][:5]))
+        write_jsonl(Path(args.nr95_manifest), nr95)
+        report["nr95_rows"] = len(nr95)
+    if args.report:
+        Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False))
 
 
 def assemble(args: argparse.Namespace) -> None:
@@ -884,6 +1170,40 @@ def build_parser() -> argparse.ArgumentParser:
     capply.add_argument("--mfa-dir", type=Path, required=True)
     capply.add_argument("--report", type=Path)
     capply.set_defaults(func=content_apply)
+
+    repair = sub.add_parser("repair-lead")
+    repair.add_argument("--manifest", type=Path, required=True)
+    repair.add_argument("--mfa-dir", type=Path, action="append", required=True)
+    repair.add_argument("--out-manifest", type=Path, required=True)
+    repair.add_argument("--nr95-manifest", type=Path)
+    repair.add_argument("--report", type=Path)
+    repair.set_defaults(func=repair_lead)
+
+    geom = sub.add_parser("clean-geometry")
+    geom.add_argument("--manifest", type=Path, required=True)
+    geom.add_argument("--out-manifest", type=Path, required=True)
+    geom.add_argument("--nr95-manifest", type=Path)
+    geom.add_argument("--max-gap-frames", type=int, default=60)
+    geom.add_argument("--min-frames", type=int, default=23)
+    geom.add_argument("--report", type=Path)
+    geom.set_defaults(func=clean_geometry_cli)
+
+    excl = sub.add_parser("exclude-unverified")
+    excl.add_argument("--manifest", type=Path, required=True)
+    excl.add_argument("--out-manifest", type=Path, required=True)
+    excl.add_argument("--state", type=Path, required=True)
+    excl.add_argument("--decisions", type=Path, required=True)
+    excl.add_argument("--nr95-manifest", type=Path)
+    excl.add_argument("--report", type=Path)
+    excl.set_defaults(func=exclude_unverified_cli)
+
+    drop = sub.add_parser("drop-ids")
+    drop.add_argument("--manifest", type=Path, required=True)
+    drop.add_argument("--out-manifest", type=Path, required=True)
+    drop.add_argument("--drop-list", type=Path, required=True)
+    drop.add_argument("--nr95-manifest", type=Path)
+    drop.add_argument("--report", type=Path)
+    drop.set_defaults(func=drop_ids_cli)
 
     return parser
 

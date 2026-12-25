@@ -1,9 +1,15 @@
 """Test công cụ sửa nhãn ranh giới segment Viên Minh."""
 
+import argparse
+import json
+from pathlib import Path
+
 from tools.vienminh_fix_labels import (
+    clean_geometry,
     compute_parent_changes,
     corrected_text_and_syllables,
     decide_parent,
+    drop_ids_cli,
     edit_distance,
     normalize_lab,
     tokenize,
@@ -81,13 +87,16 @@ def test_validate_rows_bat_bat_bien() -> None:
         "syllables": [{}, {}],
         "durations": [10, 20],
         "gaps": [5, 3],
-        "lead_frames": 2,
-        "frame_range": [0, 40],
+        "lead_frames": 0,
+        "frame_range": [0, 38],
         "seg_durations": [[2, 0, 5, 3], [4, 0, 10, 6]],
     }
     assert validate_rows([good])["bad"] == []
     bad = {**good, "seg_durations": [[2, 0, 5, 3], [4, 0, 9, 6]]}
     assert validate_rows([bad])["bad"]
+    # Row segment phải bắt đầu đúng âm tiết đầu (lead_frames == 0).
+    lead_bad = {**good, "lead_frames": 2, "frame_range": [0, 40]}
+    assert any("lead_frames" in item for item in validate_rows([lead_bad])["bad"])
 
 
 def test_decide_parent_hybrid_cohere_strong_bo_qua_eliana() -> None:
@@ -122,3 +131,55 @@ def test_corrected_text_doi_thanh_giu_so_am_tiet() -> None:
     assert text == "mà sợ đó"
     assert len(syllables) == 3
     assert syllables[1]["raw"] == "sợ"
+
+
+def test_clean_geometry_cat_gap_duoi_va_loai_gap_giua() -> None:
+    base = {
+        "id": "s",
+        "syllables": [{}, {}],
+        "durations": [20, 20],
+        "gaps": [5, 80],
+        "lead_frames": 0,
+        "frame_range": [0, 125],
+        "seg_durations": [[10, 0, 8, 2], [10, 0, 8, 2]],
+    }
+    rows, report = clean_geometry([base])
+    assert report["capped_tail"] == 1
+    assert rows[0]["gaps"] == [5, 60]
+    assert rows[0]["frame_range"] == [0, 105]
+    assert sum(rows[0]["durations"]) + sum(rows[0]["gaps"]) == 105
+    internal = {**base, "gaps": [70, 5], "frame_range": [0, 95]}
+    rows, report = clean_geometry([internal])
+    assert rows == []
+    assert report["dropped"]["long_internal_gap"]["ids"] == ["s"]
+    short = {**base, "durations": [5, 5], "gaps": [1, 1], "frame_range": [0, 12],
+             "seg_durations": [[3, 0, 1, 1], [3, 0, 1, 1]]}
+    rows, report = clean_geometry([short])
+    assert rows == []
+    assert report["dropped"]["short"]["ids"] == ["s"]
+
+
+def test_drop_ids_loai_row_va_dong_bo_nr95(tmp_path: Path) -> None:
+    rows = [
+        {"id": "a", "syllables": [{}, {}], "durations": [10, 10], "gaps": [5, 5],
+         "lead_frames": 0, "frame_range": [0, 30], "seg_durations": [[4, 0, 3, 3], [5, 0, 3, 2]]},
+        {"id": "b", "syllables": [{}, {}], "durations": [10, 10], "gaps": [5, 5],
+         "lead_frames": 0, "frame_range": [0, 30], "seg_durations": [[4, 0, 3, 3], [5, 0, 3, 2]]},
+    ]
+    manifest = tmp_path / "raw.jsonl"
+    nr95 = tmp_path / "nr95.jsonl"
+    drop = tmp_path / "drop.json"
+    report = tmp_path / "report.json"
+    manifest.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    nr95.write_text("".join(json.dumps({**row, "audio_path": "nr95.wav"}) + "\n" for row in rows), encoding="utf-8")
+    drop.write_text(json.dumps(["b"]), encoding="utf-8")
+    args = argparse.Namespace(
+        manifest=manifest, out_manifest=manifest, drop_list=drop,
+        nr95_manifest=nr95, report=report,
+    )
+    drop_ids_cli(args)
+    kept = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+    kept_nr = [json.loads(line) for line in nr95.read_text(encoding="utf-8").splitlines()]
+    assert [row["id"] for row in kept] == ["a"]
+    assert [row["id"] for row in kept_nr] == ["a"]
+    assert json.loads(report.read_text(encoding="utf-8"))["dropped"] == 1
