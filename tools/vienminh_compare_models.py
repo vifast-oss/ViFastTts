@@ -136,7 +136,11 @@ def main() -> None:
                 duration = handle.getnframes() / handle.getframerate()
             noise = measure_wav(wav)
             rows.append({"id": item["id"], "text": item["text"], "wav": str(wav), "duration": round(duration, 3), "noise": noise})
-            manifest_rows.append({"id": item["id"], "audio_path": str(wav.resolve()), "duration": round(duration, 3), "text": item["text"]})
+            manifest_rows.append({
+                "id": item["id"], "audio_path": str(wav.resolve()),
+                "duration": round(duration, 3), "text": item["text"],
+                "text_norm": item["text"], "source": "synth",
+            })
         asr_manifest = model_dir / "asr_input.jsonl"
         asr_manifest.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in manifest_rows), encoding="utf-8")
         report["models"][key] = {

@@ -1,8 +1,9 @@
 # Viên Minh small — dữ liệu, huấn luyện, chấm
 
-Trạng thái cập nhật: **23/12/2026** (đã dừng p75; ứng viên là bản gốc 0,5 s @8000;
-**model để nội bộ, không công khai**). Đây là nguồn trạng thái riêng cho
-giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở `docs/ASR_CROSSCHECK.md`.
+Trạng thái cập nhật: **26/12/2026** (đã dừng p75; bản mới: 19-talk sạch nhãn +
+audio nr95, best @14k — xem mục cuối; **model để nội bộ, không công khai**). Đây là
+nguồn trạng thái riêng cho giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở
+`docs/ASR_CROSSCHECK.md`; chi tiết kiểm nhãn ở `docs/VIENMINH_LABELS.md`.
 
 ## 1. Nguồn và quyền sử dụng
 
@@ -603,3 +604,96 @@ Số thô: `artifacts/vienminh_models_compare.json`.
   caption, có case ASR sai (bản ngã→bạn ngã, xạ ly→hạ ly).
 - Tool review: `tools/vienminh_label_consensus.py` (mặc định không tự sửa).
 - Đang chạy Eliana trên 2.000 segment để xem tỉ lệ lỗi thật trước khi sửa full.
+
+## 19-talk sạch (nhãn v2–v18 + audio nr95) — train lại và chấm (26/12/2026)
+
+### Dữ liệu
+
+- Chốt `train_dur_seg_slot4_filt_fixed.jsonl` (raw) và
+  `train_dur_seg_slot4_filt_nr95_fixed.jsonl`: **19.771 row / 6.810 parent /
+  14,723 h** (gốc 21.106 / 7.169 / 15,817 h); loại 1.335 row. Nhãn cuối khác gốc
+  2.066 row / 1.384 parent (1.353 ranh giới/lead + 713 nội dung). Đã sửa 846 lượt /
+  822 row (v2–v18 + initial); 11 row phiên âm tiếng Anh trở lại text cũ (no-op).
+- ASR đối chiếu: Cohere 2.0 **21.048** row + Eliana 2.0 **6.257** row; Cohere đơn
+  mô hình 6.160 candidate; đồng thuận ≥2 mô hình 901 row; duyệt tay, **không tự
+  động thay caption**. Chi tiết + bảng đợt sửa: `docs/VIENMINH_LABELS.md`.
+- `cap-audio-end`: 361 row dựng lại có `frame_range[1]` vượt audio 3–4 frame; cắt
+  phần dư trong gap cuối, giữ nguyên `durations`/`seg_durations`; 0 row bị loại.
+- Timing audit cuối: 19.771 row / 14,723 h, 0 lỗi bất biến; 2.077 row có TextGrid
+  cô lập: 0 lệch số từ, 0 lệch thời lượng, 0 phone >0,5 s (max 0,500 s).
+- Cache `cache/vienminh_19_nr95_full`: 0 thiếu cho train (6.810 audio), val (1.032
+  row/338 audio), holdout (2.402 row/802 audio). `train-v2` tự lọc 236 row 1 âm
+  tiết (MPS abort N=1); val/holdout chưa audit ranh giới/nội dung.
+
+### Train
+
+- Config `configs/vienminh_19_clean_nr95.yaml` (b8, lr 2e-4, phase A 2k, 20k bước
+  theo lịch, thiết kế 20k; thực tế dừng ở **14k** — xem dưới).
+- Probe 100 bước (25/12 ~21:15, `runs/probe_vienminh_clean_nr95`): loss 18,2816 → 16,8177,
+  ~0,760 s/bước, MPS 2,9 GB, không lỗi; đã sửa lỗi cache ngắn hơn frame_range bằng
+  `cap_audio_end(361 row)`.
+- Full from scratch `runs/acoustic_vienminh_clean_nr95`, bắt đầu 25/12 21:29 JST
+  (log `runs/acoustic_vienminh_clean_nr95.log`). Val mel hữu thanh:
+  1k 0,7680 · 4k 0,6549 · 7k 0,6442 · 10k 0,6191 · 11k 0,6318 · 12k 0,6197 ·
+  13k 0,6272 · **14k 0,6183 (best)**.
+- **Dừng ở 14k** (lúc 26/12 02:18): val chững sau 10k; baseline cũ cũng peak 14k.
+  `best.pt` = `ckpt_14000`. Chưa chạy đủ 20k (còn 6k bước ~2h); có thể resume từ
+  `ckpt_14000` nếu cần. Ghi rõ để không hiểu nhầm là đã chạy 20k.
+- So val trực tiếp: val cũ 0,4683 là **raw val khác miền**, không so với 0,6183
+  được. Trên **cùng val nr95** (300 clip, `eval_acoustic.py`), baseline 19k được
+  `mel_l1_z` **1,0357**; bản sạch 0,6513 (chẩn đoán 4k: 0,668).
+
+### Chấm cùng bộ val/holdout nr95 (26/12, MPS/CPU)
+
+| Chỉ số | 19k gốc (raw) | 19 sạch (nr95 @14k) |
+|---|---:|---:|
+| val `mel_l1_z` (300 clip) | 1,0357 | **0,6513** |
+| val mel MAE (dB) | 14,64 | **9,28** |
+| val F0 cents (TB 6 thanh, chưa trọng số) | 201,1 | **192,1** |
+| val duration MAE | 4,909 frame / 52,36 ms | **4,652 frame / 49,62 ms** |
+| val VUV accuracy | 0,9931 | 0,9931 |
+| holdout free CER mean / median | 0,4602 / 0,3592 | **0,3289 / 0,2432** |
+| holdout free `mel_l1_z` | 1,2577 | **1,0920** |
+| holdout free `length_ratio` | 0,791 | **0,852** |
+| holdout pause F1 | 0,728 | **0,767** |
+| thanh A/B/C (thước chung) | 0,741 / 0,708 / 0,488 | 0,741 / 0,708 / **0,457** |
+| tone thật (val nr95) | 0,6785 | 0,6785 (cùng thước/audio) |
+| creak NẶNG: HNR thật / synth | 0,951 / −1,656 (Δ −2,607) | 0,951 / **−2,386 (Δ −3,337)** |
+| creak NẶNG: jitter thật / synth | 0,0588 / 0,0575 | 0,0588 / **0,0844** |
+| RTF free | 0,0628 | 0,0627 |
+
+- **Tốt hơn rõ:** mel val (−37% `mel_l1_z`), MAE dB, duration MAE, F0 trung bình,
+  CER holdout (−0,131 điểm; −28,5% tương đối), mel holdout, length ratio, pause F1.
+- **Không cải thiện / xấu nhẹ:** thanh C (0,488 → 0,457; ΔC−A 0,254 → 0,285),
+  creak NẶNG HNR (−0,73 dB xấu hơn) và jitter cao hơn; tone A/B không đổi. Nga chỉ
+  n=1 nên không kết luận. **Không được nói “hết rè”**: đây là CREAK cục bộ + chưa
+  nghe tay A/B.
+- File: `artifacts/eval_vienminh_clean_19/{acoustic_vienminh_19,acoustic_vienminh_clean_nr95}/`
+  (JSON + `free_wavs/`), tổng hợp `artifacts/eval_vienminh_clean_19/summary.{json,md}`,
+  log `eval_new.log`, `eval_old.log`, `chain.log`; chẩn đoán 4k:
+  `.../diag/`. Script `tools/vienminh_eval_clean_19.sh`,
+  `tools/vienminh_eval_summary.py`.
+
+### Synth cùng câu + nền ồn (cùng Vocos, speed 0,8, peak −3 dB)
+
+| Bản | p10 nền | p90 tiếng | SNR p90−p10 | dài | Cohere WER/CER | Eliana WER/CER |
+|---|---:|---:|---:|---:|---:|---:|
+| 19k gốc | −40,25 dB | −15,38 dB | 24,87 dB | 5,36 s | 0 / 0 | 0,333 / 0,167 |
+| 19 sạch | **−56,05 dB** | −18,16 dB | **37,89 dB** | 5,69 s | 0 / 0 | **0,1905 / 0,0889** |
+
+- Cùng câu “Kính thưa đại chúng, hôm nay…”, `tools/vienminh_compare_models.py`
+  (raw JSON `artifacts/vienminh_models_compare_clean.json`, audio + manifest ASR
+  `artifacts/vienminh_models_compare_clean/{old,clean}/`); ASR
+  `tools/asr_crosscheck.py` (env riêng). Cohere đúng 0 lỗi ở cả hai; Eliana giảm
+  WER 0,333 → 0,1905, CER 0,167 → 0,0889 — chỉ là bằng chứng phụ, 1 câu, không
+  thay CER 60 clip.
+- Nền nguồn (audit 300 clip, `artifacts/data_quality_audit/noise_vienminh_19_{raw,nr95}.json`):
+  raw p10 −49,53 dB · p90 −16,44 · SNR 33,10; nr95 p10 **−68,61** · p90 −18,05 ·
+  SNR **50,56**. Denoise hạ đáy nền ~19 dB nhưng giữ mức tiếng ~p90.
+- Kết luận tạm: lỗi nhãn (chính tả/thuật ngữ/ranh giới) làm sai chữ, nghĩa, nhịp
+  và alignment — **không tạo ra nền rè**; nền rè trong audio gốc/đầu ra gắn với
+  nền ồn nguồn và vocoder/target cũ (bằng chứng: raw p10 −49,5 vs nr95 −68,6;
+  synth cũ −40,2 vs synth mới −56,1; N0 sạch trước đây p10 ~−120). Train lại
+  sạch + nr95 giảm nền synth ~15,8 dB, tăng SNR ~13 dB, giảm CER; nhưng creak
+  NẶNG và thanh C còn kém hơn — cần nghe A/B và có thể chỉnh vocoder/denoise/
+  finetune tiếp. Không deploy/export/release.

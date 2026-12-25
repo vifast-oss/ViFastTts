@@ -1,4 +1,4 @@
-# Viên Minh — kiểm nhãn caption & sửa trang so sánh (25/12)
+# Viên Minh — kiểm nhãn caption & sửa trang so sánh (25–26/12/2026)
 
 ## Trang so sánh model
 
@@ -93,7 +93,7 @@
 - **Loại dị thường timing:** 9 row có phone MFA >0,5 s (`long_phone_rows.json`);
   1 row 1 âm tiết chỉ 4 frame tiếng (`TafMviV7UYE_0134__s02`, dưới mức tối
   thiểu 9 frame của gốc) → còn **19.872 row / 6.815 parent / 14,835 h** (trạng thái
-  sau bước loại row chưa xác minh; sau đợt sửa nội dung v3–v17 và cap audio cuối
+  sau bước loại row chưa xác minh; sau đợt sửa nội dung v2–v18 và cap audio cuối
   còn 19.771 row — xem mục cuối tài liệu).
 - **Manifest cuối:** `train_dur_seg_slot4_filt_fixed.jsonl` (raw) và
   `train_dur_seg_slot4_filt_nr95_fixed.jsonl` (denoise), cùng nhãn/frame/durations.
@@ -147,11 +147,18 @@
 - Không nên dùng: cleanlab/NeMo Curator (không giải quyết lỗi Pali/thuật ngữ),
   UTMOS làm cổng (đã bỏ khỏi repo), hoặc chấm denoise chỉ bằng val mel khi
   train/val lệch miền audio; giữ raw cùng denoise để đối chiếu.
+- Nguồn đối chiếu thuật ngữ/ngữ cảnh ngoài repo (chỉ để xác nhận cách dùng từ,
+  **không** phải ground truth và không dùng tự động sửa nhãn):
+  [phatgiao.org — tánh biết](https://phatgiao.org.vn/thay-vien-minh-su-dung-tanh-biet-rong-lang-trong-sang-de-giac-ngo-d75141.html),
+  [quan sát điều gì ở pháp](https://phatgiao.org.vn/than-trung-chu-tam-quan-sat-dieu-gi-o-phap-d60179.html),
+  [tuỳ duyên thuận pháp](https://phatgiao.org.vn/tuy-duyen-thuan-phap-la-song-dung-tot-d107717.html),
+  [từ điển Phật học — tự tại](https://phatgiao.org.vn/tu-dien-phat-hoc-online/tu-tai-k5894.html),
+  [Thiền Phật giáo Nguyên thủy và Phát triển — HT Viên Minh](https://khemarama.net/thien-phat-giao-nguyen-thuy-va-phat-trien-ht-vien-minh).
 
 ## Kiểm nhãn nội dung toàn bộ Cohere + Eliana, chốt dữ liệu sạch (25/12/2026)
 
 Mục này thay thế các số liệu tạm ở trên sau khi hoàn tất kiểm tra nội dung toàn bộ
-và sửa nhãn v2–v17.
+và sửa nhãn v2–v18.
 
 - **ASR đối chiếu:**
   - Cohere transcribe 2.0 (verbatim) chạy đủ **21.048/21.048** row của manifest
@@ -241,5 +248,7 @@ và sửa nhãn v2–v17.
   - Các giới hạn kỹ thuật cũ (drift timestamp của một số parent, 81 parent không
     khớp word index, 43 parent chồng lấn, 207 parent reject theo ASR) vẫn giữ nguyên
     trong lịch sử; các row/parent đó không vào train sạch.
-  - Chưa retrain/export/deploy trong mục này; kết quả retrain/eval ghi ở
-    `docs/VIENMINH_SMALL.md` khi có.
+  - Retrain/eval (26/12): xem `docs/VIENMINH_SMALL.md` mục cuối — best @14k;
+    cùng val nr95 `mel_l1_z` 1,0357 → 0,6513, holdout CER 0,4602 → 0,3289,
+    synth p10 −40,2 → −56,1 dB; creak NẶNG và thanh C chưa cải thiện; chưa nghe
+    tay, chưa deploy/export.
