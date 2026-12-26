@@ -53,14 +53,48 @@ MODELS = [
      "N0 (tham chiếu)", "giọng Ngọc Huyền, dữ liệu sạch — chỉ để so nền rè"),
 ]
 
+DEFAULT_TITLE = "Viên Minh — so sánh các bản"
+DEFAULT_SUBTITLE = "Nội bộ. Cùng câu, cùng Vocos; nghe để phân biệt mức rè và độ rõ."
+DEFAULT_NOTE = (
+    "Bản <b>Denoise 9,5k</b> và <b>Final processed</b> được train trên dữ liệu đã lọc ồn. "
+    "<b>N0</b> là giọng khác, dùng làm mốc sạch. Số đo tham khảo, không thay cho tai nghe."
+)
 
-def _page() -> str:
+
+def load_model_specs(path: str | None = None) -> list[tuple[str, str, str, str, str]]:
+    """Danh sách model từ JSON (key, label, config, checkpoint, note) hoặc MODELS gốc."""
+    if not path:
+        return MODELS
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        data = data.get("models", [])
+    if not isinstance(data, list):
+        raise TypeError("models-json phải là list hoặc {'models': list}")
+    specs: list[tuple[str, str, str, str, str]] = []
+    seen: set[str] = set()
+    for item in data:
+        if not isinstance(item, dict):
+            raise TypeError("mỗi model phải là object")
+        key = str(item.get("key", "")).strip()
+        if not key or key in seen:
+            raise ValueError(f"key model thiếu hoặc trùng: {key!r}")
+        missing = [field for field in ("label", "config", "checkpoint") if not item.get(field)]
+        if missing:
+            raise ValueError(f"model {key} thiếu {missing}")
+        seen.add(key)
+        specs.append((key, str(item["config"]), str(item["checkpoint"]), str(item["label"]), str(item.get("note", ""))))
+    if not specs:
+        raise ValueError("models-json rỗng")
+    return specs
+
+
+def _page(title: str = DEFAULT_TITLE, subtitle: str = DEFAULT_SUBTITLE, note: str = DEFAULT_NOTE) -> str:
     """HTML tự chứa: nhiều card model, nút tạo tất cả và nghe riêng."""
     presets = "".join(f'<button class="preset" data-text="{p}">{p}</button>' for p in PRESETS)
     return f"""<!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Viên Minh — so sánh các bản</title>
+<title>{title}</title>
 <style>
 :root{{--bg:#f4f1e9;--card:#fffdf8;--ink:#2b241d;--muted:#7c7064;--accent:#8f4b2e;--border:#e5dccd}}
 *{{box-sizing:border-box}}
@@ -86,10 +120,9 @@ audio{{width:100%;margin-top:8px}}
 .warn{{font-size:12px;color:#8a4a2a;background:#fff3e6;border:1px solid #f0d4b8;border-radius:12px;padding:10px;margin-top:14px;line-height:1.5}}
 footer{{color:var(--muted);font-size:12px;margin-top:24px}}
 </style></head><body><main>
-<header><h1>Viên Minh — so sánh các bản</h1>
-<p class="sub">Nội bộ. Cùng câu, cùng Vocos; nghe để phân biệt mức rè và độ rõ.</p>
-<p class="note">Bản <b>Denoise 9,5k</b> và <b>Final processed</b> được train trên dữ liệu đã lọc ồn.
-<b>N0</b> là giọng khác, dùng làm mốc sạch. Số đo tham khảo, không thay cho tai nghe.</p></header>
+<header><h1>{title}</h1>
+<p class="sub">{subtitle}</p>
+<p class="note">{note}</p></header>
 
 <section class="card"><label>Câu cần đọc</label>
 <textarea id="text" maxlength="{MAX_TEXT_CHARS}">{DEFAULT_TEXT}</textarea>
@@ -181,7 +214,11 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, self.server.info)
             return
         if urlparse(self.path).path in ("/", "/index.html"):
-            body = _page().encode()
+            body = _page(
+                self.server.info.get("title", DEFAULT_TITLE),
+                self.server.info.get("subtitle", DEFAULT_SUBTITLE),
+                self.server.info.get("note", DEFAULT_NOTE),
+            ).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -267,11 +304,15 @@ def main() -> None:
     ap.add_argument("--token", default="")
     ap.add_argument("--no-token", action="store_true")
     ap.add_argument("--device", default="mps")
+    ap.add_argument("--models-json", help="JSON model list thay cho MODELS mặc định")
+    ap.add_argument("--title", default=DEFAULT_TITLE)
+    ap.add_argument("--subtitle", default=DEFAULT_SUBTITLE)
+    ap.add_argument("--note", default=DEFAULT_NOTE)
     args = ap.parse_args()
     engines: dict[str, TtsEngine] = {}
     models: list[dict[str, str]] = []
     t0 = time.perf_counter()
-    for key, cfg_path, ckpt_path, label, note in MODELS:
+    for key, cfg_path, ckpt_path, label, note in load_model_specs(args.models_json):
         if not (Path(cfg_path).exists() and Path(ckpt_path).exists()):
             print(f"bỏ qua {key}: thiếu {ckpt_path}", flush=True)
             continue
@@ -282,6 +323,7 @@ def main() -> None:
     token = "" if args.no_token else (args.token or secrets.token_urlsafe(12))
     server = CompareServer((args.host, args.port), token, engines, {
         "version": __version__, "device": args.device, "models": models,
+        "title": args.title, "subtitle": args.subtitle, "note": args.note,
         "load_seconds": round(time.perf_counter() - t0, 2),
     })
     print(f"So sánh Viên Minh: http://{args.host}:{server.server_address[1]}/"

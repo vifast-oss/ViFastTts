@@ -1,0 +1,39 @@
+{
+  "models": [
+    {
+      "key": "old19",
+      "label": "19k gốc",
+      "config": "runs/acoustic_vienminh_19/resolved_config.json",
+      "checkpoint": "runs/acoustic_vienminh_19/best.pt",
+      "note": "19k train trên nhãn cũ + audio raw (best val @14k) — mốc so sánh"
+    },
+    {
+      "key": "final_old",
+      "label": "Final processed (cũ)",
+      "config": "runs/acoustic_vienminh_19_nr95_full/resolved_config.json",
+      "checkpoint": "runs/acoustic_vienminh_19_nr95_full/ckpt_20000.pt",
+      "note": "Fine-tune denoise trước khi sửa nhãn (nhãn cũ)"
+    },
+    {
+      "key": "clean14",
+      "label": "Sạch 14k",
+      "config": "runs/acoustic_vienminh_clean_nr95/resolved_config.json",
+      "checkpoint": "runs/acoustic_vienminh_clean_nr95/ckpt_14000.pt",
+      "note": "19-talk nhãn đã sửa + audio nr95 — best val @14k (trước khi resume)"
+    },
+    {
+      "key": "clean20",
+      "label": "Sạch full 20k",
+      "config": "runs/acoustic_vienminh_clean_nr95/resolved_config.json",
+      "checkpoint": "runs/acoustic_vienminh_clean_nr95/ckpt_20000.pt",
+      "note": "Resume từ 14k tới đủ 20k — bản đầy đủ để bạn chọn"
+    },
+    {
+      "key": "n0",
+      "label": "N0 (tham chiếu)",
+      "config": "runs/acoustic_ngochuyen_q/resolved_config.json",
+      "checkpoint": "runs/acoustic_ngochuyen_q/init_q.pt",
+      "note": "Giọng Ngọc Huyền, dữ liệu sạch — chỉ làm mốc nền/rè, không phải ứng viên"
+    }
+  ]
+}
