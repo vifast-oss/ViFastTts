@@ -248,7 +248,9 @@ và sửa nhãn v2–v18.
   - Các giới hạn kỹ thuật cũ (drift timestamp của một số parent, 81 parent không
     khớp word index, 43 parent chồng lấn, 207 parent reject theo ASR) vẫn giữ nguyên
     trong lịch sử; các row/parent đó không vào train sạch.
-  - Retrain/eval (26/12): xem `docs/VIENMINH_SMALL.md` mục cuối — best @14k;
-    cùng val nr95 `mel_l1_z` 1,0357 → 0,6513, holdout CER 0,4602 → 0,3289,
-    synth p10 −40,2 → −56,1 dB; creak NẶNG và thanh C chưa cải thiện; chưa nghe
-    tay, chưa deploy/export.
+  - Retrain/eval (26/12): xem `docs/VIENMINH_SMALL.md` mục cuối — train chạy đủ
+    **20k** (resume từ 14k), `best.pt` = 16k; cùng val nr95 `mel_l1_z` 1,0357 →
+    0,6330 (best 16k) / 0,6494 (20k), holdout CER 0,4602 → 0,3289 (14k) / 0,3041
+    (20k), synth 5 câu p10 −38,4 → −52,5 (20k); creak NẶNG vẫn kém hơn old; mẫu
+    nghe 5 câu × 6 bản ở `artifacts/vienminh_samples_clean/` (zip cùng thư mục);
+    chưa nghe tay, chưa deploy/export.

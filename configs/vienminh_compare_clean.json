@@ -19,14 +19,21 @@
       "label": "Sạch 14k",
       "config": "runs/acoustic_vienminh_clean_nr95/resolved_config.json",
       "checkpoint": "runs/acoustic_vienminh_clean_nr95/ckpt_14000.pt",
-      "note": "19-talk nhãn đã sửa + audio nr95 — best val @14k (trước khi resume)"
+      "note": "19-talk nhãn đã sửa + audio nr95 — 14k (best tạm thời lúc đó, val 0,6183)"
+    },
+    {
+      "key": "clean_best",
+      "label": "Sạch best 16k",
+      "config": "runs/acoustic_vienminh_clean_nr95/resolved_config.json",
+      "checkpoint": "runs/acoustic_vienminh_clean_nr95/best.pt",
+      "note": "best val mel hữu thanh tới hết 20k (bước 16.000, 0,6051) — best.pt cuối"
     },
     {
       "key": "clean20",
       "label": "Sạch full 20k",
       "config": "runs/acoustic_vienminh_clean_nr95/resolved_config.json",
       "checkpoint": "runs/acoustic_vienminh_clean_nr95/ckpt_20000.pt",
-      "note": "Resume từ 14k tới đủ 20k — bản đầy đủ để bạn chọn"
+      "note": "Resume từ 14k chạy đủ 20k bước (val 0,6149) — bản đầy đủ để bạn chọn"
     },
     {
       "key": "n0",

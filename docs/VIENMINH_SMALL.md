@@ -1,7 +1,7 @@
 # Viên Minh small — dữ liệu, huấn luyện, chấm
 
 Trạng thái cập nhật: **26/12/2026** (đã dừng p75; bản mới: 19-talk sạch nhãn +
-audio nr95, best @14k — xem mục cuối; **model để nội bộ, không công khai**). Đây là
+audio nr95 **train đủ 20k**, `best.pt` @16k — xem mục cuối; **model để nội bộ, không công khai**). Đây là
 nguồn trạng thái riêng cho giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở
 `docs/ASR_CROSSCHECK.md`; chi tiết kiểm nhãn ở `docs/VIENMINH_LABELS.md`.
 
@@ -628,20 +628,22 @@ Số thô: `artifacts/vienminh_models_compare.json`.
 ### Train
 
 - Config `configs/vienminh_19_clean_nr95.yaml` (b8, lr 2e-4, phase A 2k, 20k bước
-  theo lịch, thiết kế 20k; thực tế dừng ở **14k** — xem dưới).
+  theo lịch).
 - Probe 100 bước (25/12 ~21:15, `runs/probe_vienminh_clean_nr95`): loss 18,2816 → 16,8177,
   ~0,760 s/bước, MPS 2,9 GB, không lỗi; đã sửa lỗi cache ngắn hơn frame_range bằng
   `cap_audio_end(361 row)`.
 - Full from scratch `runs/acoustic_vienminh_clean_nr95`, bắt đầu 25/12 21:29 JST
   (log `runs/acoustic_vienminh_clean_nr95.log`). Val mel hữu thanh:
   1k 0,7680 · 4k 0,6549 · 7k 0,6442 · 10k 0,6191 · 11k 0,6318 · 12k 0,6197 ·
-  13k 0,6272 · **14k 0,6183 (best)**.
-- **Dừng ở 14k** (lúc 26/12 02:18): val chững sau 10k; baseline cũ cũng peak 14k.
-  `best.pt` = `ckpt_14000`. Chưa chạy đủ 20k (còn 6k bước ~2h); có thể resume từ
-  `ckpt_14000` nếu cần. Ghi rõ để không hiểu nhầm là đã chạy 20k.
-- So val trực tiếp: val cũ 0,4683 là **raw val khác miền**, không so với 0,6183
-  được. Trên **cùng val nr95** (300 clip, `eval_acoustic.py`), baseline 19k được
-  `mel_l1_z` **1,0357**; bản sạch 0,6513 (chẩn đoán 4k: 0,668).
+  13k 0,6272 · 14k 0,6183.
+- Đợt đầu dừng ở 14k (lúc 26/12 02:18). **Resume từ `ckpt_14000.pt`** lúc 12:20 JST
+  (log `runs/acoustic_vienminh_clean_nr95_resume.log`), chạy tiếp đủ 6k bước tới
+  **20k** (xong 14:25:42 JST, 26/12): 15k 0,6263 · **16k 0,6051 (best)** · 17k 0,6200 ·
+  18k 0,6172 · 19k 0,6251 · 20k 0,6149. `best.pt` = `ckpt_16000`; `ckpt_20000.pt` /
+  `last.pt` = bản chạy đủ 20k. Cosine theo 20k bước (LR chạm sàn 1,0e-5 ở 20k).
+- So val trực tiếp: val cũ 0,4683 là **raw val khác miền**, không so với 0,6183/
+  0,6051 được. Trên **cùng val nr95** (300 clip, `eval_acoustic.py`), baseline 19k
+  được `mel_l1_z` **1,0357**; bản sạch 14k 0,6513 (chẩn đoán 4k: 0,668).
 
 ### Chấm cùng bộ val/holdout nr95 (26/12, MPS/CPU)
 
@@ -674,6 +676,52 @@ Số thô: `artifacts/vienminh_models_compare.json`.
   `.../diag/`. Script `tools/vienminh_eval_clean_19.sh`,
   `tools/vienminh_eval_summary.py`.
 
+### Bản đủ 20k và bản best 16k (26/12 chiều)
+
+Cùng bộ val nr95 (300 clip) / holdout nr95 (60 clip), cùng thước, cùng script
+`tools/vienminh_eval_clean_19.sh`. `best16k` = `runs/acoustic_vienminh_clean_nr95/best.pt`
+(`step=16000`), `20k` = `ckpt_20000.pt`. Tổng hợp:
+`artifacts/eval_vienminh_clean_19/summary_with_20k.{json,md}`.
+
+| Chỉ số | 19k gốc (raw) | sạch 14k | sạch best 16k | sạch full 20k |
+|---|---:|---:|---:|---:|
+| val `mel_l1_z` (300 clip) | 1,0357 | 0,6513 | **0,6330** | 0,6494 |
+| val mel MAE (dB) | 14,64 | 9,28 | **8,97** | 9,22 |
+| val F0 cents (TB 6 thanh, chưa trọng số) | 201,1 | **192,1** | 193,3 | 195,4 |
+| val duration MAE | 4,909 / 52,36 ms | 4,652 / 49,62 ms | **4,635 / 49,44 ms** | 4,665 / 49,76 ms |
+| val VUV accuracy | 0,9931 | 0,9931 | 0,9931 | 0,9931 |
+| holdout free CER mean / median | 0,4602 / 0,3592 | 0,3289 / 0,2432 | 0,4130 / 0,2855 | **0,3041 / 0,2331** |
+| holdout free `mel_l1_z` | 1,2577 | 1,0920 | **1,0693** | 1,0920 |
+| holdout free `length_ratio` | 0,791 | 0,8517 | 0,8324 | **0,8533** |
+| holdout pause F1 | 0,7281 | **0,7665** | 0,7332 | 0,7281 |
+| thanh A/B/C (thước chung) | 0,741 / 0,708 / 0,488 | 0,741 / 0,708 / 0,457 | 0,741 / 0,708 / 0,452 | 0,741 / 0,708 / **0,499** |
+| tone thật (val nr95) | 0,6785 | 0,6785 | 0,6785 | 0,6785 |
+| creak NẶNG: HNR thật / synth | 0,951 / **−1,656** | 0,951 / −2,386 | 0,951 / −2,017 | 0,951 / −2,085 |
+| creak NẶNG: jitter thật / synth | 0,0588 / **0,0575** | 0,0588 / 0,0844 | 0,0588 / 0,0993 | 0,0588 / 0,0965 |
+| RTF free | 0,0628 | 0,0627 | 0,0597 | 0,0598 |
+
+- **20k vs 14k:** mel val gần như ngang (0,6494 vs 0,6513), MAE dB −0,06; F0 cents
+  hơi xấu hơn (195,4 vs 192,1), duration MAE ngang. Holdout CER mean 0,3041 vs
+  0,3289 (median 0,2331 vs 0,2432) — nhưng so theo cặp 60 clip: 20k thắng 25 / thua 20 /
+  hoà 15, bootstrap 95% của chênh mean (20k−14k) −0,0248 = **−0,104…+0,038 (qua 0)**
+  → **chưa phân biệt được về thống kê**. Holdout mel y hệt (1,0920), length ratio
+  +0,0017. **Pause F1 giảm** 0,7665 → 0,7281 (TP 174 → 162, FN 49 → 61); **thanh C
+  tăng** 0,457 → 0,499 (≈ mức old 0,488); creak NẶNG HNR −2,386 → −2,085 (vẫn kém
+  old −1,656) nhưng **jitter cao hơn** 0,0844 → 0,0965 (thật 0,0588).
+- **best 16k:** thắng val (`mel_l1_z` 0,6330, F0 193,3, dur MAE 49,44 ms) và holdout
+  mel (1,0693), nhưng holdout CER mean 0,4130 xấu hơn 14k/20k. Nguyên nhân chính là
+  **1 clip ngắn** `jsJx1mHbDS0_0017__s00` (“vui khi khổ”, 116 frame ≈ 1,2 s): Whisper
+  small hallucination/lạc đề — CER old 5,27 · 14k 0,82 · best 5,45 · 20k 1,00; bỏ
+  clip này, CER 59 clip còn: 0,3786 / 0,3206 / 0,3276 / 0,2923. Vậy chênh CER của
+  best chủ yếu từ 1 clip, không kết luận best kém. Tone C 0,452 (thấp nhất nhóm
+  sạch), jitter 0,0993; chỉ có val + holdout mel là best rõ.
+- **Chọn theo số:** không có bản thắng toàn diện — 16k thắng val/holdout-mel,
+  20k thắng holdout CER/thanh C, 14k thắng F0/pause F1, cả ba còn kém old ở creak
+  NẶNG; phải nghe 5 câu mẫu (mục dưới) rồi quyết, chưa nghe tay A/B.
+- File chấm: `artifacts/eval_vienminh_clean_19/acoustic_vienminh_clean_nr95_20k/`,
+  `.../acoustic_vienminh_clean_nr95_best/`; log `eval_clean20k.log`,
+  `eval_clean_best.log`, `after_train_20k.log`.
+
 ### Synth cùng câu + nền ồn (cùng Vocos, speed 0,8, peak −3 dB)
 
 | Bản | p10 nền | p90 tiếng | SNR p90−p10 | dài | Cohere WER/CER | Eliana WER/CER |
@@ -697,3 +745,39 @@ Số thô: `artifacts/vienminh_models_compare.json`.
   sạch + nr95 giảm nền synth ~15,8 dB, tăng SNR ~13 dB, giảm CER; nhưng creak
   NẶNG và thanh C còn kém hơn — cần nghe A/B và có thể chỉnh vocoder/denoise/
   finetune tiếp. Không deploy/export/release.
+
+### Mẫu nghe so sánh 5 câu × 6 bản (26/12 chiều)
+
+- 5 câu preset trong `tools/vienminh_web_compare.py` × 6 bản: 19k gốc, Final
+  processed (cũ), Sạch 14k, Sạch best 16k, Sạch full 20k, N0 (tham chiếu). Cùng
+  engine/Vocos, `speed=1.0`, chỉ peak-normalize −3 dB (không LUFS/không hậu kỳ).
+  Tạo bằng `tools/vienminh_compare_models.py` (lệnh mẫu trong docstring tool):
+  `artifacts/vienminh_samples_clean/<key>/text_0..4.wav`,
+  `artifacts/vienminh_samples_clean.json`, log `artifacts/vienminh_samples_clean.log`.
+- **Zip**: `artifacts/vienminh_samples_clean.zip` (5,2 MB; 30 WAV + README + ASR +
+  bảng eval + `server_info.txt`). Trang nghe: `tools/vienminh_web_compare.py --port 7862
+  --models-json configs/vienminh_compare_clean.json` — link tạm thời qua Cloudflare
+  tunnel (ghi trong `server_info.txt`); tắt tunnel vẫn còn file tĩnh/zip.
+- Nền/SNR trung bình 5 clip (cùng thước `audit_noise_quality`; p10 thấp = nền sạch):
+
+| Bản | p10 nền TB | p90 tiếng TB | SNR p90−p10 | Cohere WER/CER | Eliana WER/CER |
+|---|---:|---:|---:|---:|---:|
+| 19k gốc | −38,38 dB | −15,82 dB | 22,56 dB | 0,0881 / 0,0520 | 0,2244 / 0,1406 |
+| Final processed (cũ) | **−56,54 dB** | −18,43 dB | **38,11 dB** | 0,0095 / 0,0021 | 0,1396 / 0,0672 |
+| Sạch 14k | −50,92 dB | −17,38 dB | 33,54 dB | 0,0490 / 0,0297 | 0,1715 / 0,1061 |
+| Sạch best 16k | −51,75 dB | −17,98 dB | 33,77 dB | 0,0195 / 0,0092 | **0,1277 / 0,0634** |
+| Sạch full 20k | −52,54 dB | −17,43 dB | 35,11 dB | **0 / 0** | 0,1382 / 0,0705 |
+| N0 (tham chiếu) | −119,99 dB | −14,04 dB | 105,95 dB | 0 / 0 | 0 / 0 |
+
+- **Nền/SNR:** cả ba bản sạch đều hơn 19k gốc ~12–14 dB đáy nền và +11–13 dB SNR.
+  Nhưng **Final processed (cũ) vẫn có đáy nền thấp nhất** trong nhóm Viên Minh
+  (p10 −56,5 dB), hơn bản sạch 20k ~4 dB; giữa bản sạch, 20k sạch nhất (p10
+  −52,5), rồi best 16k (−51,8), 14k (−50,9). Nghĩa là “train lại sạch” cải thiện
+  mel/CER/thanh so với 19k gốc, **không** vượt Final processed về đáy nền.
+- **ASR 5 câu:** Cohere: 20k đúng 0 lỗi; best 16k 0,0195/0,0092; 14k 0,049/0,030;
+  old19 0,088/0,052; final_old 0,0095/0,0021. Eliana: best 16k tốt nhất
+  (0,128/0,063), 20k 0,138/0,071, 14k 0,172/0,106, old19 0,224/0,141. Chỉ 5 câu
+  1 lần đọc, không thay CER 60 clip; N0 0/0 là giọng khác (tham chiếu).
+- Đọc kèm: không bản nào thắng toàn diện giữa val, holdout CER, nền, creak; quyết
+  định cuối bằng nghe A/B (`clean20` vs `clean_best` trước, `final_old` để so
+  nền rè). Chưa nghe tay, chưa deploy/export/release.
