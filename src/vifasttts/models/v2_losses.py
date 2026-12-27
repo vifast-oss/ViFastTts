@@ -264,7 +264,8 @@ def slot_losses(
     if "pause_log_gap" in batch:
         gap_frames = torch.expm1(batch["pause_log_gap"].to(torch.float32).clamp_min(0.0))
         mass_scale = float(merged.get("pause_mass_scale", PAUSE_MASS_SCALE))
-        mass = (1.0 + gap_frames.clamp(0.0, PAUSE_MASS_CLIP_FRAMES) / mass_scale
+        mass_clip = float(merged.get("pause_mass_clip_frames", PAUSE_MASS_CLIP_FRAMES))
+        mass = (1.0 + gap_frames.clamp(0.0, mass_clip) / mass_scale
                 if mass_scale > 0 else torch.ones_like(gap_frames))
         gate_weight = 1.0 + positive * (mass - 1.0)  # âm tính giữ trọng số 1
     else:  # batch không có target gap (caller cũ) → không đổi hành vi

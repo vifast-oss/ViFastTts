@@ -120,6 +120,7 @@ class Synthesizer:
         from vifasttts.frontend.vocab import ComponentVocabs, verify_vocab_hash
         from vifasttts.models.factory import (
             ARCH_V2,
+            ARCH_V3,
             arch_of_checkpoint,
             build_model,
             load_model_state,
@@ -131,6 +132,16 @@ class Synthesizer:
         inference = config.get("inference", {}) if isinstance(config, dict) else {}
         self.default_sharpen_alpha = float(inference.get("sharpen_alpha", 0.0) or 0.0)
         self.default_pause_mode = str(inference.get("pause_mode", "model"))
+        self.flow_seed = (int(inference.get("flow_seed", 0))
+                          if inference.get("flow_seed", 0) is not None else None)
+        self.flow_nfe = (int(inference["flow_nfe"])
+                         if inference.get("flow_nfe") is not None else None)
+        self.f0_shift_st = float(inference.get("f0_shift_st", 0.0) or 0.0)
+        self.style_id = 0
+        style_name = str(inference.get("style", "giang_phap"))
+        from vifasttts.data.dataset_v2 import STYLE_IDS
+        if style_name in STYLE_IDS:
+            self.style_id = int(STYLE_IDS[style_name])
         self.device = torch.device(resolve_device(device))
         self.sample_rate = int(config.get("sample_rate", 24000))
         self.vocabs = ComponentVocabs.default()
@@ -143,7 +154,7 @@ class Synthesizer:
         self.arch = arch_of_checkpoint(state if isinstance(state, dict) else {})
         self.model = build_model(config, sizes, arch=self.arch)
         load_model_state(self.model, state.get("model", state))
-        if self.arch == ARCH_V2 and hasattr(self.model, "load_f0_stats"):
+        if self.arch in (ARCH_V2, ARCH_V3) and hasattr(self.model, "load_f0_stats"):
             stats = state.get("f0_stats") if isinstance(state, dict) else None
             if stats is None:
                 stats = _v2_f0_stats_fallback(config)
@@ -295,7 +306,7 @@ class Synthesizer:
         """
         import torch
 
-        from vifasttts.models.factory import ARCH_V2
+        from vifasttts.models.factory import ARCH_V2, ARCH_V3
 
         items = parse_text(text, dialect=dialect, options=options, resolve_oov=True)
         if not items:
@@ -304,10 +315,17 @@ class Synthesizer:
             [[self.vocabs.encode(item) for item in items]], dtype=torch.long, device=self.device,
         )
         with torch.no_grad():
-            if self.arch == ARCH_V2:
+            if self.arch in (ARCH_V2, ARCH_V3):
                 speed_t = torch.tensor([float(speed)], dtype=torch.float32, device=self.device)
+                extra: dict = {}
+                if self.arch == ARCH_V3:
+                    extra = {
+                        "style": torch.tensor([self.style_id], dtype=torch.long, device=self.device),
+                        "flow_nfe": self.flow_nfe, "flow_seed": self.flow_seed,
+                        "f0_shift_st": self.f0_shift_st,
+                    }
                 outputs = self.model(features, speed=speed_t,
-                                     gate_threshold=gate_threshold, f0_scale=f0_scale)
+                                     gate_threshold=gate_threshold, f0_scale=f0_scale, **extra)
                 if duration_clamp:
                     slots = outputs["slot_durations"][0]
                     seg = slots[1:].reshape(-1, 5)[:, :4]  # bỏ lead, mỗi âm tiết O/M/N/C
@@ -316,7 +334,7 @@ class Synthesizer:
                         outputs = self.model(features, durations=clamped[0].unsqueeze(0),
                                              seg_durations=clamped[1].unsqueeze(0),
                                              speed=speed_t, gate_threshold=gate_threshold,
-                                             f0_scale=f0_scale)
+                                             f0_scale=f0_scale, **extra)
                 mel = outputs["mel"][0]
             else:
                 outputs = self.model(features)

@@ -1,0 +1,131 @@
+"""Test khung model v3_cfm_style (style + CFM decoder) — M1, 28/12/2026."""
+
+from __future__ import annotations
+
+import torch
+
+from vifasttts.frontend.vocab import ComponentVocabs
+from vifasttts.infer import Synthesizer
+from vifasttts.models.factory import ARCH_V2, ARCH_V3, build_model
+from vifasttts.models.istftnet import build_generator
+from vifasttts.models.v3_cfm import ViFastTtsModelV3
+from vifasttts.models.v3_losses import flow_mse
+from vifasttts.train_v3 import WARM_SKIP, _warm_start_v3_from_v2
+
+TINY = {
+    "seed": 0,
+    "sample_rate": 24000,
+    "input": {"style_conditioning": True},
+    "mel": {"n_fft": 256, "win_length": 256, "hop_length": 64, "n_mels": 20, "f_min": 0, "f_max": 12000},
+    "model": {
+        "component_dim": 8, "hidden_size": 16, "encoder_layers": 1, "decoder_layers": 1,
+        "attention_heads": 2, "ffn_size": 32, "conv_kernel_size": 3, "dropout": 0.0,
+        "duration_layers": 1, "variance_layers": 1, "use_phonation": False, "use_postnet": True,
+        "role_dim": 4, "segment_mlp_layers": 2, "flow_layers": 1, "num_styles": 2, "flow_nfe": 2,
+    },
+    "vocoder_training": {"hidden": 8},
+    "f0": {"method": "pyworld"},
+    "phonation": {"enabled": False, "channels": []},
+}
+VOCAB = [25, 2, 15, 11, 6, 4, 6]  # khớp vocab hiện tại (onset có Q)
+F0_STATS = {
+    "f0_log_mean": 4.8, "f0_log_std": 0.2,
+    "shape_mean": [0.0, 0.0, 0.0, 0.0], "shape_std": [1.0, 1.0, 1.0, 1.0],
+    "energy_mean": 0.0, "energy_std": 1.0,
+}
+
+FEATURES = torch.tensor([[
+    [18, 0, 0, 9, 2, 1, 0],
+    [1, 0, 0, 2, 0, 1, 0],
+    [18, 1, 0, 0, 1, 2, 1],
+    [0, 0, 0, 3, 5, 3, 2],
+]])
+D_SYL = torch.tensor([[8, 6, 7, 9]])
+SEG = torch.tensor([[[3, 0, 3, 2], [2, 0, 2, 2], [0, 0, 4, 3], [3, 0, 4, 2]]])
+GAPS = torch.tensor([[2, 0, 5, 0]])
+LEAD = torch.tensor([4])
+TOTAL = int(LEAD) + int(D_SYL.sum()) + int(GAPS.sum())  # 41
+
+
+def _model() -> ViFastTtsModelV3:
+    torch.manual_seed(0)
+    return build_model(TINY, VOCAB, ARCH_V3).eval()
+
+
+def test_factory_va_khong_con_postnet():
+    model = _model()
+    assert isinstance(model, ViFastTtsModelV3)
+    assert model.arch == ARCH_V3
+    assert not any(key.startswith("postnet.") for key in model.state_dict())
+    assert "flow_in.weight" in model.state_dict()
+
+
+def test_warm_start_v2_giu_encoder_bo_decoder_flow():
+    """Warm-start chỉ copy khối chung; decoder/mel/flow/style giữ khởi tạo mới."""
+    v2 = build_model(TINY, VOCAB, ARCH_V2)
+    v3 = _model()
+    report = _warm_start_v3_from_v2(v3, {"model": v2.state_dict()})
+    assert report["loaded"]
+    assert any(key.startswith("encoder.") for key in report["loaded"])
+    assert not any(key.startswith(WARM_SKIP) for key in report["loaded"])
+    assert report["skipped"]
+
+
+def test_forward_flow_co_target_va_style():
+    model = _model()
+    target = torch.randn(1, TOTAL, 20)
+    torch.manual_seed(1)
+    out = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                style=torch.tensor([0]), mel_target=target)
+    assert out["mel"].shape == (1, TOTAL, 20)
+    assert out["flow_vel"].shape == out["flow_target"].shape == (1, TOTAL, 20)
+    assert out["flow_t"].shape == (1,)
+    assert out["slot_durations"].sum().item() == TOTAL
+    assert torch.isfinite(out["mel"]).all() and torch.isfinite(out["flow_vel"]).all()
+    assert int(out["flow_mask"].sum()) == TOTAL
+
+
+def test_sample_tat_dinh_theo_seed_va_khac_style():
+    model = _model()
+    with torch.no_grad():
+        a = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                  style=torch.tensor([0]), flow_nfe=2, flow_seed=42)["mel"]
+        b = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                  style=torch.tensor([0]), flow_nfe=2, flow_seed=42)["mel"]
+        c = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                  style=torch.tensor([1]), flow_nfe=2, flow_seed=42)["mel"]
+    assert a.shape == (1, TOTAL, 20)
+    assert torch.equal(a, b)  # cùng seed + cùng style → tất định
+    assert not torch.equal(a, c)  # style khác → khác đầu ra (ít nhất do embedding/style_to_cond)
+
+
+def test_flow_mse_khop_va_mask():
+    outputs = {
+        "flow_vel": torch.tensor([[[1.0, 2.0], [3.0, 4.0]]]),
+        "flow_target": torch.tensor([[[1.0, 2.0], [0.0, 0.0]]]),
+        "flow_mask": torch.tensor([[True, False]]),
+    }
+    assert flow_mse(outputs).item() == 0.0
+    outputs["flow_target"] = outputs["flow_target"] + 1.0
+    assert abs(flow_mse(outputs).item() - 1.0) < 1e-6  # chỉ frame hợp lệ
+
+
+def test_synthesizer_v3(tmp_path):
+    """Synthesizer nhận checkpoint v3, style từ config, flow sampling trên CPU."""
+    ckpt, vckpt = tmp_path / "v3.pt", tmp_path / "voc.pt"
+    model = _model()
+    model.load_f0_stats(F0_STATS)
+    torch.save({"model": model.state_dict(), "arch": ARCH_V3, "f0_stats": dict(F0_STATS)}, str(ckpt))
+    vocabs = ComponentVocabs.default()
+    sizes = [len(vocabs.onset), len(vocabs.medial), len(vocabs.nucleus), len(vocabs.coda),
+             len(vocabs.tone), len(vocabs.boundary), len(vocabs.punctuation)]
+    assert sizes == VOCAB
+    torch.manual_seed(1)
+    generator = build_generator(TINY["vocoder_training"], TINY["mel"]).eval()
+    torch.save({"vocoder": generator.state_dict()}, str(vckpt))
+    engine = Synthesizer({**TINY, "inference": {"style": "tra_loi", "flow_seed": 0, "flow_nfe": 2}},
+                         str(ckpt), vocoder_checkpoint=str(vckpt), device="cpu")
+    assert engine.arch == ARCH_V3 and engine.style_id == 1
+    out = tmp_path / "v3.wav"
+    samples, rate = engine.synthesize("cà phê", out)
+    assert rate == 24000 and samples > 0 and out.exists()

@@ -1,7 +1,8 @@
 # Viên Minh natural v3 — chẩn đoán & thiết kế kiến trúc ưu tiên tự nhiên
 
-> **Ngày:** 28/12/2026 · **Trạng thái:** đề xuất thiết kế + đã có chẩn đoán/dữ liệu nền;
-> **chưa** viết model `v3`, chưa train, chưa export/deploy.
+> **Ngày:** 28/12/2026 · **Trạng thái:** đã có chẩn đoán/dữ liệu nền + **M1 code**; pilot 2k
+> đã chạy xong nhưng **trượt cổng và kém clean20** ở hầu hết metric tự nhiên; đang train dài
+> 12k từ ck2000. Chưa nghe tay, chưa export/deploy.
 > **Mục tiêu:** giọng tự nhiên/chân thực như thầy Viên Minh khi **giảng Pháp** và **trả lời
 > Phật tử**, giống hoặc tốt hơn bản gốc; **không ưu tiên tốc độ** như v2.
 > **Giả định cần xác nhận:** "bản gốc" ở đây được hiểu là **giọng thật của thầy trong audio
@@ -349,15 +350,15 @@ text (âm tiết + dấu câu)
 | Mốc | Việc | Đầu ra/điều kiện dừng |
 |---|---|---|
 | M0 (xong 28/12) | Chẩn đoán; audit tool; copy-synth; long manifest; thiết kế này | Số + tài liệu + test |
-| M1 | Viết config/model `v3_cfm_style` (encoder+duration+prosody+CFM U-Net, style ID; ref sau); unit test shape; probe 60–100 bước batch 2/4/8 trên crop 4–8 s | s/bước, RAM MPS, loss ổn định; quyết định batch/crop |
-| M2 | Pilot 5–10k bước (có/không CFM, có/không long pause nếu tách được); chấm naturalness + CER | So clean20 bằng bảng §6; quyết định train tiếp |
+| M1 (code xong) | Model `v3_cfm_style` (encoder+duration+prosody+CFM **ConformerLite 4 lớp thay U-Net**, style ID; **chưa** ref prompt/F0 register); unit test; probe 60 bước batch 2; chưa chốt batch/crop | 7,5M tham số so với dự kiến 18–25M; s/bước, RAM MPS, loss ổn định |
+| M2 (đang chạy) | Pilot 2k bước (warm-start clean20, batch 2, 2 worker); sau đó chấm naturalness + CER 60 clip | So clean20 bằng bảng §6; quyết định train dài hay sửa kiến trúc |
 | M3 | Train dài 20–30k + fine-tune long context/style/Q&A; thêm ref prompt nếu cần | Cổng §6 + nghe A/B |
 | M4 | Thầy/user nghe; sửa; nếu đạt mới bàn export/ONNX/deploy | Quyết định chuyển live |
 
 Ghi chú: chưa hứa số bước/thời gian chính xác trước probe. Mỗi lần train đều giữ checkpoint,
 log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu này/VIENMINH_SMALL.
 
-## 9. Đã làm trong vòng 28/12 (chưa train model mới)
+## 9. Đã làm trong vòng 28/12 (M0 + M1 code; pilot chưa xong)
 
 - Thêm `tools/vienminh_naturalness_audit.py` (+ test) — bộ đo chẩn đoán ở §2.2; kết quả
   `artifacts/naturalness_2026_12_28/{clean20,old19,copy_synth_vs_real}.json`.
@@ -365,7 +366,38 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
 - Thêm `tools/vienminh_build_long_manifest.py` (+ test) — sinh long manifest + QA eval; số ở
   §2.1/§5.1.
 - Đo F0 toàn val, so raw/nr95, thống kê theo video/style.
-- **Chưa:** sửa code model, chưa train, chưa nghe tay, chưa export/deploy, chưa chạy baseline
+- **M1 code:** thêm `v3_cfm.py` (CFM velocity + style,
+  `flow_nfe`), `v3_losses.py`, `train_v3.py` (+ CLI `train-v3`), config
+  `configs/vienminh_v3_cfm.yaml`; `SlotDataset` có `style`, `infer.py`/`Synthesizer` nhận
+  style + flow, `eval_acoustic` chạy `--mode free` cho v3, `tools/vienminh_v3_probe.py` và
+  `tools/vienminh_v3_free_synth.py` (free WAV không sharpen/LUFS); test `test_v3_cfm.py`.
+  Tạm thời **chưa có** reference prompt, F0 register, U-Net/6 lớp, ONNX export.
+- **Probe M1** (khởi tạo ngẫu nhiên, long train, batch 2, 60 bước):
+  loss 24,79 → 12,46; flow last 1,89 / mean 2,48; **0,836 s/bước** (median 0,651, sau 5 bước
+  warmup); MPS alloc 0,13 GB, driver 2,72 GB; maxrss 3,09 GB. Không dùng probe này để kết
+  luận chất lượng; chỉ để đo tốc độ/RAM và xác nhận loss giảm.
+- **Pilot 2k** (warm-start `runs/acoustic_vienminh_clean_nr95/best.pt`, batch 2, 2 worker):
+  val flow **1,3113 @500** → **1,1586 @1000** → **1,0341 @1500** → **0,9952 @2000**;
+  val total 8,612 → 8,077. F0 bias val đo offline (5–10 batch): **+1,37 st @500**,
+  **+0,97 st @1000** — vẫn cần xử lý. `f0b` trong log pilot bị in sai do bug đã sửa sau khi
+  process load code; chỉ tin số đo offline.
+- **Chấm ck2000 trên 60 clip holdout (eval free, chưa CER):** mel 19,7 dB / mel_l1_z 1,388
+  (clean20: 15,5 dB / 1,092); length_ratio 1,147 (clean20 0,853); pause F1 0,723;
+  RTF 0,056 (MPS). **Audit 60 clip:** F0 median 106,1 Hz vs 128,5 (**−3,07 st**;
+  clean20 +1,48), voiced ratio 0,54 vs 0,89, |slope| 2.709 vs 556 cent/s,
+  syllables/s 2,91 vs 3,83 (chậm do overpause: 1,92 vs 0,70 pause/clip; tổng pause 0,44 vs
+  0,16 s), HNR **−2,89** vs +1,58 dB (clean20 −1,15), jitter 0,080 vs 0,053, HF ratio 0,04 vs
+  0,09, centroid 491 vs 671 Hz, energy range 27,3 vs 21,0 dB. **Kết luận: pilot 2k trượt
+  toàn bộ cổng tự nhiên, chưa dùng được; cần train dài hơn.** CER 60 clip chưa có
+  (Whisper chạy >14 phút, đã dừng để nhường CPU cho train dài).
+- **NFE 8 vs 32** trên 10 clip ck2000 (free synth, CPU): F0 median 98→103 Hz, voiced ratio
+  0,55→0,61, HNR −3,15→−3,11 dB, jitter 0,077→0,090; cải thiện nhỏ, không phải nút thắt
+  chính → ưu tiên train tiếp, chưa tăng NFE.
+- **Đang chạy:** `runs/acoustic_vienminh_v3_long` — train tiếp từ `best.pt` ck2000, batch 2,
+  LR làm mới 2e-4, tối đa 12k bước, validate/save mỗi 1k; chưa có kết quả sau ck2000.
+- **Test/lint M1:** `pytest -q` 3006 passed / 24 skipped (158 s); các file M1 sạch ruff;
+  `ruff check .` còn 40 lỗi cũ ở `deploy/vifasttts_web/` (không thuộc vòng này).
+- **Chưa:** nghe tay, CER 60 clip v3, reference prompt, F0 register, export/deploy, baseline
   VieNeu/ZeroTTS.
 
 ## 10. Câu hỏi mở cần thầy/user xác nhận (không chặn vòng sau)

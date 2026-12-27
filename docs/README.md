@@ -102,7 +102,7 @@
 | `docs/VOCODER_VOCOS.md` | Vocos pretrained + fine-tune, quy trình chốt (N0 dùng pretrained) |
 | `docs/VIENMINH_SMALL.md` | Dữ liệu, huấn luyện, chấm bản Viên Minh small (19-talk, clean/nr95, 14k–20k) |
 | `docs/VIENMINH_LABELS.md` | Kiểm/sửa nhãn caption, ranh giới, geometry Viên Minh |
-| `docs/VIENMINH_NATURAL_V3.md` | Chẩn đoán naturalness 28/12/2026 + thiết kế `v3_cfm_style` (style, prosody, CFM, pause dài); chưa triển khai model |
+| `docs/VIENMINH_NATURAL_V3.md` | Chẩn đoán naturalness 28/12/2026 + thiết kế `v3_cfm_style`; **M1 code** (ConformerLite+CFM, style, trainer, eval free); pilot 2k đang chạy, chưa đạt cổng |
 
 ### 2.4 Nghiên cứu & tham chiếu
 

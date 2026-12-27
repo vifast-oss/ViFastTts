@@ -210,6 +210,32 @@ def train_v2(
                   adversarial_flag=adversarial)
 
 
+@app.command("train-v3")
+def train_v3(
+    config: str = typer.Option(..., help="File YAML cấu hình v3 (style + CFM)"),
+    train_manifest: str = typer.Option(..., help="Manifest train dài (JSONL, có style)"),
+    val_manifest: str = typer.Option(..., help="Manifest validation dài (JSONL, có style)"),
+    output: str = typer.Option(..., help="Thư mục run"),
+    init_from: str | None = typer.Option(None, "--init-from",
+                                         help="Checkpoint v2 (warm-start từng phần) hoặc v3"),
+    max_steps: int | None = typer.Option(None, help="Ghi đè số bước tối đa"),
+    resume: str | None = typer.Option(None, help="Checkpoint v3 .pt để tiếp tục"),
+    device: str | None = typer.Option(None, help="Ghi đè device (auto|cpu|mps|cuda)"),
+    validate_every: int | None = typer.Option(None, help="Ghi đè nhịp validate"),
+    save_every: int | None = typer.Option(None, help="Ghi đè nhịp lưu checkpoint"),
+    log_every: int | None = typer.Option(None, help="Ghi đè nhịp log"),
+    stop_at_step: int | None = typer.Option(None, "--stop-at-step",
+                                            help="Dừng ở bước TUYỆT ĐỐI này (probe)"),
+) -> None:
+    """Huấn luyện acoustic v3 thử nghiệm (`v3_cfm_style`) — style + CFM."""
+    from vifasttts.train_v3 import train_slot_v3
+
+    train_slot_v3(load_config(config), train_manifest, val_manifest, output,
+                  init_from=init_from, max_steps=max_steps, resume=resume, device=device,
+                  validate_every=validate_every, save_every=save_every, log_every=log_every,
+                  stop_at_step=stop_at_step)
+
+
 @app.command("export-onnx")
 def export_onnx_cmd(
     config: str = typer.Option(..., help="File YAML cấu hình"),

@@ -303,7 +303,7 @@ def resolve_f0_stats(checkpoint: str, config: dict, cli_value: str | None = None
 
 def load_eval_model(checkpoint: str, config: dict, *,
                     f0_stats: dict | None = None):
-    """Nạp model theo `arch` trong checkpoint; v2 nạp thêm `f0_stats` + `eval()`."""
+    """Nạp model theo `arch` trong checkpoint; v2/v3 nạp thêm `f0_stats` + `eval()`."""
     import torch
 
     from vifasttts.frontend.vocab import ComponentVocabs
@@ -316,10 +316,55 @@ def load_eval_model(checkpoint: str, config: dict, *,
     arch = arch_of_checkpoint(state if isinstance(state, dict) else {})
     model = build_model(config, sizes, arch=arch)
     model.load_state_dict(state.get("model", state))
-    if arch == "v2_slot5" and f0_stats is not None and hasattr(model, "load_f0_stats"):
+    if arch in ("v2_slot5", "v3_cfm_style") and f0_stats is not None and hasattr(model, "load_f0_stats"):
         model.load_f0_stats(f0_stats)
     model.eval()
+    if arch == "v3_cfm_style":
+        from vifasttts.data.dataset_v2 import STYLE_IDS
+
+        inference = config.get("inference", {}) or {}
+        style_name = str(inference.get("style", "giang_phap"))
+        model = _EvalV3Model(
+            model,
+            style_id=int(STYLE_IDS.get(style_name, 0)),
+            flow_nfe=inference.get("flow_nfe", 8),
+            flow_seed=inference.get("flow_seed", 0),
+            f0_shift_st=float(inference.get("f0_shift_st", 0.0) or 0.0),
+        )
     return model, arch
+
+
+class _EvalV3Model:
+    """Adapter v3 cho `evaluate_free_v2`/WAV: tự chèn style + flow_seed/NFE (không sửa v2)."""
+
+    def __init__(self, model, *, style_id: int, flow_nfe: int | None,
+                 flow_seed: int | None, f0_shift_st: float = 0.0) -> None:
+        import torch
+
+        self.model = model
+        self.style = torch.tensor([style_id], dtype=torch.long)
+        self.flow_nfe = flow_nfe
+        self.flow_seed = flow_seed
+        self.f0_shift_st = f0_shift_st
+
+    def to(self, device):
+        """Chuyển model + style tensor lên device (API giống nn.Module)."""
+        self.model.to(device)
+        self.style = self.style.to(device)
+        return self
+
+    def eval(self):
+        """Chuyển eval (API giống nn.Module)."""
+        self.model.eval()
+        return self
+
+    def __call__(self, *args, **kwargs):
+        """Chèn style/flow; mặc định lấy từ `inference`."""
+        kwargs.setdefault("style", self.style)
+        kwargs.setdefault("flow_nfe", self.flow_nfe)
+        kwargs.setdefault("flow_seed", self.flow_seed)
+        kwargs.setdefault("f0_shift_st", self.f0_shift_st)
+        return self.model(*args, **kwargs)
 
 
 def _v2_syllable_windows(durations: list[int], gaps: list[int], lead: int) -> list[tuple[int, int]]:
@@ -1223,12 +1268,13 @@ def run_tf_v2(args, config: dict, *, use_seg: bool) -> dict:
 
     f0_stats = resolve_f0_stats(args.checkpoint, config, getattr(args, "f0_stats", None))
     dataset = SlotDataset(args.manifest, config, f0_stats, cache_dir=args.cache_dir)
-    model, _ = load_eval_model(args.checkpoint, config, f0_stats=f0_stats)
+    model, arch = load_eval_model(args.checkpoint, config, f0_stats=f0_stats)
     summary = evaluate_tf_v2(model, dataset, config, use_seg=use_seg,
                              device=args.device, limit=args.clips,
                              group_by=parse_group_by(getattr(args, "group_by", None)))
     summary["checkpoint"] = args.checkpoint
     summary["manifest"] = args.manifest
+    summary["arch"] = arch
     return summary
 
 
@@ -1252,7 +1298,7 @@ def run_free_v2(args, config: dict) -> dict:
 
     f0_stats = resolve_f0_stats(args.checkpoint, config, getattr(args, "f0_stats", None))
     dataset = SlotDataset(args.manifest, config, f0_stats, cache_dir=args.cache_dir)
-    model, _ = load_eval_model(args.checkpoint, config, f0_stats=f0_stats)
+    model, arch = load_eval_model(args.checkpoint, config, f0_stats=f0_stats)
     summary = evaluate_free_v2(model, dataset, config, device=args.device,
                                limit=args.clips, speed=getattr(args, "speed", 1.0),
                                wav_dir=Path(args.out).parent / "free_wavs",
@@ -1261,6 +1307,7 @@ def run_free_v2(args, config: dict) -> dict:
                                cer_prod=bool(getattr(args, "cer_prod", False)))
     summary["checkpoint"] = args.checkpoint
     summary["manifest"] = args.manifest
+    summary["arch"] = arch
     return summary
 
 
@@ -1409,7 +1456,9 @@ def main() -> None:
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     arch = _checkpoint_arch(args.checkpoint)
-    if arch == "v2_slot5":
+    if arch in ("v2_slot5", "v3_cfm_style"):
+        if arch == "v3_cfm_style" and args.mode != "free":
+            raise SystemExit("v3_cfm_style chỉ hỗ trợ --mode free (CFM sampling; tf cần mel_target)")
         use_seg = args.mode == "tf_seg"
         summary = run_free_v2(args, config) if args.mode == "free" else run_tf_v2(
             args, config, use_seg=use_seg)
@@ -1453,7 +1502,7 @@ def _print_summary(summary: dict, mode: str) -> None:
         _print_groups(summary)
         return
 
-    if summary.get("arch") == "v2_slot5":
+    if summary.get("arch") in ("v2_slot5", "v3_cfm_style"):
         print(f"  {summary['clips']} clip · mel {summary['mel_mae_db']['mean']:.1f} dB "
               f"· length_ratio {summary['length_ratio']['mean']:.3f} "
               + (f"· CER TB {summary['cer']['mean']:.3f}"

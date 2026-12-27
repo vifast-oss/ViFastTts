@@ -11,11 +11,13 @@ from __future__ import annotations
 from torch import nn
 
 from vifasttts.models.v2_slot5 import ViFastTtsModelV2
+from vifasttts.models.v3_cfm import ViFastTtsModelV3
 from vifasttts.models.vifasttts import ViFastTtsModel
 
 ARCH_V1 = "v1_syl"
 ARCH_V2 = "v2_slot5"
-ARCHES = (ARCH_V1, ARCH_V2)
+ARCH_V3 = "v3_cfm_style"
+ARCHES = (ARCH_V1, ARCH_V2, ARCH_V3)
 
 # Key được warm-start từ B0/v1 sang v2 (§11) — khớp theo tiền tố.
 WARM_START_PREFIXES = ("embedding.", "encoder.", "decoder.", "mel.", "postnet.",
@@ -34,6 +36,8 @@ def build_model(config: dict, vocab_sizes: list[int], arch: str | None = None) -
         return ViFastTtsModel(config, vocab_sizes)
     if chosen == ARCH_V2:
         return ViFastTtsModelV2(config, vocab_sizes)
+    if chosen == ARCH_V3:
+        return ViFastTtsModelV3(config, vocab_sizes)
     raise ValueError(f"arch không hợp lệ: {chosen!r} (dùng {', '.join(ARCHES)})")
 
 

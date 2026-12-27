@@ -23,6 +23,9 @@ from vifasttts.frontend.vocab import ComponentVocabs
 #: Key cấp frame cần pad theo trục thời gian trong `collate_slot_batch`.
 FRAME_KEYS = ("mel", "f0", "vuv", "energy")
 
+#: Phong cách Viên Minh (v3, 28/12/2026). Row không có `style` (v2 cũ) → không thêm tensor.
+STYLE_IDS = {"giang_phap": 0, "tra_loi": 1}
+
 
 class SlotDataset(Dataset):
     """Dataset train acoustic v2: một mẫu = một segment với target cấp slot.
@@ -181,7 +184,7 @@ class SlotDataset(Dataset):
         seg_durations = torch.tensor(row["seg_durations"], dtype=torch.long)
 
         targets = segment_targets(row, slices, self.f0_stats)
-        return {
+        item = {
             "id": row.get("id", str(index)),
             "features": features,
             "durations": durations,
@@ -195,6 +198,10 @@ class SlotDataset(Dataset):
             **({"gate": torch.tensor(int(row["gate"]), dtype=torch.long)} if "gate" in row else {}),
             **targets,
         }
+        if row.get("style") in STYLE_IDS:
+            # v3: style ID cho đường style-conditioned; v2 bỏ qua key lạ này.
+            item["style"] = torch.tensor(STYLE_IDS[str(row["style"])], dtype=torch.long)
+        return item
 
 
 def collate_slot_batch(items: list[dict[str, Any]]) -> dict[str, Any]:

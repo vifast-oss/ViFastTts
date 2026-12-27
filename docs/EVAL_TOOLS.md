@@ -48,11 +48,14 @@ val chững ở 45% schedule (LR còn cao) **không phải** hội tụ (§32.1)
 | 10 | `tools/clip_quality.py`, `align_quality_report.py` | QC dữ liệu (chất lượng clip, alignment) | xem docstring | — | ✅ |
 | 11 | `tools/vienminh_naturalness_audit.py` | **Tự nhiên thô** Viên Minh: F0 median/bias/slope · tốc độ · pause · năng lượng · HF ratio/centroid · HNR/jitter, so cặp **thật vs synth** | `--manifest data/.../holdout_dur_seg_slot4_nr95.jsonl --synth-dir <free_wavs> --config <resolved> --clips 60 --out artifacts/.../naturalness_*.json` | 5–10 phút (CPU) | ✅ |
 | 12 | `tools/vienminh_copy_synth.py` | Copy-synthesis **mel thật → Vocos**, cắt `frame_range`; tách lỗi acoustic vs vocoder | `--config <resolved> --manifest <holdout> --cache-dir cache/vienminh_19_nr95_full --clips 60 --out-dir <dir>` rồi chấm bằng audit #11 | 1–3 phút (CPU) | ⚠️ chưa |
+| 13 | `tools/vienminh_v3_free_synth.py` | Free-run v3 (`arch=v3_cfm_style`) **không sharpen/LUFS**: text → CFM (NFE/seed/style) → Vocos → WAV; dùng để chấm audit #11 | `--config configs/vienminh_v3_cfm.yaml --checkpoint <v3.pt> --manifest <holdout> --out-dir <dir> --clips 60 --device mps` | 1–3 phút (MPS) | ⚠️ chưa |
 
 > **Viên Minh naturalness (28/12/2026):** bảng số, bẫy và thiết kế kiến trúc mới ở
 > `docs/VIENMINH_NATURAL_V3.md`. Bộ #11 là thước **bổ sung**, không thay CER/thanh/rè; mọi
 > kết luận "tự nhiên hơn" vẫn phải nghe A/B. Copy-synth #12 cho thấy Vocos không phải nguyên
 > nhân chính của lỗi F0/nhịp/phổ cao hiện tại.
+> `tools/eval_acoustic.py --mode free` cũng nhận checkpoint v3 (adapter style + flow seed/NFE
+> theo `inference` của config); tf/tf_seg v3 chưa hỗ trợ vì cần `mel_target`.
 
 ## 3) Bộ số mốc để so (khi chấm checkpoint mới)
 

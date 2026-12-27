@@ -2,8 +2,9 @@
 
 Trạng thái cập nhật: **28/12/2026** (đã dừng p75; bản mới: 19-talk sạch nhãn +
 audio nr95 **train đủ 20k**, `best.pt` @16k — xem mục cuối; sau phản hồi thầy đã chẩn đoán
-naturalness và chốt thiết kế `v3_cfm_style` ở `docs/VIENMINH_NATURAL_V3.md`, **chưa train model
-mới**; **model để nội bộ, không công khai**). Đây là
+naturalness và chốt thiết kế `v3_cfm_style` ở `docs/VIENMINH_NATURAL_V3.md`; **M1 code xong,
+pilot v3 2k trượt cổng (kém clean20), đang train dài 12k từ ck2000**; **model để nội bộ,
+không công khai**). Đây là
 nguồn trạng thái riêng cho giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở
 `docs/ASR_CROSSCHECK.md`; chi tiết kiểm nhãn ở `docs/VIENMINH_LABELS.md`.
 
