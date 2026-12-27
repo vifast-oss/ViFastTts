@@ -152,8 +152,11 @@ loss_weights:
   pause_mass_scale: 10.0
   pause_mass_clip_frames: 240.0
 inference:
-  sharpen_alpha: 1.5
+  # v3 tạo HF tốt hơn v2; 1,5 làm chói/centroid quá cao trên ck8000, 0,75 cân bằng
+  # theo audit 20 câu dài có reference (F0 ref + NFE4).
+  sharpen_alpha: 0.75
   pause_mode: model
   style: giang_phap
   flow_seed: 0
-  flow_nfe: 8
+  # NFE4 cho HNR/tần số cao gần thật hơn NFE8/32 trên ck8000 NFE4 + reference.
+  flow_nfe: 4

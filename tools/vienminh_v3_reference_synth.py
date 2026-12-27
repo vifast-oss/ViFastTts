@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Tổng hợp v3 kèm reference prompt tạm: F0 của audio tham chiếu → Synthesizer → WORLD shift.
+
+Đây là đường reference/prompt tạm (chưa phải reference encoder học được): vùng F0 của
+giọng ra được dịch về log-F0 trung bình của 3–6 s audio thầy; giữ formant, không đổi
+tốc độ/nghỉ. Dùng để nghe thử A/B trước khi có F0 conditioning nội tại.
+
+Chạy:
+    .venv/bin/python tools/vienminh_v3_reference_synth.py \
+      --config configs/vienminh_v3_cfm.yaml \
+      --checkpoint runs/acoustic_vienminh_v3_long/ckpt_8000.pt \
+      --texts artifacts/.../texts.json \
+      --reference-audio data/.../tham_chieu/*.wav \
+      --out-dir artifacts/.../ref_demo --flow-nfe 4 --sharpen-alpha 0.75
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+for extra in (ROOT, ROOT / "tools"):
+    if str(extra) not in sys.path:
+        sys.path.insert(0, str(extra))
+
+
+def _load_texts(path: Path) -> list[dict]:
+    """Đọc JSON list `{id,text}` hoặc JSONL `{id,text}`."""
+    raw = path.read_text(encoding="utf-8")
+    if path.suffix == ".jsonl":
+        return [json.loads(line) for line in raw.splitlines() if line.strip()]
+    data = json.loads(raw)
+    if isinstance(data, dict):
+        data = data.get("texts") or data.get("items") or []
+    return list(data)
+
+
+def _reference_files(items: list[str]) -> list[Path]:
+    files: list[Path] = []
+    for item in items:
+        path = Path(item)
+        if path.is_dir():
+            files.extend(sorted(path.glob("*.wav")))
+        else:
+            files.append(path)
+    if not files:
+        raise SystemExit("không tìm thấy audio tham chiếu")
+    return files
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--checkpoint", required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--texts", help="JSON list [{id,text}]")
+    source.add_argument("--manifest", help="JSONL [{id,text}]")
+    parser.add_argument("--reference-audio", nargs="+", required=True)
+    parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--out-json", default=None)
+    parser.add_argument("--style", default=None, help="giang_phap|tra_loi")
+    parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument("--flow-nfe", type=int, default=None)
+    parser.add_argument("--sharpen-alpha", type=float, default=None)
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--no-ref-shift", action="store_true",
+                        help="chỉ synthesize, không dịch F0 (để so sánh)")
+    args = parser.parse_args()
+
+    from vienminh_v3_ref_shift import mean_log_f0, shift_world
+
+    from vifasttts.infer import Synthesizer
+
+    cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    inference = cfg.setdefault("inference", {})
+    if args.style is not None:
+        inference["style"] = args.style
+    if args.flow_nfe is not None:
+        inference["flow_nfe"] = args.flow_nfe
+    if args.sharpen_alpha is not None:
+        inference["sharpen_alpha"] = args.sharpen_alpha
+    # Mặc định reference prompt dùng F0 shift qua WORLD, không bật model f0_shift_st (yếu).
+    rows = _load_texts(Path(args.texts if args.texts else args.manifest))
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    refs = _reference_files(args.reference_audio)
+    target_log = None
+    target_hz = None
+    if not args.no_ref_shift:
+        logs = [mean_log_f0(path)[0] for path in refs]
+        target_log = float(sum(logs) / len(logs))
+        target_hz = math.exp(target_log)
+        print(f"reference: {len(refs)} file, mean log-F0 {target_log:.4f} (≈{target_hz:.1f} Hz)")
+
+    synth = Synthesizer(cfg, args.checkpoint, device=args.device)
+    clips = []
+    for index, row in enumerate(rows):
+        rid = str(row.get("id", f"clip_{index:03d}"))
+        text = str(row.get("text", "")).strip()
+        if not text:
+            continue
+        wav_path = out_dir / f"{rid}.wav"
+        synth.synthesize(text, wav_path, speed=float(args.speed))
+        entry = {"id": rid, "text": text, "wav": str(wav_path)}
+        if target_log is not None:
+            src_log, _, _ = mean_log_f0(wav_path)
+            semitones = (target_log - src_log) * 12.0 / math.log(2.0)
+            _, shifted_log = shift_world(wav_path, wav_path, semitones)
+            entry.update({"shift_st": round(semitones, 3), "src_hz": round(math.exp(src_log), 2),
+                          "shifted_hz": round(math.exp(shifted_log), 2)})
+        clips.append(entry)
+        print(f"[ref] {index + 1}/{len(rows)} {rid} "
+              + (f"shift {entry['shift_st']:+.2f} st" if target_log is not None else "raw"))
+
+    summary = {
+        "config": args.config, "checkpoint": args.checkpoint,
+        "reference_files": [str(p) for p in refs],
+        "target_hz": target_hz, "style": inference.get("style"),
+        "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": inference.get("sharpen_alpha"),
+        "clips": clips,
+    }
+    out_json = Path(args.out_json) if args.out_json else out_dir / "reference_synth_summary.json"
+    out_json.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"xong {len(clips)} clip → {out_dir}")
+
+
+if __name__ == "__main__":
+    main()

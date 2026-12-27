@@ -441,8 +441,47 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   duration 8,51 vs 9,69 s, rate 3,01 vs 2,65. HNR/độ dốc cải thiện rõ; còn trượt F0/pause/nhịp.
   `tools/vienminh_v3_f0_sensitivity.py`: F0 head base ~145 Hz trên 3 clip holdout, độ nhạy
   velocity 0,63 % (vẫn như cũ). Base đã resume từ `ckpt_4000.pt` lên 12k sau khi FiLM không đủ.
-- **Chưa:** nghe tay, CER 60 clip v3, reference prompt, F0 register, export/deploy, baseline
-  VieNeu/ZeroTTS. Reference hiện chỉ có workaround WORLD; F0 register nội tại của model chưa đạt.
+- **Base 12k xong (07:26):** val_flow 0,3830 (ck8000 0,3929; ck7000 0,4056; ck11000
+  0,3834); `best.pt` = ck12000 theo val_flow. Nhưng **chọn ck8000** vì đo bằng **Synthesizer
+  thật** (alpha/NFE/reference) chứ không chỉ val_flow: ck12000 HNR cao hơn nhưng tối màu và
+  dốc F0 xấu hơn. Đây là lần đầu chọn checkpoint theo bộ số naturalness thay vì val_flow.
+- **Đo actual vs free:** HNR trên Synthesizer thật khác free-run (ck5000 free −0,73 →
+  actual −0,04; clean20 free −1,15 → actual −0,03) do trim/chunk/sharpen; **mọi so sánh
+  checkpoint từ đây dùng Synthesizer actual**, không dùng free-run. Clean20 actual:
+  60 ngắn F0 +1,63 st, HNR −0,03, HF 0,03/centroid 423, pause 0,40, rate 4,64;
+  20 dài F0 +1,29 st, HNR +0,14, slope 170, centroid 367, HF 0,03, pause 2,20/0,36 s,
+  rate 4,58, duration 5,75 vs 9,69.
+- **NFE/alpha trên ck8000 (20 dài, alpha 0, chưa reference):** NFE4 HNR −0,50, slope 576,
+  HF 0,09, centroid 541; NFE8 −0,61/555/0,12/629; NFE32 −0,84/512/0,16/789. NFE4 được
+  chọn (HNR tốt nhất, HF khớp); NFE32 không cải thiện. Alpha 1,5 làm dài quá chói
+  (HF 0,16/centroid 876); **alpha 0,75 + NFE4** cân bằng nhất; config inference đổi
+  `flow_nfe: 4`, `sharpen_alpha: 0,75`.
+- **Reference F0 bằng WORLD (workaround, đã kiểm lại):** 20 clip dài cùng talk
+  (mean log-F0 130,1 Hz). ck8000 NFE4 alpha0,75 + ref, 20 dài: F0 median **+0,04 st**
+  (mean +0,36), HNR **+0,06** (raw −0,18; alpha0+ref +0,25), |slope| 490 vs 496,
+  centroid 619 vs 622, HF 0,10 vs 0,09, pause **5,50 vs 5,40**, tổng pause 1,72 vs 3,28 s,
+  duration 8,08 vs 9,69 s, rate 3,17 vs 2,65. ck12000 NFE4 alpha0,75 + ref: dài HNR +0,31,
+  F0 −0,23 st, slope 684, centroid 470, HF 0,05, pause 6,95/2,44 s; ngắn HNR +0,77,
+  F0 +0,51 st, pause 2,33/0,82 s, centroid 382 — HNR tốt hơn nhưng tối/dốc hơn. Chọn
+  ck8000 cho cân bằng tự nhiên; chưa nghe tay nên chưa chốt. Reference vẫn là workaround
+  (dịch WAV giữ formant), không phải F0 conditioning của decoder; target phụ thuộc mẫu
+  tham chiếu (20 clip dài 130,1 Hz; 5 clip dài ~120 Hz).
+- **Reference synth:** `tools/vienminh_v3_reference_synth.py` — lấy log-F0 trung bình của
+  audio/dir tham chiếu, tổng hợp bằng Synthesizer, rồi WORLD-shift F0 (không đổi tốc độ/nghỉ).
+  Dùng cho demo A/B và nghe thầy; chưa tích hợp vào UI/engine.
+- **Gap-target (thử, bỏ):** co giãn gap tới mean pause tham chiếu 0,65 s trên ck8000 NFE8
+  alpha0 làm pause_count 11,65/clip và tổng 3,45 s (target chỉ 5,4 pause); pause head mở
+  nhiều vi-nghỉ, scale biến chúng thành pause nghe thấy. Đã bỏ code khỏi model; cần cách
+  scale chỉ top-k pause hoặc reference encoder nếu muốn khớp pause total/rate.
+- **Cổng còn trượt (dài, ck8000 NFE4 alpha0,75 + ref):** F0 đạt; HF/centroid/slope/pause
+  count gần đạt; **HNR +0,06 < +0,5** (clean20 actual +0,14 — v3 chưa hơn HNR), pause total
+  1,72 vs 3,28 s và rate 3,17 vs 2,65 (pause ngắn hơn thầy). short60 ck12000 + ref HNR
+  +0,77, F0 +0,51, nhưng centroid 382/pause 2,33. **Chưa nghe tay, chưa chốt tự nhiên**;
+  nếu thầy vẫn thấy rè/thiếu pause dài: ưu tiên adversarial/STFT hoặc reference encoder,
+  không phải tăng NFE.
+- **Chưa:** nghe tay, CER 60 clip v3, reference encoder nội tại, F0 register, export/deploy,
+  baseline VieNeu/ZeroTTS. `tools/vienminh_v3_reference_synth.py` là workaround reference;
+  F0 register nội tại của model chưa đạt.
 
 ## 10. Câu hỏi mở cần thầy/user xác nhận (không chặn vòng sau)
 

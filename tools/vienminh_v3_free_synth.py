@@ -46,6 +46,10 @@ def main() -> None:
     parser.add_argument("--f0-shift-st", type=float, default=None,
                         help="dịch register F0 (semitone), mặc định inference.f0_shift_st")
     parser.add_argument("--style", default=None, help="giang_phap|tra_loi (mặc định inference.style)")
+    parser.add_argument("--gate-threshold", type=float, default=0.5,
+                        help="ngưỡng pause gate (cao = ít khoảng nghỉ hơn)")
+    parser.add_argument("--sharpen-alpha", type=float, default=0.0,
+                        help="làm nét mel như runtime (1.5 = mặc định Synthesizer; 0 = raw)")
     parser.add_argument("--summary", default=None)
     args = parser.parse_args()
 
@@ -90,8 +94,13 @@ def main() -> None:
                                     device=device)
             tick = time.perf_counter()
             outputs = model(features, speed=speed, style=style, flow_nfe=nfe,
-                            flow_seed=int(args.seed) + index, f0_shift_st=f0_shift_st)
+                            flow_seed=int(args.seed) + index, f0_shift_st=f0_shift_st,
+                            gate_threshold=args.gate_threshold)
             mel = outputs["mel"][0]
+            if args.sharpen_alpha:
+                from vifasttts.runtime.postprocess import sharpen_mel
+
+                mel = sharpen_mel(mel, args.sharpen_alpha)
             waveform = vocoder(mel.unsqueeze(0))[0].detach().cpu()
             target = out_dir / f"{row.get('id', f'clip_{index}')}.wav"
             write_wav(target, waveform, int(config.get("sample_rate", 24000)))
@@ -106,6 +115,8 @@ def main() -> None:
     summary = {
         "config": args.config, "checkpoint": args.checkpoint, "manifest": args.manifest,
         "style": style_name, "nfe": nfe, "seed": args.seed, "speed": args.speed,
+        "gate_threshold": args.gate_threshold,
+        "sharpen_alpha": args.sharpen_alpha,
         "device": str(device), "clips": len(clips), "total_s": round(time.perf_counter() - started, 2),
         "rows": clips,
     }
