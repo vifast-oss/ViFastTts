@@ -416,21 +416,33 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   F0 163,8 Hz (+4,33 st), HNR −2,53 dB, pause 2,5/clip; 20 dài: F0 +3,52 st, HNR −2,51 dB,
   pause 7,35 vs 5,40. Audio F0 lệch cao hơn cả F0 head (first10: audio +6,28 st, head +3,6 st)
   ⇒ decoder flow chưa theo F0 đủ; chưa đạt cổng.
-- **M2 FiLM (đang làm):** thêm cờ `model.f0_film` — `FrameFiLM` sau mỗi block Conformer của
+- **M2 FiLM (thử nghiệm, chưa đủ):** thêm cờ `model.f0_film` — `FrameFiLM` sau mỗi block Conformer của
   decoder flow (4 lớp), điều kiện theo F0 chuẩn hoá + cờ F0>0; zero-init nên khởi đầu
   tương đương base, `cond=0` tại gap ⇒ identity. Có partial-load v3 cũ → v3 FiLM
   (`decoder.films.*` giữ khởi tạo mới); config `configs/vienminh_v3_cfm_film.yaml`.
-  Unit test 8 pass, toàn bộ 3008 pass / 24 skip; smoke train 2 bước CPU OK; **chưa train/đo** — kế hoạch fine-tune
-  từ ck3000/4000 rồi đo lại độ nhạy `f0_shift_st`/F0 audio trước khi kết luận.
+  Unit test 8 pass, toàn bộ 3008 pass / 24 skip; smoke train 2 bước CPU OK.
+  Full fine-tune từ base ck4000: val_flow 0,4465@1k → 0,4157@2k → 0,3958@3k; độ nhạy velocity
+  (t=0,5) 1,45/1,76/1,82 % (base 0,63 %), norm γ 0,10→0,18. Audio F0 có phản ứng hơn:
+  ck2000, shift −3,6 st cho 159,3→147,3 Hz (1,36 st; base 0,33 st), nhưng full60 ck2000
+  F0 +3,29 st, HNR −1,66, slope 1.577 (base −1,08/750); ck3000 F0 +3,16, HNR −0,90,
+  slope 966, pause 2,38. Freeze-base ck1000: độ nhạy 2,21 % nhưng audio chỉ đổi 0,75 st,
+  HNR −1,52. ⇒ FiLM mới đi được một phần, chưa đủ cho reference F0 và làm giảm chất lượng
+  ở ck2000; dừng nhánh này, resume base ck4000→12k. Code/config giữ để thử lại sau.
+- **Reference F0 tạm bằng WORLD (chưa phải model control):** `tools/vienminh_v3_ref_shift.py`
+  lấy log-F0 trung bình của audio tham chiếu rồi pitch-shift WAV đúng chênh lệch (giữ formant).
+  Thử base ck4000 full60 với 5 clip holdout dài làm reference (mean 119,8 Hz): F0 median
+  119,5 vs thật 128,5 (−1,02 st thay vì +2,96), HNR −0,99 (base −1,08), slope 930 (base 750),
+  rate/pause không đổi. Kết quả phụ thuộc reference (5 clip dài mean 120 Hz, 20 clip 130,6 Hz);
+  chưa nghe tay; đây là workaround, không phải F0 conditioning của decoder.
 - **Base ck4000 (tổng 6000 bước; dừng base để fine-tune FiLM):** val_flow 0,4394 (ck2000
   0,5716; ck3000 0,4861). Audit 60 ngắn: F0 153,07 Hz (+2,96 st), HNR −1,08 dB (ck2000
   −2,53), |slope| 750 cent/s, pause 1,92/clip (tổng 0,37 s), rate 2,89 vs 3,83.
   Audit 20 dài: F0 +2,44 st (mean 2,81), HNR −1,26, pause 6,80 vs 5,40 (tổng 1,52 vs 3,28 s),
   duration 8,51 vs 9,69 s, rate 3,01 vs 2,65. HNR/độ dốc cải thiện rõ; còn trượt F0/pause/nhịp.
   `tools/vienminh_v3_f0_sensitivity.py`: F0 head base ~145 Hz trên 3 clip holdout, độ nhạy
-  velocity 0,63 % (vẫn như cũ). Fine-tune FiLM bắt đầu từ `ckpt_4000.pt`.
+  velocity 0,63 % (vẫn như cũ). Base đã resume từ `ckpt_4000.pt` lên 12k sau khi FiLM không đủ.
 - **Chưa:** nghe tay, CER 60 clip v3, reference prompt, F0 register, export/deploy, baseline
-  VieNeu/ZeroTTS.
+  VieNeu/ZeroTTS. Reference hiện chỉ có workaround WORLD; F0 register nội tại của model chưa đạt.
 
 ## 10. Câu hỏi mở cần thầy/user xác nhận (không chặn vòng sau)
 

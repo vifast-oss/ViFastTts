@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Dịch vùng F0 của WAV v3 về vùng F0 của audio tham chiếu (WORLD, giữ formant).
+
+Dùng làm đường reference/prompt tạm khi decoder chưa dùng F0 conditioning đủ mạnh:
+- tính log-F0 trung bình (pyworld, frame hữu thanh) của một/nhiều audio tham chiếu;
+- với từng WAV synth, đo log-F0 trung bình, rồi pitch-shift bằng WORLD đúng chênh lệch.
+
+Chạy:
+    .venv/bin/python tools/vienminh_v3_ref_shift.py \
+      --synth-dir artifacts/.../free_wavs --out-dir artifacts/.../free_wavs_ref \
+      --reference-audio data/.../jsJx..._0004.wav data/.../jsJx..._0005.wav
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+import torch
+
+from vifasttts.data.features import estimate_f0_pyworld
+
+HOP = 256
+
+
+def mean_log_f0(path: Path) -> tuple[float, int, int]:
+    """Trả `(log-F0 trung bình, số frame hữu thanh, sample_rate)`; lỗi nếu không có tiếng."""
+    audio, sample_rate = sf.read(str(path), dtype="float32", always_2d=False)
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    f0, vuv = estimate_f0_pyworld(torch.from_numpy(np.ascontiguousarray(audio)), sample_rate, HOP,
+                                  f_min=70.0, f_max=400.0, interpolate=False)
+    mask = (vuv > 0.5) & (f0 > 0)
+    if int(mask.sum()) == 0:
+        raise ValueError(f"không có frame hữu thanh: {path}")
+    return float(torch.log(f0[mask].clamp_min(1e-3)).mean()), int(mask.sum()), sample_rate
+
+
+def shift_world(path: Path, out_path: Path, semitones: float) -> tuple[float, float]:
+    """Pitch-shift WORLD; trả `(log_f0_src, log_f0_shifted)` (trung bình frame hữu thanh)."""
+    import pyworld as pw
+
+    audio, sample_rate = sf.read(str(path), dtype="float64", always_2d=False)
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    x = np.ascontiguousarray(audio)
+    frame_period = 1000.0 * HOP / sample_rate
+    f0, times = pw.harvest(x, sample_rate, f0_floor=70.0, f0_ceil=400.0,
+                            frame_period=frame_period)
+    f0 = pw.stonemask(x, f0, times, sample_rate)
+    sp = pw.cheaptrick(x, f0, times, sample_rate)
+    ap = pw.d4c(x, f0, times, sample_rate)
+    src = f0 > 0
+    if int(src.sum()) == 0:
+        raise ValueError(f"không có F0 để shift: {path}")
+    src_log = float(np.log(f0[src]).mean())
+    shifted = f0 * (2.0 ** (semitones / 12.0))
+    y = pw.synthesize(shifted, sp, ap, sample_rate, frame_period=frame_period)
+    n = min(len(y), len(audio))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out_path), np.ascontiguousarray(y[:n]).astype(np.float32), sample_rate)
+    dst = shifted > 0
+    dst_log = float(np.log(shifted[dst]).mean())
+    return src_log, dst_log
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--synth-dir", required=True)
+    parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--reference-audio", nargs="+", required=True,
+                        help="file WAV hoặc thư mục audio tham chiếu")
+    parser.add_argument("--out-json", default=None)
+    args = parser.parse_args()
+
+    refs: list[Path] = []
+    for item in args.reference_audio:
+        path = Path(item)
+        if path.is_dir():
+            refs.extend(sorted(path.glob("*.wav")))
+        else:
+            refs.append(path)
+    if not refs:
+        raise SystemExit("không tìm thấy audio tham chiếu")
+    logs = [mean_log_f0(path)[0] for path in refs]
+    target_log = float(np.mean(logs))
+    target_hz = math.exp(target_log)
+    print(f"reference: {len(refs)} file, mean log-F0 {target_log:.4f} (≈{target_hz:.1f} Hz)")
+    synth_dir = Path(args.synth_dir)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for path in sorted(synth_dir.glob("*.wav")):
+        src_log, _, _ = mean_log_f0(path)
+        semitones = (target_log - src_log) * 12.0 / math.log(2.0)
+        out_path = out_dir / path.name
+        _, shifted_log = shift_world(path, out_path, semitones)
+        residual = (target_log - shifted_log) * 12.0 / math.log(2.0)
+        rows.append({"file": path.name, "shift_st": semitones, "src_hz": math.exp(src_log),
+                     "shifted_hz": math.exp(shifted_log), "residual_st": residual})
+    summary = {"reference_files": [str(p) for p in refs], "target_hz": target_hz,
+               "synth_dir": str(synth_dir), "out_dir": str(out_dir), "clips": rows}
+    out_json = Path(args.out_json) if args.out_json else out_dir / "ref_shift_summary.json"
+    out_json.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    residuals = [row["residual_st"] for row in rows]
+    print(f"xong {len(rows)} WAV → {out_dir}; residual mean {np.mean(residuals):+.2f} st "
+          f"max |{np.max(np.abs(residuals)):.2f}| st")
+
+
+if __name__ == "__main__":
+    main()
