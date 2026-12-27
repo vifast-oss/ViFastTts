@@ -259,6 +259,17 @@ def train_slot_v3(
     resolved_device = torch.device(device or resolve_device(training.get("device", "auto")))
     model.to(resolved_device)
     model.train()
+    freeze_base = bool(training.get("freeze_base", False))
+    if freeze_base:
+        trainable = []
+        for name, param in model.named_parameters():
+            param.requires_grad = name.startswith("decoder.films.")
+            if param.requires_grad:
+                trainable.append(param)
+        if not trainable:
+            raise ValueError("freeze_base cần model có FiLM (`decoder.films.*`) và bật f0_film")
+        print(f"[v3] freeze_base: chỉ train {len(trainable)} tensor FiLM "
+              f"({sum(p.numel() for p in trainable)} tham số)")
 
     base_lr = float(training.get("learning_rate", 2e-4))
     grad_clip = float(training.get("grad_clip", 1.0))
@@ -280,7 +291,7 @@ def train_slot_v3(
         factor = min_lr_ratio + (1.0 - min_lr_ratio) * 0.5 * (1.0 + math.cos(math.pi * progress))
         return base_lr * factor
 
-    optimizer = AdamW(model.parameters(), lr=base_lr,
+    optimizer = AdamW(trainable if freeze_base else model.parameters(), lr=base_lr,
                       weight_decay=float(training.get("weight_decay", 1e-4)))
     start_step = 0
     best_val = float("inf")
