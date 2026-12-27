@@ -422,6 +422,13 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   (`decoder.films.*` giữ khởi tạo mới); config `configs/vienminh_v3_cfm_film.yaml`.
   Unit test 8 pass, toàn bộ 3008 pass / 24 skip; smoke train 2 bước CPU OK; **chưa train/đo** — kế hoạch fine-tune
   từ ck3000/4000 rồi đo lại độ nhạy `f0_shift_st`/F0 audio trước khi kết luận.
+- **Base ck4000 (tổng 6000 bước; dừng base để fine-tune FiLM):** val_flow 0,4394 (ck2000
+  0,5716; ck3000 0,4861). Audit 60 ngắn: F0 153,07 Hz (+2,96 st), HNR −1,08 dB (ck2000
+  −2,53), |slope| 750 cent/s, pause 1,92/clip (tổng 0,37 s), rate 2,89 vs 3,83.
+  Audit 20 dài: F0 +2,44 st (mean 2,81), HNR −1,26, pause 6,80 vs 5,40 (tổng 1,52 vs 3,28 s),
+  duration 8,51 vs 9,69 s, rate 3,01 vs 2,65. HNR/độ dốc cải thiện rõ; còn trượt F0/pause/nhịp.
+  `tools/vienminh_v3_f0_sensitivity.py`: F0 head base ~145 Hz trên 3 clip holdout, độ nhạy
+  velocity 0,63 % (vẫn như cũ). Fine-tune FiLM bắt đầu từ `ckpt_4000.pt`.
 - **Chưa:** nghe tay, CER 60 clip v3, reference prompt, F0 register, export/deploy, baseline
   VieNeu/ZeroTTS.
 
