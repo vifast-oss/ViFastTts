@@ -351,7 +351,7 @@ text (âm tiết + dấu câu)
 |---|---|---|
 | M0 (xong 28/12) | Chẩn đoán; audit tool; copy-synth; long manifest; thiết kế này | Số + tài liệu + test |
 | M1 (code xong) | Model `v3_cfm_style` (encoder+duration+prosody+CFM **ConformerLite 4 lớp thay U-Net**, style ID; **chưa** ref prompt/F0 register); unit test; probe 60 bước batch 2; chưa chốt batch/crop | 7,5M tham số so với dự kiến 18–25M; s/bước, RAM MPS, loss ổn định |
-| M2 (đang chạy) | Pilot 2k bước (warm-start clean20, batch 2, 2 worker); sau đó chấm naturalness + CER 60 clip | So clean20 bằng bảng §6; quyết định train dài hay sửa kiến trúc |
+| M2 (đang chạy) | Pilot 2k đã chạy (trượt cổng; xem §9); đang train tiếp 12k từ ck2000; chấm naturalness + CER 60 clip | So clean20 bằng bảng §6; quyết định train dài hay sửa kiến trúc |
 | M3 | Train dài 20–30k + fine-tune long context/style/Q&A; thêm ref prompt nếu cần | Cổng §6 + nghe A/B |
 | M4 | Thầy/user nghe; sửa; nếu đạt mới bàn export/ONNX/deploy | Quyết định chuyển live |
 
@@ -395,8 +395,33 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   chính → ưu tiên train tiếp, chưa tăng NFE.
 - **Đang chạy:** `runs/acoustic_vienminh_v3_long` — train tiếp từ `best.pt` ck2000, batch 2,
   LR làm mới 2e-4, tối đa 12k bước, validate/save mỗi 1k; chưa có kết quả sau ck2000.
+- **Long run @ck1000 (tổng 3k bước):** val_flow 0,7706, val total 7,892, val f0b +0,96 st.
+  Audit 60 clip ngắn: F0 median 139,1 Hz (+1,47 st; clean20 +1,48), voiced ratio 0,51,
+  HNR −2,65 dB, |slope| 2.395 cent/s, pause 2,45/clip, syllables/s 2,84 — **vẫn trượt**.
+  Audit 20 clip **holdout dài** (3–15 s): F0 bias +0,79 st, HNR −2,65, pause 7,95 vs 5,40
+  (tổng pause 2,02 vs 3,28 s; pause TB 0,26 vs 0,65 s), speech rate 3,02 vs 2,65 — nhiều
+  pause ngắn, thiếu pause dài, vẫn kém tự nhiên. F0 shift −1 st trên 10 clip không làm đổi
+  F0 audio (141,7→142,0 Hz) ⇒ decoder CFM chưa học dùng F0 conditioning; rủi ro cho reference
+  F0, cần theo dõi/kiến trúc nếu kéo dài.
 - **Test/lint M1:** `pytest -q` 3006 passed / 24 skipped (158 s); các file M1 sạch ruff;
   `ruff check .` còn 40 lỗi cũ ở `deploy/vifasttts_web/` (không thuộc vòng này).
+- **F0 conditioning quá yếu (đo lại):** đổi `f0_shift_st` −3,6 st làm velocity v3 chỉ đổi
+  ~0,55 % (t=0,5; 0,3 % @t=0,1 → 1,8 % @t=0,99); `f0_scale=1,5` trên v2 clean20 cũng chỉ
+  đổi mel 0,42 %. Khớp ghi chú cũ `docs/archive/handoff/A0_TURN10_RESULT_21_10.md` §12–13
+  (kênh F0 chỉ ~10 %, cần **FiLM/pitch-embedding + reference**). M1 chưa có FiLM/reference
+  ⇒ chưa thể sửa vùng F0 bằng runtime shift; `reference prompt` phải đi kèm sửa kiến trúc,
+  không chỉ thêm tham số suy luận.
+- **Long-run ck2000 (tổng 4000 bước):** val_flow 0,5716 (ck1000 0,7706; ck3000 0,4861),
+  val total 7,5079, mel 0,2960, f0b +0,80 st; ck3000 f0b +1,17 st. Audit 60 ngắn:
+  F0 163,8 Hz (+4,33 st), HNR −2,53 dB, pause 2,5/clip; 20 dài: F0 +3,52 st, HNR −2,51 dB,
+  pause 7,35 vs 5,40. Audio F0 lệch cao hơn cả F0 head (first10: audio +6,28 st, head +3,6 st)
+  ⇒ decoder flow chưa theo F0 đủ; chưa đạt cổng.
+- **M2 FiLM (đang làm):** thêm cờ `model.f0_film` — `FrameFiLM` sau mỗi block Conformer của
+  decoder flow (4 lớp), điều kiện theo F0 chuẩn hoá + cờ F0>0; zero-init nên khởi đầu
+  tương đương base, `cond=0` tại gap ⇒ identity. Có partial-load v3 cũ → v3 FiLM
+  (`decoder.films.*` giữ khởi tạo mới); config `configs/vienminh_v3_cfm_film.yaml`.
+  Unit test 8 pass, toàn bộ 3008 pass / 24 skip; smoke train 2 bước CPU OK; **chưa train/đo** — kế hoạch fine-tune
+  từ ck3000/4000 rồi đo lại độ nhạy `f0_shift_st`/F0 audio trước khi kết luận.
 - **Chưa:** nghe tay, CER 60 clip v3, reference prompt, F0 register, export/deploy, baseline
   VieNeu/ZeroTTS.
 

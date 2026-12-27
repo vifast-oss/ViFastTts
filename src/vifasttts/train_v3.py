@@ -111,6 +111,31 @@ def _warm_start_v3_from_v2(model, checkpoint: dict) -> dict[str, list[str]]:
     return {"loaded": loaded, "skipped": skipped}
 
 
+def _load_v3_state_allow_new(model, state: dict) -> dict[str, list[str]]:
+    """Nạp v3 → v3, cho phép thiếu đúng các module FiLM mới (`decoder.films.*`).
+
+    Dùng khi fine-tune FiLM từ checkpoint v3 cũ: giữ nguyên trọng số base, FiLM zero-init;
+    mọi key lạ/khác shape đều raise để không load chéo ngầm.
+    """
+    import torch
+
+    target = model.state_dict()
+    loaded: list[str] = []
+    skipped: list[str] = []
+    with torch.no_grad():
+        for key, value in state.items():
+            if key not in target or tuple(value.shape) != tuple(target[key].shape):
+                skipped.append(key)
+                continue
+            target[key].copy_(value.to(target[key].device, dtype=target[key].dtype))
+            loaded.append(key)
+    missing = set(target) - set(loaded)
+    not_film = sorted(key for key in missing if not key.startswith("decoder.films."))
+    if skipped or not_film:
+        raise ValueError(f"Nạp v3 không khớp: thiếu {not_film}, lạ/lệch {sorted(skipped)}")
+    return {"loaded": loaded, "new": sorted(missing)}
+
+
 def train_slot_v3(
     config: dict,
     train_manifest: str,
@@ -224,8 +249,9 @@ def train_slot_v3(
             print(f"Warm-start v2 {init_from}: copy {len(report['loaded'])} tensor, "
                   f"bỏ {len(report['skipped'])} (decoder/mel/postnet/style/flow)")
         elif source_arch == ARCH_V3:
-            load_model_state(model, dict(ckpt.get("model", ckpt)))
-            print(f"Init-from v3 {init_from}: nạp toàn bộ state")
+            report = _load_v3_state_allow_new(model, dict(ckpt.get("model", ckpt)))
+            print(f"Init-from v3 {init_from}: nạp {len(report['loaded'])} tensor"
+                  + (f", giữ khởi tạo mới cho {report['new']}" if report["new"] else ""))
         else:
             raise ValueError(f"init_from cần v2 hoặc v3, nhận {source_arch!r}")
         init_hash = hashlib.sha256(Path(init_from).read_bytes()).hexdigest()[:16]

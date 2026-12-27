@@ -10,7 +10,7 @@ from vifasttts.models.factory import ARCH_V2, ARCH_V3, build_model
 from vifasttts.models.istftnet import build_generator
 from vifasttts.models.v3_cfm import ViFastTtsModelV3
 from vifasttts.models.v3_losses import flow_mse
-from vifasttts.train_v3 import WARM_SKIP, _warm_start_v3_from_v2
+from vifasttts.train_v3 import WARM_SKIP, _load_v3_state_allow_new, _warm_start_v3_from_v2
 
 TINY = {
     "seed": 0,
@@ -69,6 +69,57 @@ def test_warm_start_v2_giu_encoder_bo_decoder_flow():
     assert any(key.startswith("encoder.") for key in report["loaded"])
     assert not any(key.startswith(WARM_SKIP) for key in report["loaded"])
     assert report["skipped"]
+
+
+def test_film_f0_co_duong_va_van_load_duoc():
+    """FiLM khởi tạo 0 = identity; khi có trọng số, đổi F0 phải đổi velocity (cơ chế mới)."""
+    config = {**TINY, "model": {**TINY["model"], "f0_film": True}}
+    torch.manual_seed(0)
+    model = build_model(config, VOCAB, ARCH_V3).eval()
+    model.load_f0_stats(F0_STATS)
+    assert "decoder.films.0.to_gamma.weight" in model.state_dict()
+    target = torch.randn(1, TOTAL, 20)
+    torch.manual_seed(1)
+    first = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                  style=torch.tensor([0]), mel_target=target, flow_t=0.5, flow_seed=7)
+    assert torch.isfinite(first["mel"]).all()
+    # Trọng số FiLM khác 0 (mô phỏng sau train) → f0_shift phải tác động velocity.
+    with torch.no_grad():
+        zero_out = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                         style=torch.tensor([0]), mel_target=target, flow_t=0.5, flow_seed=7,
+                         f0_shift_st=-3.6)
+        for name, param in model.named_parameters():
+            if ".films." in name:
+                param.fill_(0.05)
+        base = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                     style=torch.tensor([0]), mel_target=target, flow_t=0.5, flow_seed=7)
+        shifted = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                        style=torch.tensor([0]), mel_target=target, flow_t=0.5, flow_seed=7,
+                        f0_shift_st=-3.6)
+    assert torch.isfinite(shifted["flow_vel"]).all()
+    assert not torch.equal(base["flow_vel"], shifted["flow_vel"])
+    assert not torch.equal(zero_out["flow_vel"], shifted["flow_vel"])  # FiLM có tác dụng thật
+
+
+def test_nap_v3_cu_vao_film_giu_base_zero_init_film():
+    base = _model()
+    base.load_f0_stats(F0_STATS)
+    config = {**TINY, "model": {**TINY["model"], "f0_film": True}}
+    torch.manual_seed(0)
+    film = build_model(config, VOCAB, ARCH_V3).eval()
+    report = _load_v3_state_allow_new(film, base.state_dict())
+    film.load_f0_stats(F0_STATS)
+    assert report["loaded"]
+    assert report["new"] and all(key.startswith("decoder.films.") for key in report["new"])
+    # Film zero-init → hai model phải cho cùng velocity nếu cùng F0 (chưa shift).
+    target = torch.randn(1, TOTAL, 20)
+    feat = FEATURES
+    kw = {"durations": D_SYL, "seg_durations": SEG, "gaps": GAPS, "lead": LEAD,
+          "style": torch.tensor([0]), "mel_target": target, "flow_t": 0.5, "flow_seed": 7}
+    with torch.no_grad():
+        a = base(feat, **kw)["flow_vel"]
+        b = film(feat, **kw)["flow_vel"]
+    assert torch.allclose(a, b, atol=1e-5)
 
 
 def test_forward_flow_co_target_va_style():

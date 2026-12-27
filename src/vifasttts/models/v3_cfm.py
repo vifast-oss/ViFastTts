@@ -21,7 +21,11 @@ import math
 import torch
 from torch import nn
 
-from vifasttts.models.conformer import ConformerLite
+from vifasttts.models.conformer import (
+    ConformerLite,
+    ConformerLiteBlock,
+    SinusoidalPositionalEncoding,
+)
 from vifasttts.models.slot_ops import build_f0_contour, distribute_slots, slot_positions
 from vifasttts.models.v2_slot5 import NUCLEUS, ViFastTtsModelV2
 
@@ -47,6 +51,56 @@ class TimeEmbedding(nn.Module):
         return output
 
 
+class FrameFiLM(nn.Module):
+    """FiLM theo frame (chuẩn hoá F0 + cờ hữu thanh) — buộc decoder dùng đường F0.
+
+    Khởi tạo 0 (γ=β=0) ⇒ lúc đầu là identity, có thể warm-start từ checkpoint v3 cũ;
+    tại gap `cond = 0` nên FiLM cũng identity. Cần vì concat qua `variance_proj` quá yếu
+    (đo ~0,5 % velocity cho -3,6 st; xem `docs/VIENMINH_NATURAL_V3.md` §9).
+    """
+
+    def __init__(self, hidden: int, cond_dim: int = 2) -> None:
+        """`hidden`: chiều hidden; `cond_dim`: số kênh điều kiện theo frame."""
+        super().__init__()
+        self.to_gamma = nn.Linear(cond_dim, hidden)
+        self.to_beta = nn.Linear(cond_dim, hidden)
+        nn.init.zeros_(self.to_gamma.weight)
+        nn.init.zeros_(self.to_gamma.bias)
+        nn.init.zeros_(self.to_beta.weight)
+        nn.init.zeros_(self.to_beta.bias)
+
+    def forward(self, x: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
+        """`x [B,T,H]`, `cond [B,T,C]` → `x·(1+γ)+β`."""
+        voiced = cond[..., 1:2]  # kênh 1 = cờ F0>0; gap → FiLM identity kể cả khi có bias
+        gamma = self.to_gamma(cond) * voiced
+        beta = self.to_beta(cond) * voiced
+        return x * (1.0 + gamma) + beta
+
+
+class FiLMConformerLite(nn.Module):
+    """ConformerLite + FiLM sau mỗi block; cùng key `pos.*`/`blocks.*` như bản gốc."""
+
+    def __init__(self, layers: int, hidden: int, heads: int, ffn: int, kernel: int,
+                 dropout: float, max_positions: int = 4096, cond_dim: int = 2) -> None:
+        """`layers`: số block; `cond_dim`: chiều điều kiện FiLM theo frame."""
+        super().__init__()
+        self.pos = SinusoidalPositionalEncoding(hidden, max_positions)
+        self.blocks = nn.ModuleList([
+            ConformerLiteBlock(hidden, heads, ffn, kernel, dropout) for _ in range(layers)
+        ])
+        self.films = nn.ModuleList([FrameFiLM(hidden, cond_dim) for _ in range(layers)])
+
+    def forward(self, x: torch.Tensor, padding_mask: torch.Tensor | None = None,
+                cond: torch.Tensor | None = None) -> torch.Tensor:
+        """x [B,T,H] → [B,T,H]; `cond` [B,T,2] (None → bỏ FiLM, giống ConformerLite)."""
+        x = self.pos(x)
+        for block, film in zip(self.blocks, self.films):
+            x = block(x, padding_mask)
+            if cond is not None:
+                x = film(x, cond)
+        return x
+
+
 class ViFastTtsModelV3(ViFastTtsModelV2):
     """v3 thử nghiệm: style embedding + decoder flow matching, các head prosody giữ như v2."""
 
@@ -61,15 +115,23 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
         self.num_styles = int(m.get("num_styles", 2))
         self.flow_nfe = int(m.get("flow_nfe", 8))
         self.flow_layers = int(m.get("flow_layers", 4))
+        self.f0_film = bool(m.get("f0_film", False))
         # bỏ postnet (v3 dùng CFM; tránh tham số chết + lệch state_dict)
         if hasattr(self, "postnet"):
             del self.postnet
         # decoder cũ (L1) → backbone velocity; `mel` (Linear H→n_mels) dùng làm đầu ra v.
-        self.decoder = ConformerLite(
-            self.flow_layers, h, m["attention_heads"], m["ffn_size"],
-            m["conv_kernel_size"], m["dropout"],
-            max_positions=int(m.get("max_positions", 4096)),
-        )
+        if self.f0_film:
+            self.decoder = FiLMConformerLite(
+                self.flow_layers, h, m["attention_heads"], m["ffn_size"],
+                m["conv_kernel_size"], m["dropout"],
+                max_positions=int(m.get("max_positions", 4096)),
+            )
+        else:
+            self.decoder = ConformerLite(
+                self.flow_layers, h, m["attention_heads"], m["ffn_size"],
+                m["conv_kernel_size"], m["dropout"],
+                max_positions=int(m.get("max_positions", 4096)),
+            )
         self.flow_in = nn.Linear(int(config["mel"]["n_mels"]) + h, h)
         self.time_embed = TimeEmbedding(h)
         self.style_emb = nn.Embedding(self.num_styles, h)
@@ -85,12 +147,16 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
         frame_mask: torch.Tensor,
         t: torch.Tensor,
         style_vec: torch.Tensor,
+        f0_cond: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """Velocity `[B,T,n_mels]` tại `(x_t, t)`; pad được zero hoá."""
         hidden = self.flow_in(torch.cat([x, conditioning], dim=-1))
         hidden = hidden + self.time_embed(t).unsqueeze(1)
         hidden = hidden + self.style_to_cond(style_vec).unsqueeze(1)
-        hidden = self.decoder(hidden, frame_mask)
+        if self.f0_film:
+            hidden = self.decoder(hidden, frame_mask, f0_cond)
+        else:
+            hidden = self.decoder(hidden, frame_mask)
         velocity = self.mel(hidden)
         return velocity * frame_mask.unsqueeze(-1)
 
@@ -101,6 +167,7 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
         style_vec: torch.Tensor,
         nfe: int,
         seed: int | None,
+        f0_cond: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """Sinh mel từ nhiễu bằng Euler `nfe` bước (t=1 → 0)."""
         batch, frames, _ = conditioning.shape
@@ -118,7 +185,8 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
         for index in range(steps):
             t_value = 1.0 - index * delta
             t = torch.full((batch,), t_value, dtype=conditioning.dtype, device=conditioning.device)
-            velocity = self._velocity(x, conditioning, frame_mask, t, style_vec)
+            velocity = self._velocity(x, conditioning, frame_mask, t, style_vec,
+                                      f0_cond=f0_cond)
             x = x - delta * velocity
             x = x * mask
         return x
@@ -244,6 +312,13 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
             # Dịch cả register log-F0 (semitone) — knob suy luận, không train; 0 = tắt.
             voiced = (f0_frames > 0).to(f0_frames.dtype)
             f0_frames = f0_frames + float(f0_shift_st) * (math.log(2.0) / 12.0) * voiced
+        f0_cond = None
+        if self.f0_film:
+            # FiLM chỉ thấy F0 chuẩn hoá + cờ khác 0; gap (f0=0) ⇒ cond=0 ⇒ FiLM identity.
+            voiced_f0 = (f0_frames > 0).to(f0_frames.dtype)
+            f0_norm = ((f0_frames - self.f0_log_mean) / self.f0_log_std.clamp_min(1e-6)
+                       * voiced_f0)
+            f0_cond = torch.stack([f0_norm, voiced_f0], dim=-1)
 
         variance_parts = [f0_frames.unsqueeze(-1)]
         for values in (segment_out[..., 4], segment_out[..., 5]):
@@ -313,7 +388,8 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
                     raise ValueError(f"flow_t phải là scalar hoặc {batch} phần tử")
             t_view = t.view(batch, 1, 1)
             x_t = (1.0 - t_view) * target + t_view * noise
-            velocity = self._velocity(x_t, conditioning, frame_mask, t, style_vec)
+            velocity = self._velocity(x_t, conditioning, frame_mask, t, style_vec,
+                                      f0_cond=f0_cond)
             x1_pred = (x_t - t_view * velocity) * mask
             outputs.update({
                 "mel": x1_pred,
@@ -324,6 +400,7 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
             })
         else:
             mel = self._sample_mel(conditioning, frame_mask, style_vec,
-                                   self.flow_nfe if flow_nfe is None else flow_nfe, flow_seed)
+                                   self.flow_nfe if flow_nfe is None else flow_nfe, flow_seed,
+                                   f0_cond=f0_cond)
             outputs["mel"] = mel
         return outputs
