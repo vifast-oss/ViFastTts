@@ -1,0 +1,398 @@
+# Viên Minh natural v3 — chẩn đoán & thiết kế kiến trúc ưu tiên tự nhiên
+
+> **Ngày:** 28/12/2026 · **Trạng thái:** đề xuất thiết kế + đã có chẩn đoán/dữ liệu nền;
+> **chưa** viết model `v3`, chưa train, chưa export/deploy.
+> **Mục tiêu:** giọng tự nhiên/chân thực như thầy Viên Minh khi **giảng Pháp** và **trả lời
+> Phật tử**, giống hoặc tốt hơn bản gốc; **không ưu tiên tốc độ** như v2.
+> **Giả định cần xác nhận:** "bản gốc" ở đây được hiểu là **giọng thật của thầy trong audio
+> nguồn**, không phải một checkpoint TTS cũ. Nếu ý thầy khác, cần chỉnh lại đích đo.
+
+## 0. Tóm tắt cho người đọc nhanh
+
+- Bản `clean20` hiện tại **không phải lỗi vocoder**: copy-synthesis mel thật → Vocos giữ
+  gần như nguyên F0, nhịp, khoảng nghỉ, phổ cao, HNR (bảng §2.3). Lỗi nằm ở **acoustic model +
+  dữ liệu nhãn**.
+- Ba bệnh đo được, cùng lúc:
+  1. **Thiếu nhịp nghỉ và ngữ cảnh dài**: manifest train bị cắt gap ở 60 frame (0,64 s),
+     trong khi parent có 14.651 khoảng nghỉ >0,64 s. Free-run clean20 không tạo đủ pause,
+     nói nhanh hơn thật ~20 %.
+  2. **F0 lệch và thiếu ổn định**: trên 1.032 clip val, model dự đoán cao hơn thật
+     **+0,96 semitone** (60 clip holdout: +1,48 st; 87 % clip cao hơn); độ dốc F0 |Δ| cao
+     gấp ~1,7 lần thật. Model gần như chỉ phát F0 quanh **trung bình toàn bộ dữ liệu train**,
+     không thích ứng được câu/talk/phong cách.
+  3. **Mất chi tiết phổ cao và chất giọng**: tỉ lệ năng lượng >4 kHz của synth chỉ **0,034**
+     so với thật **0,087**; HNR −1,15 dB so với +1,58 dB; jitter 0,080 so với 0,053. Đây là
+     dấu hiệu của mel bị "nhòe" do hồi quy L1 + thiếu mô hình prosody/voice quality.
+- Đề xuất: **`v3_cfm_style`** — vẫn NAR, giữ frontend âm tiết + Vocos, nhưng:
+  - dữ liệu **row dài cấp parent** (3–15 s), **khôi phục pause >0,64 s**, nhãn 2 style;
+  - **style conditioning** (giảng Pháp / trả lời Phật tử) + **reference prompt** audio ngắn
+    của thầy (tuỳ chọn) để chọn "chất" đọc và **vùng F0**;
+  - **prosody planner** dự đoán utterance register + phrase F0 + tone shape + duration/gap;
+  - **CFM decoder** (flow matching, 8 bước Euler) thay decoder L1 để tạo chi tiết tự nhiên;
+  - giữ Vocos pretrained; chưa cần đổi vocoder.
+- Không chọn AR codec LM làm kiến trúc chính (dữ liệu 16,8 h, khó ổn định, không đáp ứng
+  mục tiêu riêng/tất định); dùng VieNeu/ZeroTTS làm baseline/teacher nếu cần đối chiếu.
+- Bước kế tiếp: probe model `v3` 100 bước trên MPS (RAM/s, loss), rồi pilot 5–10k bước và chấm
+  bằng bộ naturalness + CER/thanh/rè. Chưa hứa thời gian cho tới khi có probe.
+
+## 1. Mục tiêu, giả định, ràng buộc
+
+- **Người nghe đích:** thầy Viên Minh và người nghe giảng Pháp/Q&A; tiêu chí là *nghe như
+  thầy đang giảng/đang trả lời*, không phải "đọc văn bản trôi chảy".
+- **Hai phong cách:** `giang_phap` (monologue, có nghỉ dài, nhấn, kể, tóm ý) và
+  `tra_loi` (Q&A, nhịp khác, thường thấp hơn, chậm hơn — xem §2.1).
+- **Ràng buộc kỹ thuật:** Mac mini M6, MPS, 34 GB RAM; ổ đĩa còn rất ít (phải kiểm trước khi
+  tải/ghi checkpoint lớn); dữ liệu 1 giọng, ~16,8 h (kể cả nghỉ) từ 19 talk; Vocos 24 kHz.
+- **Ưu tiên:** tự nhiên > tốc độ. Chấp nhận NFE nhiều bước, model lớn hơn 6,1 M tham số,
+  train lâu hơn, nếu tai nghe tốt hơn rõ. Vẫn nên giữ đường deploy ONNX khả thi (unroll NFE
+  tĩnh, seed cố định) nhưng không đánh đổi tự nhiên chỉ để RTF thấp.
+- **Không commit** dữ liệu/audio/checkpoint; mã/đo/tài liệu được commit theo quy ước repo.
+
+## 2. Chẩn đoán (số đo 28/12/2026)
+
+### 2.1 Dữ liệu & nhịp nghỉ
+
+- Manifest sạch hiện tại: **19.771 segment / 6.810 parent / 14,723 h** (segment rất ngắn:
+  trung vị 9 âm tiết, span ~2,3 s; parent 3,5–6,8 s p10–p90, tối đa ~11–15 s).
+- **Luật hình học cắt gap max 60 frame** (0,64 s). Trong manifest segment đã sửa: 12.368 gap
+  đúng bằng 60 (phần lớn là đuôi segment), 200 gap nội bộ bằng 60; **không có gap >60**.
+- Trong manifest parent gốc (7.169 parent): **14.651 khoảng nghỉ >0,64 s** (trong 34.989
+  pause; tổng pause ~7,19 h; pause dài nhất 7,46 s). Đây là phần nhịp giảng Pháp bị mất khi
+  huấn luyện trên segment: dài hơn 0,64 s thì model không từng thấy nhãn.
+- Bản **long manifest** mới (ghép lại các segment cùng parent, khôi phục gap thật; chỉ nhận
+  parent còn đủ mọi segment): **6.455 row train / 16,76 h kể cả nghỉ**, **12.385 gap >60**
+  (tối đa 699 frame), 338 row val / 0,89 h, 802 row holdout / 2,06 h. Nhãn style:
+  `giang_phap` 15,005 h, `tra_loi` 1,755 h; giữ riêng **167 parent Q&A** = 0,447 h làm
+  `qa_eval` (20 % parent Q&A, seed 42).
+- Khác biệt phong cách thật (mẫu 300 row mỗi loại từ long train):
+  | Phong cách | âm tiết/s | gap trung bình (frame) | F0 trung bình (log → Hz) |
+  |---|---:|---:|---:|
+  | giảng Pháp | 3,28 | 13,9 | 4,998 → **148,2 Hz** |
+  | trả lời | 3,06 | 15,0 | 4,950 → **141,2 Hz** |
+  → Style không chỉ là nhãn trang trí: Q&A chậm hơn ~7 %, F0 thấp hơn ~0,85 st, nghỉ dài hơn.
+- F0 thật **khác theo video/talk** khá rộng: trung bình log theo mẫu 120 row/video từ
+  **129,2 Hz** (`FzH_pRv7KG8`) đến **162,6 Hz** (`tAQvveMfHho`); riêng `tAQvveMfHho` chiếm
+  ~32 % parent train. Val 139,0–142,7 Hz; holdout 144,5–148,9 Hz. Đây là lý do không thể
+  coi F0 là một hằng số toàn cục; cần style/register/prompt hoặc cân bằng nguồn.
+- 60 clip holdout dùng cho free-run/eval lấy từ đầu `jsJx1mHbDS0` có F0 thật thấp (trung vị
+  128,5 Hz), nên thiên lệch tại đó (+1,48 st) lớn hơn val (+0,96 st); cả hai cùng chiều.
+  Không được chỉ nhìn 60 clip và kết luận; cũng không được bỏ 60 clip vì đó là tập nghe mẫu.
+
+### 2.2 Bộ đo "tự nhiên" thô (cùng clip, cùng text)
+
+Tool: `tools/vienminh_naturalness_audit.py` (mới; đã có test). Chấm 60 clip holdout thật so với
+`clean20` free-run; real lấy `holdout_dur_seg_slot4_nr95.jsonl` (audio nr95, cắt
+`frame_range`). Đơn vị: mean trên 60 clip; F0 dùng harvest 70–400 Hz; pause = đoạn năng lượng
+<p90−30 dB dài ≥100 ms nằm giữa vùng có tiếng.
+
+| Chỉ số | Thật | clean20 | synth − real (CI95 mean) | Đọc |
+|---|---:|---:|---|---|
+| F0 median | 128,46 Hz | 139,91 Hz | +11,4 Hz; **+1,48 st** (0,94…2,00), 87 % clip cao hơn | lệch vùng giọng |
+| F0 \|slope\| | 556 cents/s | 937 cents/s | +381 (47…740) | F0 nhảy/nhấp nhô hơn thật |
+| âm tiết/s | 3,83 | 4,61 | +0,78 (0,57…1,01) | nói nhanh ~20 % |
+| độ dài clip | 2,41 s | 1,98 s | −0,43 s (−0,56…−0,32) | do thiếu pause |
+| số pause nội bộ | 0,70 | 0,25 | −0,45 (−0,73…−0,22) | mất nhịp nghỉ |
+| tổng pause | 0,161 s | 0,040 s | −0,121 s (−0,204…−0,056) | mất nhịp nghỉ |
+| dải năng lượng (p90−p10) | 21,01 dB | 22,54 dB | +1,53 (0,73…2,27) | động hơn thật |
+| HF ratio >4 kHz | 0,087 | 0,034 | −0,053 (−0,068…−0,041) | **mất phổ cao** |
+| centroid | 670,9 Hz | 450,5 Hz | −220 (−275…−165) | **mel tối/mờ** |
+| HNR | +1,58 dB | −1,15 dB | −2,73 (−3,05…−2,42) | nhiều hơi/ồn hơn |
+| jitter | 0,053 | 0,080 | +0,027 (0,021…0,032) | rung giọng hơn |
+
+F0 trên toàn **val 1.032 clip** (teacher-forced, 145.140 frame hữu thanh): thật mean 141,7 Hz
+(median 140,6), model mean 149,8 Hz (median 149,5); **bias trung bình +0,955 st**, median
++1,046 st; p10/p90 theo frame −1,91/+3,94 st. Theo video: `b9PKcCWjUrA` +1,31 st (590 clip),
+`_rEChUt32Ik` +0,67 st (442 clip). `f0_stats_v2.json` có mean log 5,0216 (≈151,6 Hz); dữ liệu
+train sạch đo lại mean 5,0009; model phát mean 5,009 ≈ **trung bình train**, trong khi val
+thật 4,954. Không phải lỗi riêng của file stats — mà là **mô hình không học được register
+theo câu/talk/style**, và bị kéo bởi phân bố nguồn (nhất là `tAQvveMfHho`).
+
+### 2.3 Tách lỗi vocoder bằng copy-synthesis
+
+`tools/vienminh_copy_synth.py --sharpen 0` cho **mel thật** qua Vocos pretrained, rồi chạy
+cùng bộ đo thật vs copy:
+
+| Chỉ số | Thật → copy | Kết luận |
+|---|---|---|
+| F0 median | 128,46 → 129,00 Hz (+0,08 st) | Vocos giữ cao độ |
+| âm tiết/s / độ dài | 3,825 → 3,828; 2,408 → 2,399 s | giữ nhịp |
+| pause nội bộ | 0,70 → 0,72 | giữ ngắt |
+| HF ratio / centroid | 0,087 → 0,087; 670,9 → 665,6 Hz | giữ phổ cao |
+| HNR / jitter | 1,58 → 1,47 dB; 0,053 → 0,054 | gần như không mất chất giọng |
+
+→ **Vocos không phải thủ phạm chính**. Mất HF, mất chất giọng, nói nhanh, mất pause và lệch
+F0 đến từ acoustic model/nhãn. Denoise nr95 cũng không làm mất phổ cao: đo 60 clip thật,
+nr95 có HF ratio 0,087 so với raw 0,066, centroid 671 so với 550 Hz, F0 gần như trùng. (Đo
+pause trên raw bằng năng lượng không tin cậy vì nền ồn; không dùng con số pause raw để kết luận.)
+
+### 2.4 Vì sao bản v2 chưa tự nhiên (giả thuyết có số)
+
+1. **Học từng segment 1,5 s + gap ≤0,64 s** ⇒ không có mẫu nhịp câu, nghỉ dài, hơi thở, lên
+   giọng cuối ý. Ở inference, model phải tự sinh pause từng âm tiết với nhãn chưa từng thấy
+   quá 60 frame; kết quả free-run: 0,25 pause/clip so với 0,70 của thật.
+2. **F0 bị "đóng băng" quanh trung bình train**: chỉ có DCT4 per-syllable + hằng số mean/std
+   toàn cục; không có register/phrase contour, không có style/talk/prompt. Thêm nữa F0 loss
+   phụ thuộc shape đã z-score, nên mô hình dễ thỏa mãn "trung bình" mà vẫn lệch vùng.
+3. **Decoder hồi quy L1 trên mel**: trung bình hoá chi tiết phổ cao, hơi thở, vi rung; đầu ra
+   mượt quá mức nhưng thiếu HF/voice quality (bảng §2.2). Không có thành phần sinh chi tiết
+   kiểu flow/GAN nên "đọc máy" là hệ quả tự nhiên.
+4. **Không có style/tham chiếu**: model không biết "đang giảng" hay "đang trả lời"; F0/tốc
+   độ/nghỉ bị trộn trung bình giữa các video (129–163 Hz) và giữa hai phong cách.
+5. **Tín hiệu prosody còn thô**: F0/energy/phonation chỉ cấp segment; không có phrase contour,
+   breath, ngắt ý. Tone A/B/C cho thấy bản thân thanh cũng đang kém (C ~0,45–0,50 so với
+   A/B ~0,74), nên cần prior thanh tốt hơn chứ không phải bỏ F0.
+
+## 3. Các hướng khả thi & lựa chọn
+
+Khảo sát tài liệu ngoài (28/12, model `opencode-go/deepseek-v4.1-flash`; số liệu paper chỉ để
+tham khảo vì chưa tự tái lập) cho thấy: flow-matching NAR, VITS2/GAN và AR codec LM đều có
+bằng chứng tự nhiên; 15–20 h một giọng đủ cho model nhỏ từ đầu, không đủ train foundation
+từ đầu. Chọn theo dữ liệu, compute M6 và yêu cầu "kiến trúc riêng":
+
+| Hướng | Ưu | Nhược với bài này | Quyết định |
+|---|---|---|---|
+| **A. NAR style+prosody+CFM** (`v3_cfm_style`) | Giữ frontend/slot/Vocos đã chứng minh; kiểm soát tone/F0/duration; NAR ổn định; 15–20 h đủ; ONNX khả thi nếu seed+NFE cố định | Cần viết decoder CFM + style/register; chậm hơn v2; cần probe M6 | **Chọn làm kiến trúc chính** |
+| **B. Fine-tune F5-TTS / Vi-F5** | Bằng chứng tự nhiên/zero-shot mạnh; F5 có flow matching sẵn | Base F5 CC-BY-NC; Vi-F5 kế thừa license; MPS không official; 158–336 M, ổ đĩa ít; chưa có MOS tiếng Việt độc lập | Làm **benchmark ngoài** nếu còn thời gian/ổ đĩa; không làm đích |
+| **C. AR codec LM / VieNeu v3 Turbo** | Apache-2.0 best; 48 kHz; có LoRA; clone 3–8 s; có thể làm teacher/baseline nghe thử | AR ngẫu nhiên, lặp/lỗi; LoRA cần CUDA, ONNX chưa nhận model fine-tune; 10k h foundation, không phải "kiến trúc riêng" | Baseline/teacher; không chọn làm kiến trúc chính |
+| **D. VITS2/StyleTTS2 GAN** | Tự nhiên tốt trên read speech; style/emotion mạnh | GAN khó train/ổn định trên MPS; cần aligner/discriminator; đầu ra ngẫu nhiên; compute lớn | Không train from-scratch; mượn ý tưởng adversarial/STFT nếu cần |
+
+Lý do không lấy foundation AR làm chính: mục tiêu của thầy là **kiến trúc riêng** cho giọng
+Viên Minh, dữ liệu 16,8 h không đủ foundation from-scratch, và AR tăng rủi ro lặp/ổn định,
+khó tất định/ONNX. Tuy vậy, **nghe thử một bản clone VieNeu/ZeroTTS** là việc nên làm để có
+mốc "tai người" — chưa thực hiện trong vòng này.
+
+## 4. Kiến trúc đề xuất `v3_cfm_style`
+
+### 4.1 Sơ đồ luồng
+
+```text
+text (âm tiết + dấu câu)
+  → frontend sẵn có (syllable slots: onset/medial/nucleus/coda/tone/boundary/punct)
+  → Content encoder (Conformer, ngữ cảnh dài)
+       ↑ style token + reference-style vector (tuỳ chọn)
+  → Duration & pause predictor
+       → durations/syllable, pause gate, log-gap (KHÔNG cap 60)
+  → Length regulator → frame-level text memory
+       + prosody planner (F0 register, phrase contour, tone DCT, energy, vuv, phonation)
+  → CFM velocity network (1D U-Net, OT-CFM, NFE 8)
+       ← style + ref + prosody + frame memory
+  → mel 100 chiều (đã chuẩn hoá) → Vocos pretrained → 24 kHz WAV
+```
+
+### 4.2 Thành phần
+
+1. **Frontend** — giữ nguyên parser âm tiết/slot4 và dấu câu; thêm trường `style` và (tuỳ
+   chọn) `reference_audio` ở manifest. Không đổi vocab để tái dùng cache/feature hiện có.
+2. **Content encoder** — Conformer 4–6 lớp, hidden 192–256, tự chú ý trên toàn bộ chuỗi
+   (hoặc cửa sổ dài); đầu ra dùng cho duration và condition cho CFM. Ở bước đầu giữ 4×192 để
+   so sánh, tăng khi probe cho phép.
+3. **Style + reference conditioning**
+   - **Style ID** 2–4 mã (`giang_phap`, `tra_loi`, dự phòng kể chuyện/đọc kinh): embedding
+     học được, đưa vào encoder/duration/prosody/CFM qua FiLM/AdaLN.
+   - **Reference prompt** (tuỳ chọn, khuyến nghị có): encoder mel nhỏ (~4–6 lớp Conv/Conformer,
+     global pooling) nhận 3–6 s audio mẫu của thầy, trả vector style 128–256 chiều. Dùng để
+     chọn **vùng F0, tốc độ, năng lượng, chất đọc** — giống "chọn đoạn thầy đang giảng".
+     Khi huấn luyện, lấy reference từ **parent khác cùng video** (tránh rò nội dung); dropout
+     reference 10–20 % để model vẫn chạy khi không có prompt. Khi suy luận, UI chọn preset
+     giảng Pháp/trả lời (ref mặc định) hoặc để trống.
+   - Ghi rõ: đây là *style/prompt*, không phải clone speaker; giọng vẫn là một giọng Viên Minh.
+4. **Duration & pause**
+   - Giữ head dự đoán duration âm tiết; **bỏ cap 60** ở nhãn; giữ pause gate + `log1p(gap)`
+     nhưng có thể biểu diễn đến ~3 s (nên nâng `PAUSE_MASS_CLIP_FRAMES` từ 40 lên ~240–300
+     để pause dài không bị bỏ qua).
+   - Pause/ngắt học từ row dài (gồm cả khoảng giữa segment); thêm vị trí dấu câu vào
+     condition; style/reference điều khiển độ dài nghỉ. Đánh giá pause F1 và phân bố nghỉ.
+   - **Breath**: chưa có nhãn hơi thở đáng tin; chưa đưa token breath cứng vào v1. Học gián
+     tiếp từ mel nghỉ (CFM có thể sinh chi tiết); nếu nghe vẫn "khô", bổ sung detector
+     breath/pause tự động + token riêng ở vòng sau.
+5. **Prosody planner**
+   - **Register**: dự đoán `m_utt` (log-F0 trung bình câu) từ style + reference + text; đây là
+     điểm sửa lỗi +1 st. Có thể thêm điều khiển người dùng (cao/thấp) sau.
+   - **Phrase contour**: dự đoán baseline F0 theo frame (1D Conv/Conformer nhỏ) sau khi bỏ
+     mean câu, bắt chuyển giọng cuối ý/cuối câu; `F0_t = exp(m_utt + baseline_t + tone_shape_t)`.
+   - **Tone shape**: giữ prior DCT4/bản đồ thanh, nhưng trừ mean register và chuẩn hoá theo
+     câu; F0 loss gồm log-F0 L1 + delta/slope + tone CE, giảm lệch F0.
+   - **Energy/vuv/phonation**: giữ kênh hiện có (đã có tác dụng rè/creak), condition vào CFM;
+     nếu thiếu tự nhiên, thêm kênh breath/aperiodicity.
+   - F0/energy/phonation không dùng hằng số `f0_stats` toàn cục như "chân lý"; stats chỉ là
+     prior/khởi tạo, register do style/ref/câu quyết định.
+6. **CFM acoustic decoder**
+   - Thay decoder mel tất định + L1 bằng **OT-CFM**: `x0 ~ N(0,I)`, `x1 = mel_thật`;
+     `x_t = (1−t)x1 + t·x0`, dự đoán velocity `v = x0 − x1`; t~U(0,1).
+   - Mạng velocity: 1D U-Net (2 lần downsample ×2, 2 lần upsample, block kiểu ConvNeXt/
+     ResBlock, có self-attention ở bottleneck), hidden ~256, 2–4 head; ~10–16 M tham số.
+     Condition: frame text memory + prosody + style/ref; time embedding và style qua AdaLN/FiLM.
+   - Loss: `L_flow = MSE(v̂, v)` + `L_mel = L1(x̂1, x1)` (lấy x̂1 = x_t − t·v̂ tại các t mẫu) +
+     các loss prosody/duration như §4.3. Bước sau mới thêm multi-resolution STFT/GAN nếu cần.
+   - **Suy luận:** Euler 8 bước (thử 4/8/16), seed cố định cho chế độ tất định; tuỳ chọn seed
+     khác để nghe biến thiên. NFE 8 là mặc định đề xuất, chưa chốt tới khi đo chất lượng.
+   - **Không cần** đổi Vocos ở v1 (copy-synth đã chứng minh); giữ làm lựa chọn dự phòng
+     Vocos fine-tune/BigVGAN nếu sau này nghe vẫn thiếu tự nhiên.
+7. **Không thay đổi:** frontend, Vocos, định dạng mel 100 chiều/24 kHz, khả năng chạy MPS.
+   Tăng nhẹ số tham số (~18–25 M ước tính) và chi phí suy luận (NFE 8) — chấp nhận theo
+   yêu cầu ưu tiên tự nhiên.
+
+### 4.3 Hàm loss dự kiến (sẽ chốt bằng probe)
+
+- `L_flow` (MSE velocity) + `L_mel` (L1 x̂1 tại mẫu t) — mới.
+- `L_duration` (L1 log1p duration) như v2 (tăng trọng số nếu cần); `L_pause_gate` (BCE có
+  pos_weight), `L_pause_gap` (MSE log-gap, không cắt 60).
+- `L_f0` (log-F0 L1 trên frame hữu thanh, mask theo Addendum 6) + `L_f0_delta` +
+  `L_tone` (CE) + `L_energy` + `L_vuv` + `L_phonation` (giữ từ v2, xem lại trọng số).
+- Thêm `L_style` nếu dùng reference encoder (phân loại style hoặc contrastive nhẹ) để tránh
+  style vector sụp; không dùng loss riêng cho talk.
+- Chưa đưa GAN/adversarial vào v1; chỉ thêm nếu HF/HNR vẫn kém sau CFM.
+
+## 5. Dữ liệu & huấn luyện
+
+### 5.1 Manifest mới (đã dựng, local)
+
+- `data/vienminh/new_prepare_input_19_clean/manifests/natural/train_long_nr95.jsonl`
+  — 6.455 row / 16,76 h kể cả nghỉ; 12.385 gap >60; style `giang_phap` 15,005 h,
+  `tra_loi` 1,755 h.
+- `.../natural/qa_eval_long_nr95.jsonl` — 167 row / 0,447 h Q&A giữ riêng (20 % parent
+  Q&A, seed 42) để chấm style.
+- `.../natural/val_long_nr95.jsonl` — 338 row / 0,89 h; `holdout_long_nr95.jsonl` — 802
+  row / 2,06 h (giảng Pháp).
+- Dựng bằng `tools/vienminh_build_long_manifest.py` (có test). Quy tắc: chỉ ghép parent còn
+  đủ mọi segment; gap giữa segment lấy từ `frame_range`; gap đuôi giữ như nhãn gốc; kiểm
+  bất biến `Σd + Σg = span`, `lead=0`.
+- Còn nợ dữ liệu: (a) chưa merge nhiều parent liền kề thành 20–30 s; (b) Q&A ngoài 19 talk
+  (Trà Đàm 3) cần diarization, chưa đưa vào; (c) val/holdout chưa audit ranh giới như train;
+  (d) nhãn reference cho từng target (cùng video, parent khác) sẽ sinh khi làm dataloader.
+
+### 5.2 Chống lệch phân bố
+
+- `tAQvveMfHho` chiếm ~32 % parent train và F0 cao bất thường (162,6 Hz) so với phần còn
+  lại (129–152 Hz). Cần **sampler cân bằng nguồn** (ví dụ inverse-sqrt theo số parent/video,
+  hoặc cap trọng số mỗi video) và theo dõi F0 trung bình theo video; không xoá dữ liệu thật.
+- Q&A chỉ ~10,5 % thời lượng; **oversample** 1,5–2× trong batch (không nhân đôi file) hoặc
+  weighted sampler; vẫn giữ `qa_eval` tách hẳn. Kiểm style separation bằng số đo (F0/tốc độ/
+  pause) + nghe.
+
+### 5.3 Lịch huấn luyện đề xuất
+
+- **Probe bắt buộc trước train:** 60–100 bước, batch 2/4/8, crop 4–8 s, đo s/bước, RAM MPS,
+  loss; so với 1,23 s/bước batch 8 của v2. Chưa biết số bước cho tới khi có probe.
+- **Giai đoạn A (ngữ cảnh vừa, 4–8 s):** train encoder + duration + prosody + CFM với style +
+  reference (nếu kịp); 20–30k bước dự kiến, cosine; đánh giá naturalness/CER.
+- **Giai đoạn B (ngữ cảnh dài):** fine-tune trên row đầy đủ 8–15 s (có thể thêm crop dài),
+  5–10k bước; giữ QA oversample.
+- **Giai đoạn C (tuỳ chọn):** adversarial/STFT hoặc tăng NFE nếu HF/HNR còn kém; chỉ làm khi
+  các cổng §6 chưa đạt và có bằng chứng nghe.
+- **Warm-start:** có thể thử khởi tạo encoder/duration từ `clean20` nếu khớp shape; mặc định
+  train mới để tránh kéo theo F0/decoder cũ. Nếu warm-start, ghi rõ trong config/checkpoint.
+- **Lưu ý MPS:** giữ `min_syllables=2`, tránh test/backward N=1; watchdog HIGH+LOW; kiểm
+  `max_steps` trước khi chạy để LR cosine không chạm sàn sớm; theo dõi cache/disk.
+
+## 6. Đánh giá & cổng đạt
+
+### 6.1 Bộ đo
+
+- **Naturalness thô** (`tools/vienminh_naturalness_audit.py`): F0 median/bias, F0 slope, độ
+  dài/tốc độ, pause, năng lượng, HF ratio/centroid, HNR/jitter — so **cặp cùng clip/text**
+  trên 60 clip holdout (giảng Pháp) + `qa_eval` (Q&A).
+- **Chống hồi quy:** CER holdout 60 clip; tone A/B/C (`tone_ruler`), creak (`eval_creak`),
+  `length_ratio`, pause F1; không để tự nhiên tăng mà mất độ rõ/thanh.
+- **Nghe người:** A/B mù `clean20` vs `v3` (cùng câu, cùng style), thiên về giảng Pháp và
+  Q&A; tối thiểu thầy/user nghe và chọn; ghi nhận ưu/nhược, nhất là nhịp nghỉ, vùng giọng,
+  "đọc" hay "giảng". Chỉ tin tai người + cổng số, không dùng mel L1 đơn lẻ.
+- **TTSDS-like/UTMOS:** chỉ theo dõi như tham khảo; chưa có UTMOS/MOS tiếng Việt được kiểm
+  định. Không dùng UTMOS làm cổng (repo đã bỏ từ trước).
+
+### 6.2 Cổng đề xuất (so với thật, 60 clip holdout; mức 1 = chưa đạt)
+
+| Chỉ số | clean20 hiện tại | Cổng v3 tối thiểu |
+|---|---:|---:|
+| F0 median bias (60 clip) | +1,48 st (val +0,96) | ≤ 0,5 st, ưu tiên ≤ 0,3 |
+| F0 \|slope\| / thật | 1,68× | ≤ 1,25× |
+| âm tiết/s | +20 % | trong ±10 % |
+| pause nội bộ/clip | 0,25 vs 0,70 | ≥ 0,7× thật |
+| tổng pause | 0,04 vs 0,16 s | ≥ 0,7× thật |
+| HF ratio >4 kHz | 0,034 vs 0,087 | ≥ 0,07 |
+| centroid | −33 % | trong ±15 % |
+| HNR | −1,15 vs +1,58 dB | ≥ +0,5 dB |
+| jitter | 0,080 vs 0,053 | ≤ 0,065 |
+| dải năng lượng | +1,53 dB | trong ±1,0 dB |
+
+- CER 60 clip: không xấu hơn clean20 (0,304; bỏ outlier/hoặc nêu rõ nếu khác); tone C không
+  thấp hơn 0,499; creak/other metrics không giảm; QA eval so cùng bộ (thật vs synth).
+- Nếu trượt cổng vì tradeoff tự nhiên/độ rõ, báo số + cho thầy nghe A/B, không tự nhận đạt.
+- Trước khi live/export: ONNX static NFE xuất được, seed cố định cho kết quả lặp lại, kiểm
+  parity PyTorch↔ONNX; chưa cần đợt này.
+
+## 7. Rủi ro & tradeoff
+
+- **Chậm hơn:** NFE 8 + U-Net ~10–16 M ⇒ RTF cao hơn v2 (chưa đo). Người dùng đã nói ưu tiên
+  tự nhiên; vẫn cần báo RTF thực sau probe; nếu quá chậm có thể giảm NFE/hidden sau khi nghe.
+- **Tất định/ONNX:** CFM vốn ngẫu nhiên; chế độ production dùng seed cố định + NFE cố định
+  (unroll tĩnh). Chất lượng có thể phụ thuộc seed; cần kiểm vài seed. Streaming khó hơn.
+- **Dữ liệu ít, style Q&A chỉ ~1,8 h:** nguy cơ Q&A overfit/không đủ tự nhiên. Giải pháp:
+  oversample, reference prompt, cân bằng nguồn, bổ sung Trà Đàm sau diarization; giữ QA eval.
+- **Reference encoder** có thể học nội dung thay vì style; dùng global pooling, bottleneck,
+  ref khác parent, dropout, kiểm bằng nghe/đo; nếu không ổn, bỏ ref dùng style ID + preset
+  register.
+- **Register vẫn khó** nếu không có reference: text/style không dự đoán được vùng F0 của từng
+  talk. Vì vậy reference prompt được khuyến nghị, hoặc chấp nhận một vùng giọng trung bình
+  của thầy (≤0,5 st so với thật) sau khi cân bằng nguồn.
+- **Long pause** có thể sinh pause quá dài/không đúng chỗ; cần cổng pause F1, giới hạn mềm
+  (cap khi suy luận, không cap khi train) và nghe.
+- **CFM/GAN training** có thể không ổn định hoặc tốn thời gian; bắt đầu bằng probe nhỏ, giữ
+  fallback v2; không xoá/mất model cũ.
+- **Âm thanh nguồn** có giới hạn tự nhiên (thu hiện trường, giọng thầy có lúc khàn/creak);
+  không nên "làm mượt" quá mức làm mất chất thật; copy-synth cho thấy Vocos ổn nên chưa đổi.
+- **Giấy phép/triển khai:** giữ Vocos MIT; không dùng weights F5 CC-BY-NC hay VieNeu làm nền
+  sản phẩm khi chưa rõ; nếu dùng VieNeu/ZeroTTS chỉ để nghe thử/đối chiếu nội bộ.
+
+## 8. Kế hoạch thực thi & mốc
+
+| Mốc | Việc | Đầu ra/điều kiện dừng |
+|---|---|---|
+| M0 (xong 28/12) | Chẩn đoán; audit tool; copy-synth; long manifest; thiết kế này | Số + tài liệu + test |
+| M1 | Viết config/model `v3_cfm_style` (encoder+duration+prosody+CFM U-Net, style ID; ref sau); unit test shape; probe 60–100 bước batch 2/4/8 trên crop 4–8 s | s/bước, RAM MPS, loss ổn định; quyết định batch/crop |
+| M2 | Pilot 5–10k bước (có/không CFM, có/không long pause nếu tách được); chấm naturalness + CER | So clean20 bằng bảng §6; quyết định train tiếp |
+| M3 | Train dài 20–30k + fine-tune long context/style/Q&A; thêm ref prompt nếu cần | Cổng §6 + nghe A/B |
+| M4 | Thầy/user nghe; sửa; nếu đạt mới bàn export/ONNX/deploy | Quyết định chuyển live |
+
+Ghi chú: chưa hứa số bước/thời gian chính xác trước probe. Mỗi lần train đều giữ checkpoint,
+log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu này/VIENMINH_SMALL.
+
+## 9. Đã làm trong vòng 28/12 (chưa train model mới)
+
+- Thêm `tools/vienminh_naturalness_audit.py` (+ test) — bộ đo chẩn đoán ở §2.2; kết quả
+  `artifacts/naturalness_2026_12_28/{clean20,old19,copy_synth_vs_real}.json`.
+- Thêm `tools/vienminh_copy_synth.py` (+ test chưa có; tool dùng một lần) — tách lỗi vocoder.
+- Thêm `tools/vienminh_build_long_manifest.py` (+ test) — sinh long manifest + QA eval; số ở
+  §2.1/§5.1.
+- Đo F0 toàn val, so raw/nr95, thống kê theo video/style.
+- **Chưa:** sửa code model, chưa train, chưa nghe tay, chưa export/deploy, chưa chạy baseline
+  VieNeu/ZeroTTS.
+
+## 10. Câu hỏi mở cần thầy/user xác nhận (không chặn vòng sau)
+
+1. "Bản gốc" là giọng thật của thầy trong audio hay một bản TTS cũ? (đề xuất: giọng thật).
+2. Có muốn UI có hai chế độ rõ ràng **Giảng Pháp / Trả lời Phật tử** + chọn mẫu giọng thầy
+   3–6 s không? (đề xuất: có; mặc định preset, có thể để trống).
+3. Có chấp nhận thời gian sinh chậm hơn đáng kể (NFE 8) không? (đề xuất: có, theo ưu tiên tự
+   nhiên; vẫn báo RTF thực).
+4. Có cần giữ đúng 48 kHz/ONNX ngay từ đầu không? (đề xuất: 24 kHz trước, 48 kHz để sau).
+
+## 11. Tham khảo nhanh (không phải chân lý cho dữ liệu này)
+
+- Vocos (MIT): https://github.com/gemelo-ai/vocos — đã dùng; copy-synth ở §2.3.
+- Matcha-TTS (flow matching, NAR): https://github.com/shivammehta25/Matcha-TTS
+- F5-TTS (flow matching, zero-shot; weights CC-BY-NC): https://github.com/SWivid/F5-TTS
+- Vi-F5-TTS: https://huggingface.co/danhtran2mind/Vi-F5-TTS (base F5; kiểm lại license trước
+  khi dùng bất kỳ mục đích nào)
+- VieNeu-TTS v3 Turbo (Apache-2.0 theo repo/HF; đã cache local):
+  https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo — ứng viên baseline/teacher nghe thử.
+- ZeroTTS (MIT theo docs repo; đã cache local): https://huggingface.co/zeroweight-ai/ZeroTTS —
+  baseline zero-shot; kiểm nguồn license trước khi dùng thực tế.
+- Số liệu paper/model card trong khảo sát 28/12 là **tham khảo**; chưa tái lập trên dữ liệu
+  thầy. Không dùng chúng làm cổng hay lý do thay đổi đích đo.
+
+---
+
+*Liên quan:* `docs/VIENMINH_SMALL.md` (dữ liệu/train hiện tại), `docs/VIENMINH_LABELS.md`
+(nhãn), `docs/EVAL_TOOLS.md` (thước đo cũ), `docs/ACOUSTIC_V2.md` (thiết kế v2),
+`docs/handoff/TRANG_THAI.md` (trạng thái chung).

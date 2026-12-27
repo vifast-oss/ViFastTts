@@ -1,7 +1,9 @@
 # Viên Minh small — dữ liệu, huấn luyện, chấm
 
-Trạng thái cập nhật: **26/12/2026** (đã dừng p75; bản mới: 19-talk sạch nhãn +
-audio nr95 **train đủ 20k**, `best.pt` @16k — xem mục cuối; **model để nội bộ, không công khai**). Đây là
+Trạng thái cập nhật: **28/12/2026** (đã dừng p75; bản mới: 19-talk sạch nhãn +
+audio nr95 **train đủ 20k**, `best.pt` @16k — xem mục cuối; sau phản hồi thầy đã chẩn đoán
+naturalness và chốt thiết kế `v3_cfm_style` ở `docs/VIENMINH_NATURAL_V3.md`, **chưa train model
+mới**; **model để nội bộ, không công khai**). Đây là
 nguồn trạng thái riêng cho giọng Hòa thượng Viên Minh; số đo ASR/đối chiếu nằm ở
 `docs/ASR_CROSSCHECK.md`; chi tiết kiểm nhãn ở `docs/VIENMINH_LABELS.md`.
 
@@ -781,3 +783,28 @@ Cùng bộ val nr95 (300 clip) / holdout nr95 (60 clip), cùng thước, cùng s
 - Đọc kèm: không bản nào thắng toàn diện giữa val, holdout CER, nền, creak; quyết
   định cuối bằng nghe A/B (`clean20` vs `clean_best` trước, `final_old` để so
   nền rè). Chưa nghe tay, chưa deploy/export/release.
+
+## Hướng tự nhiên sau phản hồi thầy (28/12/2026)
+
+- **Phản hồi:** sau khi nghe bản sạch 20k, thầy thấy **đỡ rè, chất lượng cao hơn nhiều**
+  nhưng **giọng không tự nhiên như giảng Pháp**; yêu cầu mới: thiết kế kiến trúc riêng
+  (có thể bổ sung style hoặc làm kiến trúc mới), ưu tiên **giọng chân thực/tự nhiên** giống
+  hoặc tốt hơn bản gốc cho **giảng Pháp** và **trả lời Phật tử**, **không ưu tiên tốc độ**.
+- **Chẩn đoán 28/12** (chi tiết + bảng số + thiết kế: `docs/VIENMINH_NATURAL_V3.md`):
+  - `clean20` free-run 60 clip holdout, so cặp với thật: F0 median +1,48 st (val 1.032 clip:
+    +0,96 st), F0 |slope| 1,68×, âm tiết/s +20 %, pause nội bộ 0,25 so với 0,70, HF ratio
+    0,034 so với 0,087, HNR −1,15 so với +1,58 dB — tức **thiếu nhịp nghỉ, F0 lệch, mel tối/mờ**.
+  - **Không phải lỗi Vocos:** copy-synth mel thật → Vocos giữ nguyên F0/nhịp/pause/HF/HNR
+    (bảng §2.3 thiết kế). Lỗi nằm ở acoustic model + nhãn.
+  - **Nhãn đang cắt pause ở 60 frame (0,64 s)**: parent gốc có 14.651 pause >0,64 s; segment
+    không có gap >60. Đã dựng long manifest (ghép parent, khôi phục gap thật):
+    `manifests/natural/train_long_nr95.jsonl` 6.455 row / 16,76 h (12.385 gap >60),
+    `qa_eval_long_nr95.jsonl` 167 row Q&A giữ riêng (20 % parent, seed 42), val 338, holdout 802.
+  - F0 theo video dao động 129–163 Hz; `tAQvveMfHho` chiếm ~32 % parent và ~162,6 Hz; Q&A thật
+    chậm hơn ~7 %, F0 thấp hơn ~0,85 st so với giảng Pháp → cần style/register + cân bằng nguồn.
+- **Thiết kế chọn:** `v3_cfm_style` (NAR, giữ frontend + Vocos): style ID + reference audio
+  prompt, prosody planner (register + phrase F0 + tone DCT + pause dài), **CFM decoder**
+  (OT-CFM, NFE 8) thay decoder L1; ước tính 18–25 M tham số. Chưa viết model/train.
+- **Tool mới (local artifacts):** `tools/vienminh_naturalness_audit.py`,
+  `tools/vienminh_copy_synth.py`, `tools/vienminh_build_long_manifest.py`;
+  số ở `artifacts/naturalness_2026_12_28/`. Việc kế tiếp: probe M1 (RAM/s/bước) rồi pilot.

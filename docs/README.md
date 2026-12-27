@@ -1,6 +1,6 @@
 # Tài liệu ViFastTts — bản đồ & trạng thái
 
-> **Cập nhật:** 29/10/2026 · **Trạng thái hiện hành:** xem `docs/handoff/TRANG_THAI.md`.
+> **Cập nhật:** 28/12/2026 · **Trạng thái hiện hành:** xem `docs/handoff/TRANG_THAI.md`.
 > Đây là **trang mục lục duy nhất** cho toàn bộ `docs/`. Khi có mâu thuẫn, thứ tự ưu tiên:
 > `TRANG_THAI.md` (trạng thái) → `docs/README.md` (mục lục) → tài liệu chuyên đề đang hiệu lực
 > → tài liệu tham chiếu → `docs/archive/` (lịch sử, không dùng để quyết định).
@@ -21,6 +21,7 @@
 | Đối chiếu ASR mới với caption YouTube (Viên Minh) | `docs/ASR_CROSSCHECK.md` |
 | Dữ liệu/train/chấm bản Viên Minh small | `docs/VIENMINH_SMALL.md` |
 | Kiểm nhãn caption & sửa trang so sánh Viên Minh | `docs/VIENMINH_LABELS.md` |
+| Chẩn đoán & thiết kế giọng tự nhiên Viên Minh (v3) | `docs/VIENMINH_NATURAL_V3.md` |
 | Train lại N0 | `docs/TRAINING_N0.md` |
 | Triển khai ONNX/demo | `docs/handoff/N0_DEPLOY.md` |
 | Xem quyết định Q | `docs/Q_ONSET.md` |
@@ -99,6 +100,9 @@
 | `docs/YOUTUBE_DATASET.md` | `vifasttts youtube-fetch` và giấy phép dữ liệu |
 | `docs/ASR_CROSSCHECK.md` | Pilot 22/12/2026: Cohere 2.0/Eliana/Qwen vs caption; quyết định chỉ đối chiếu, chưa thay caption |
 | `docs/VOCODER_VOCOS.md` | Vocos pretrained + fine-tune, quy trình chốt (N0 dùng pretrained) |
+| `docs/VIENMINH_SMALL.md` | Dữ liệu, huấn luyện, chấm bản Viên Minh small (19-talk, clean/nr95, 14k–20k) |
+| `docs/VIENMINH_LABELS.md` | Kiểm/sửa nhãn caption, ranh giới, geometry Viên Minh |
+| `docs/VIENMINH_NATURAL_V3.md` | Chẩn đoán naturalness 28/12/2026 + thiết kế `v3_cfm_style` (style, prosody, CFM, pause dài); chưa triển khai model |
 
 ### 2.4 Nghiên cứu & tham chiếu
 
