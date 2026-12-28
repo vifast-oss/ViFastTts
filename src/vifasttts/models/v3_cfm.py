@@ -111,13 +111,19 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
         h = int(m["hidden_size"])
         self.arch = ARCH_V3
         self.use_postnet = False
+        # v3 dùng postnet như *mel refiner* (residual trên mel flow), không thay decoder.
+        # Khi tắt (mặc định) giữ state_dict y hệt v3 cũ; khi bật, khởi tạo 0 ⇒ bản đầu identity.
+        self.use_mel_refiner = bool(m.get("use_postnet", False))
         self.style_conditioning = bool(config.get("input", {}).get("style_conditioning", True))
         self.num_styles = int(m.get("num_styles", 2))
         self.flow_nfe = int(m.get("flow_nfe", 8))
         self.flow_layers = int(m.get("flow_layers", 4))
         self.f0_film = bool(m.get("f0_film", False))
-        # bỏ postnet (v3 dùng CFM; tránh tham số chết + lệch state_dict)
-        if hasattr(self, "postnet"):
+        # bỏ postnet (v3 dùng CFM; tránh tham số chết + lệch state_dict) — trừ khi bật refiner.
+        if self.use_mel_refiner and hasattr(self, "postnet"):
+            nn.init.zeros_(self.postnet[-1].weight)
+            nn.init.zeros_(self.postnet[-1].bias)
+        elif hasattr(self, "postnet"):
             del self.postnet
         # decoder cũ (L1) → backbone velocity; `mel` (Linear H→n_mels) dùng làm đầu ra v.
         if self.f0_film:
@@ -159,6 +165,13 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
             hidden = self.decoder(hidden, frame_mask)
         velocity = self.mel(hidden)
         return velocity * frame_mask.unsqueeze(-1)
+
+    def _refine_mel(self, mel: torch.Tensor, frame_mask: torch.Tensor) -> torch.Tensor:
+        """Residual postnet trên mel flow; mask pad sau refiner để pad không bị kéo."""
+        if not self.use_mel_refiner:
+            return mel
+        refined = mel + self.postnet(mel.transpose(1, 2)).transpose(1, 2)
+        return refined * frame_mask.to(refined.dtype).unsqueeze(-1)
 
     def _sample_mel(
         self,
@@ -391,8 +404,9 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
             velocity = self._velocity(x_t, conditioning, frame_mask, t, style_vec,
                                       f0_cond=f0_cond)
             x1_pred = (x_t - t_view * velocity) * mask
+            mel_pred = self._refine_mel(x1_pred, frame_mask) if self.use_mel_refiner else x1_pred
             outputs.update({
-                "mel": x1_pred,
+                "mel": mel_pred,
                 "flow_vel": velocity,
                 "flow_target": (noise - target) * mask,
                 "flow_t": t,
@@ -402,5 +416,7 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
             mel = self._sample_mel(conditioning, frame_mask, style_vec,
                                    self.flow_nfe if flow_nfe is None else flow_nfe, flow_seed,
                                    f0_cond=f0_cond)
+            if self.use_mel_refiner:
+                mel = self._refine_mel(mel, frame_mask)
             outputs["mel"] = mel
         return outputs

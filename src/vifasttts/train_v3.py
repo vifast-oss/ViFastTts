@@ -114,10 +114,10 @@ def _warm_start_v3_from_v2(model, checkpoint: dict) -> dict[str, list[str]]:
 
 
 def _load_v3_state_allow_new(model, state: dict) -> dict[str, list[str]]:
-    """Nạp v3 → v3, cho phép thiếu đúng các module FiLM mới (`decoder.films.*`).
+    """Nạp v3 → v3, cho phép thiếu đúng module mới (`decoder.films.*`, `postnet.*`).
 
-    Dùng khi fine-tune FiLM từ checkpoint v3 cũ: giữ nguyên trọng số base, FiLM zero-init;
-    mọi key lạ/khác shape đều raise để không load chéo ngầm.
+    Dùng khi fine-tune FiLM/mel-refiner từ checkpoint v3 cũ: giữ nguyên trọng số base, module
+    mới zero-init; mọi key lạ/khác shape đều raise để không load chéo ngầm.
     """
     import torch
 
@@ -132,9 +132,12 @@ def _load_v3_state_allow_new(model, state: dict) -> dict[str, list[str]]:
             target[key].copy_(value.to(target[key].device, dtype=target[key].dtype))
             loaded.append(key)
     missing = set(target) - set(loaded)
-    not_film = sorted(key for key in missing if not key.startswith("decoder.films."))
-    if skipped or not_film:
-        raise ValueError(f"Nạp v3 không khớp: thiếu {not_film}, lạ/lệch {sorted(skipped)}")
+    not_new = sorted(
+        key for key in missing
+        if not key.startswith(("decoder.films.", "postnet."))
+    )
+    if skipped or not_new:
+        raise ValueError(f"Nạp v3 không khớp: thiếu {not_new}, lạ/lệch {sorted(skipped)}")
     return {"loaded": loaded, "new": sorted(missing)}
 
 
@@ -263,7 +266,20 @@ def train_slot_v3(
     model.to(resolved_device)
     model.train()
     freeze_base = bool(training.get("freeze_base", False))
-    if freeze_base:
+    trainable_prefixes = training.get("trainable_prefixes")
+    trainable: list | None = None
+    if trainable_prefixes:
+        prefixes = tuple(str(prefix) for prefix in trainable_prefixes)
+        trainable = []
+        for name, param in model.named_parameters():
+            param.requires_grad = name.startswith(prefixes)
+            if param.requires_grad:
+                trainable.append(param)
+        if not trainable:
+            raise ValueError(f"trainable_prefixes={prefixes} không khớp tham số nào")
+        print(f"[v3] chỉ train tiền tố {prefixes}: {len(trainable)} tensor "
+              f"({sum(p.numel() for p in trainable)} tham số)")
+    elif freeze_base:
         trainable = []
         for name, param in model.named_parameters():
             param.requires_grad = name.startswith("decoder.films.")
@@ -294,7 +310,7 @@ def train_slot_v3(
         factor = min_lr_ratio + (1.0 - min_lr_ratio) * 0.5 * (1.0 + math.cos(math.pi * progress))
         return base_lr * factor
 
-    optimizer = AdamW(trainable if freeze_base else model.parameters(), lr=base_lr,
+    optimizer = AdamW(trainable if trainable is not None else model.parameters(), lr=base_lr,
                       weight_decay=float(training.get("weight_decay", 1e-4)))
     start_step = 0
     best_val = float("inf")

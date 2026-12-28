@@ -20,7 +20,7 @@ TINY = {
     "model": {
         "component_dim": 8, "hidden_size": 16, "encoder_layers": 1, "decoder_layers": 1,
         "attention_heads": 2, "ffn_size": 32, "conv_kernel_size": 3, "dropout": 0.0,
-        "duration_layers": 1, "variance_layers": 1, "use_phonation": False, "use_postnet": True,
+        "duration_layers": 1, "variance_layers": 1, "use_phonation": False, "use_postnet": False,
         "role_dim": 4, "segment_mlp_layers": 2, "flow_layers": 1, "num_styles": 2, "flow_nfe": 2,
     },
     "vocoder_training": {"hidden": 8},
@@ -58,6 +58,31 @@ def test_factory_va_khong_con_postnet():
     assert model.arch == ARCH_V3
     assert not any(key.startswith("postnet.") for key in model.state_dict())
     assert "flow_in.weight" in model.state_dict()
+
+
+def test_mel_refiner_bat_dau_identity_va_co_gradient():
+    """`use_postnet` trên v3 = residual mel refiner; khởi tạo 0 thì đầu ra y hệt flow."""
+    cfg = {**TINY, "model": {**TINY["model"], "use_postnet": True}}
+    torch.manual_seed(0)
+    model = build_model(cfg, VOCAB, ARCH_V3).train()
+    assert model.use_mel_refiner and hasattr(model, "postnet")
+    mel = torch.randn(2, 5, 20)
+    mask = torch.ones(2, 5)
+    assert torch.allclose(model._refine_mel(mel, mask), mel)
+    target = torch.randn(1, TOTAL, 20)
+    out = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                style=torch.tensor([0]), mel_target=target, flow_t=torch.tensor([0.5]))
+    out["mel"].sum().backward()
+    assert model.postnet[-1].weight.grad is not None
+
+
+def test_load_v3_cho_phep_postnet_moi():
+    """Fine-tune mel-refiner từ checkpoint v3 không postnet: thiếu postnet.* hợp lệ."""
+    base = _model()
+    cfg = {**TINY, "model": {**TINY["model"], "use_postnet": True}}
+    refiner = build_model(cfg, VOCAB, ARCH_V3)
+    report = _load_v3_state_allow_new(refiner, base.state_dict())
+    assert report["new"] and all(key.startswith("postnet.") for key in report["new"])
 
 
 def test_warm_start_v2_giu_encoder_bo_decoder_flow():

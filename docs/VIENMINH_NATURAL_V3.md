@@ -513,6 +513,14 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     pause (model long-pause mở gap dài); short60 cần model/preset gap ngắn riêng, không
     phải hạ ngưỡng hay tăng NFE. NFE2 trên long20 cũng không hơn NFE4 (HNR 0,55,
     slope 594, centroid 525) ⇒ giữ NFE4.
+  - **Mel refiner/postnet (28/12, không chọn):** bật `use_postnet` trên v3 = residual
+    postnet trên mel flow (zero-init, identity lúc đầu); `trainable_prefixes: [postnet.]`
+    để đóng băng base. Từ ck12000 long-pause, 20 dài:
+    - frozen 2k: HNR **0,62** (base 0,54) nhưng slope **667** (base 491), centroid 546,
+      pause 3,32 s; val_flow 0,3833 (bằng base), val mel 0,2403.
+    - joint 500: HNR 0,86 nhưng slope 659, centroid 478, pause 3,85 s, val_flow 0,3913.
+    ⇒ postnet đẩy HNR lên nhưng kéo độ dốc/độ sáng và pause xấu; **không chọn**; giữ
+    ck12000 long-pause không postnet. Code flag mặc định tắt, có test.
   - Cổng dài: F0 đạt; HNR **+0,54 ≥ +0,5 đạt**; slope **0,99×**; pause tổng/rate/duration đạt;
     pause count 6,00 vs 5,40 (hơi nhiều), centroid còn tối −66 Hz, HF thiếu 0,02.
     QA: HNR/pause/rate/phổ đạt; F0 tùy reference. **Chưa nghe tay/thầy** nên chưa chốt.
