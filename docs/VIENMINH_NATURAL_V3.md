@@ -506,6 +506,13 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
       Ref 141,6 Hz cho HNR 1,45/slope 568 nhưng F0 cao hơn 20 clip đầu +2,05 st. Hạ F0
       bằng WORLD làm giảm HNR ⇒ reference phải chọn đúng vùng giọng thầy, không chỉ
       “trung bình toàn video”; đây vẫn là workaround, chưa phải reference encoder.
+    - **Raw vs reference shift (28/12):** raw (không shift) dài: F0 149,3 Hz, HNR 0,47,
+      slope 646, centroid 514; có ref 130,1 Hz: F0 129,9, HNR 0,54, slope 491,
+      centroid 556. Raw QA: F0 145,4, HNR 0,52, slope 718, centroid 404; ref 141,6:
+      F0 140,4, HNR 1,45, slope 568, centroid 422; ref 126,1: F0 128,9, HNR 0,90.
+      ⇒ shift WORLD không chỉ đổi F0: nó còn **tăng HNR/độ dốc/centroid** so với raw,
+      và vùng F0 reference quyết định mức tăng. Đây là lý do reference đang là đường
+      chính, chưa thể bỏ bằng F0 head nội tại yếu.
   - short60 (mảnh câu, thật rate 3,83; dùng chung speed 0,75 + ref dài): F0 +0,39 st,
     HNR **+1,01**, nhưng pause 2,22/1,16 s vs 0,70/0,16 s, rate 2,62 vs 3,83,
     centroid 437 vs 671, slope 822 vs 556 ⇒ **trượt short** do câu ngắn cần speed/ref
