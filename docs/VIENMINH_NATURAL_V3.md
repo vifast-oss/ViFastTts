@@ -541,6 +541,16 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     duration 1,88 vs 2,41 s. ⇒ cap/gate chỉnh được phân bố pause nhưng đánh đổi HNR/nhịp;
     short60 cần model/preset gap ngắn riêng (train), không phải chỉ inference. Cap giữ
     mặc định 0, có test; không ảnh hưởng long/QA.
+  - **Short-gap model train riêng (28/12, dừng ở ck500, không chọn):** fine-tune v3 từ base
+    ck8000 trên `train_dur_seg_slot4_filt_nr95_style.jsonl` (21k mảnh, thêm style theo
+    parent/video; 220 row thiếu gán giang_phap), val short 1032, không long-pause
+    (`pause_gap .5`, `pause_pos_weight 3.0`), config `vienminh_v3_cfm_short_model.yaml`.
+    ck500 val_flow 0,4103; short60: F0 127,87 (khớp), pause **1,18/0,19 s/mean 0,09**
+    (thật 0,70/0,16/0,09), rate **4,07** (thật 3,83), duration 2,24 (thật 2,41) — nhưng
+    HNR **−0,18**, slope 1348, centroid 509, HF 0,03. So với long-pause ck12000 short
+    (HNR 1,01 nhưng pause 2,22/1,16): short model sửa pause/rate/F0 nhưng phá HNR/độ dốc.
+    ⇒ không có một checkpoint vừa đúng pause vừa HNR cho short; cần loss/data HNR riêng.
+    Đã dừng train ở ck500; bản long/QA giữ nguyên.
   - Cổng dài: F0 đạt; HNR **+0,54 ≥ +0,5 đạt**; slope **0,99×**; pause tổng/rate/duration đạt;
     pause count 6,00 vs 5,40 (hơi nhiều), centroid còn tối −66 Hz, HF thiếu 0,02.
     QA: HNR/pause/rate/phổ đạt; F0 tùy reference. **Chưa nghe tay/thầy** nên chưa chốt.
