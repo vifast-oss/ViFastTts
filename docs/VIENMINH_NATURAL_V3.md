@@ -501,6 +501,11 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     vs 509, centroid 422 vs 392, HF 0,05 vs 0,04, pause 6,25/3,29 s vs 6,00/3,07 s,
     rate **2,83 vs 2,90**, duration 9,87 vs 9,55 s. QA đạt HNR/pause/rate/phổ; F0 phụ thuộc
     reference (ref 20–39 của cùng video có F0 TB 141,6; 20 clip đầu thấp hơn).
+    - **Trade reference F0 QA (28/12):** dùng ref 20 clip QA đầu (126,1 Hz): F0 128,85
+      (+0,58 st) nhưng HNR tụt **0,90**, slope **696**, centroid 429, pause 6,40/3,28 s.
+      Ref 141,6 Hz cho HNR 1,45/slope 568 nhưng F0 cao hơn 20 clip đầu +2,05 st. Hạ F0
+      bằng WORLD làm giảm HNR ⇒ reference phải chọn đúng vùng giọng thầy, không chỉ
+      “trung bình toàn video”; đây vẫn là workaround, chưa phải reference encoder.
   - short60 (mảnh câu, thật rate 3,83; dùng chung speed 0,75 + ref dài): F0 +0,39 st,
     HNR **+1,01**, nhưng pause 2,22/1,16 s vs 0,70/0,16 s, rate 2,62 vs 3,83,
     centroid 437 vs 671, slope 822 vs 556 ⇒ **trượt short** do câu ngắn cần speed/ref
