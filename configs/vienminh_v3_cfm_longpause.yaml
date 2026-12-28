@@ -154,8 +154,9 @@ loss_weights:
   pause_mass_clip_frames: 240.0
 inference:
   # Checkpoint long-pause ck12000: audit 20 dài + 20 QA với gate 0,9, speed 0,75,
-  # NFE4, reference WORLD cho F0; alpha 1,5 cho centroid/HF gần thật nhất.
-  sharpen_alpha: 1.5
+  # NFE4, reference WORLD cho F0. Giảng Pháp: alpha 1,75 (slope 491 vs thật 496,
+  # HNR +0,54, centroid 556); trả lời Phật tử: dùng alpha 1,5 (HNR 1,45; slope 568).
+  sharpen_alpha: 1.75
   pause_mode: model
   style: giang_phap
   flow_seed: 0

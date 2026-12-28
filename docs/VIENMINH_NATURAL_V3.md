@@ -488,14 +488,15 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   Code `slot_losses_v3(..., pause_min_frames=)` + test; mặc định 0 = hành vi cũ.
   Gate sau fine-tune có phân bố thấp hơn (mean 0,56 trên 20 dài): dùng **gate_threshold 0,9**
   để lọc vi-nghỉ (còn 5,25–6,25 pause/clip) và **speed 0,75** cho nhịp giảng Pháp.
-- **Kết quả final (ck12000 long-pause, NFE4, alpha1,5, gate0,9, speed0,75, reference WORLD):**
-  - 20 dài: F0 **−0,07 st** (mean +0,25), HNR **+0,56** (clean20 +0,14; thật 1,52),
-    |slope| 541 vs 496, centroid 542 vs 622, HF 0,07 vs 0,09, pause **6,00 vs 5,40**,
-    tổng pause **3,31 vs 3,28 s**, pause TB 0,57 vs 0,65, rate **2,73 vs 2,65**,
+- **Kết quả final (ck12000 long-pause, NFE4, gate0,9, speed0,75, reference WORLD;
+  giảng Pháp alpha1,75, trả lời alpha1,5):**
+  - 20 dài (alpha1,75): F0 **−0,06 st** (mean +0,27), HNR **+0,54** (clean20 +0,14; thật 1,52),
+    |slope| **491 vs 496**, centroid 556 vs 622, HF 0,07 vs 0,09, pause **6,00 vs 5,40**,
+    tổng pause **3,30 vs 3,28 s**, pause TB 0,57 vs 0,65, rate **2,73 vs 2,65**,
     duration 9,43 vs 9,69 s. So với clean20 (F0 +1,29; HNR +0,14; slope 170;
     centroid 367; HF 0,03; pause 2,20/0,36 s; rate 4,58), bản long-pause gần thật hơn
     tất cả các trục, HNR cũng cao hơn.
-  - 20 QA (style `tra_loi`, ref QA target 141,6 Hz): F0 140,4 Hz — ref khớp target nhưng
+  - 20 QA (style `tra_loi`, alpha1,5, ref QA target 141,6 Hz): F0 140,4 Hz — ref khớp target nhưng
     **cao hơn 20 clip QA đầu (126,1 Hz) +2,05 st**; HNR **1,45** (thật 1,84), slope 568
     vs 509, centroid 422 vs 392, HF 0,05 vs 0,04, pause 6,25/3,29 s vs 6,00/3,07 s,
     rate **2,83 vs 2,90**, duration 9,87 vs 9,55 s. QA đạt HNR/pause/rate/phổ; F0 phụ thuộc
@@ -504,8 +505,8 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     HNR **+1,01**, nhưng pause 2,22/1,16 s vs 0,70/0,16 s, rate 2,62 vs 3,83,
     centroid 437 vs 671, slope 822 vs 556 ⇒ **trượt short** do câu ngắn cần speed/ref
     riêng; không dùng chung preset giảng Pháp dài. 
-  - Cổng dài: F0 đạt; HNR **+0,56 ≥ +0,5 đạt**; slope 1,09×; pause tổng/rate/duration đạt;
-    pause count 6,00 vs 5,40 (hơi nhiều), centroid còn tối −80 Hz, HF thiếu 0,02.
+  - Cổng dài: F0 đạt; HNR **+0,54 ≥ +0,5 đạt**; slope **0,99×**; pause tổng/rate/duration đạt;
+    pause count 6,00 vs 5,40 (hơi nhiều), centroid còn tối −66 Hz, HF thiếu 0,02.
     QA: HNR/pause/rate/phổ đạt; F0 tùy reference. **Chưa nghe tay/thầy** nên chưa chốt.
   - Cấu hình/đường chạy: `configs/vienminh_v3_cfm_longpause.yaml` +
     `runs/acoustic_vienminh_v3_long_pause/ckpt_12000.pt`; reference F0 vẫn qua
