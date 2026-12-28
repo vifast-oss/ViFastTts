@@ -157,6 +157,9 @@ inference:
   # NFE4, reference WORLD cho F0. Giảng Pháp: alpha 1,75 (slope 491 vs thật 496,
   # HNR +0,54, centroid 556); trả lời Phật tử: dùng alpha 1,5 (HNR 1,45; slope 568).
   sharpen_alpha: 1.75
+  sharpen_alpha_by_style:
+    giang_phap: 1.75
+    tra_loi: 1.5
   pause_mode: model
   style: giang_phap
   flow_seed: 0

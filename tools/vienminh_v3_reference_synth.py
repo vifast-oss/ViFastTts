@@ -87,9 +87,16 @@ def main() -> None:
         inference["flow_nfe"] = args.flow_nfe
     if args.sharpen_alpha is not None:
         inference["sharpen_alpha"] = args.sharpen_alpha
+        inference["sharpen_alpha_by_style"] = {}  # cờ dòng lệnh thắng mapping style
     speed = float(args.speed if args.speed is not None else inference.get("speed", 1.0))
     gate_threshold = float(args.gate_threshold if args.gate_threshold is not None
                            else inference.get("gate_threshold", 0.5))
+    style_name = args.style or str(inference.get("style", "giang_phap"))
+    effective_alpha = float(
+        args.sharpen_alpha if args.sharpen_alpha is not None
+        else (inference.get("sharpen_alpha_by_style") or {}).get(
+            style_name, inference.get("sharpen_alpha", 0.0)) or 0.0
+    )
     # Mặc định reference prompt dùng F0 shift qua WORLD, không bật model f0_shift_st (yếu).
     rows = _load_texts(Path(args.texts if args.texts else args.manifest))
     out_dir = Path(args.out_dir)
@@ -128,7 +135,7 @@ def main() -> None:
         "config": args.config, "checkpoint": args.checkpoint,
         "reference_files": [str(p) for p in refs],
         "target_hz": target_hz, "style": inference.get("style"),
-        "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": inference.get("sharpen_alpha"),
+        "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": effective_alpha,
         "gate_threshold": gate_threshold, "speed": speed,
         "clips": clips,
     }

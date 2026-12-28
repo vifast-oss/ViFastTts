@@ -512,6 +512,8 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     `runs/acoustic_vienminh_v3_long_pause/ckpt_12000.pt`; reference F0 vẫn qua
     `tools/vienminh_v3_reference_synth.py` (WORLD), chưa phải reference encoder nội tại.
     `gate_threshold`/`speed` đọc trong tool reference; Synthesizer/CLI vẫn nhận qua tham số.
+    `inference.sharpen_alpha_by_style` chọn alpha theo style (giảng 1,75; trả lời 1,5),
+    `Synthesizer` đọc mapping; `--sharpen-alpha` vẫn thắng mapping khi cần so sánh.
 - **Chưa:** nghe tay, CER 60 clip v3, reference encoder nội tại, F0 register, export/deploy,
   baseline VieNeu/ZeroTTS. `tools/vienminh_v3_reference_synth.py` là workaround reference;
   F0 register nội tại của model chưa đạt.

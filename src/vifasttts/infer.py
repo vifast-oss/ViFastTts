@@ -130,7 +130,12 @@ class Synthesizer:
         validate_config(config, "acoustic")
         self.config = config
         inference = config.get("inference", {}) if isinstance(config, dict) else {}
-        self.default_sharpen_alpha = float(inference.get("sharpen_alpha", 0.0) or 0.0)
+        style_name = str(inference.get("style", "giang_phap"))
+        alpha_by_style = inference.get("sharpen_alpha_by_style") or {}
+        # v3 long-pause: giảng Pháp và trả lời cần độ nét khác nhau; style chọn alpha.
+        self.default_sharpen_alpha = float(
+            alpha_by_style.get(style_name, inference.get("sharpen_alpha", 0.0)) or 0.0
+        )
         self.default_pause_mode = str(inference.get("pause_mode", "model"))
         self.flow_seed = (int(inference.get("flow_seed", 0))
                           if inference.get("flow_seed", 0) is not None else None)
@@ -138,7 +143,6 @@ class Synthesizer:
                          if inference.get("flow_nfe") is not None else None)
         self.f0_shift_st = float(inference.get("f0_shift_st", 0.0) or 0.0)
         self.style_id = 0
-        style_name = str(inference.get("style", "giang_phap"))
         from vifasttts.data.dataset_v2 import STYLE_IDS
         if style_name in STYLE_IDS:
             self.style_id = int(STYLE_IDS[style_name])
