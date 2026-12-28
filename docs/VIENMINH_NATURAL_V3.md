@@ -505,6 +505,14 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     HNR **+1,01**, nhưng pause 2,22/1,16 s vs 0,70/0,16 s, rate 2,62 vs 3,83,
     centroid 437 vs 671, slope 822 vs 556 ⇒ **trượt short** do câu ngắn cần speed/ref
     riêng; không dùng chung preset giảng Pháp dài. 
+  - **Gán ngưỡng gate theo độ dài (thử 28/12):** gate ck12000 trên short60 có mean 0,595;
+    số gate/clip ở ngưỡng 0,9 là 1,85, ở 0,99 còn 0,53 (thật 0,70 pause/clip). Đặt
+    gate 0,99 + speed 1,1 + alpha 1,5 cho short: pause count **0,68 vs 0,70** khớp,
+    nhưng pause tổng 0,42 vs 0,16 s (mean 0,33 vs 0,09), rate 4,62 vs 3,83, HNR 0,65,
+    centroid 521. Vậy ngưỡng gate đủ để khớp **số pause** nhưng không đủ khớp **độ dài**
+    pause (model long-pause mở gap dài); short60 cần model/preset gap ngắn riêng, không
+    phải hạ ngưỡng hay tăng NFE. NFE2 trên long20 cũng không hơn NFE4 (HNR 0,55,
+    slope 594, centroid 525) ⇒ giữ NFE4.
   - Cổng dài: F0 đạt; HNR **+0,54 ≥ +0,5 đạt**; slope **0,99×**; pause tổng/rate/duration đạt;
     pause count 6,00 vs 5,40 (hơi nhiều), centroid còn tối −66 Hz, HF thiếu 0,02.
     QA: HNR/pause/rate/phổ đạt; F0 tùy reference. **Chưa nghe tay/thầy** nên chưa chốt.
