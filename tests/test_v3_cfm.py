@@ -85,6 +85,16 @@ def test_load_v3_cho_phep_postnet_moi():
     assert report["new"] and all(key.startswith("postnet.") for key in report["new"])
 
 
+def test_pause_cap_frames_gioi_han_gap():
+    """Short preset: mọi gap dự đoán bị chặn trên bởi pause_cap_frames."""
+    model = _model()
+    out = model(FEATURES, durations=D_SYL, seg_durations=SEG, lead=LEAD,
+                gate_threshold=-1.0, pause_cap_frames=3, style=torch.tensor([0]))
+    gaps = out["slot_durations"][:, 1:].reshape(1, -1, 5)[..., 4]
+    assert gaps.max().item() <= 3
+    assert gaps.min().item() >= 1
+
+
 def test_warm_start_v2_giu_encoder_bo_decoder_flow():
     """Warm-start chỉ copy khối chung; decoder/mel/flow/style giữ khởi tạo mới."""
     v2 = build_model(TINY, VOCAB, ARCH_V2)

@@ -70,6 +70,8 @@ def main() -> None:
     parser.add_argument("--sharpen-alpha", type=float, default=None)
     parser.add_argument("--gate-threshold", type=float, default=None,
                         help="mặc định inference.gate_threshold (cao = lọc bớt vi-nghỉ)")
+    parser.add_argument("--pause-cap-frames", type=int, default=None,
+                        help="chặn trên gap frame (short preset; 0 = không chặn)")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--no-ref-shift", action="store_true",
                         help="chỉ synthesize, không dịch F0 (để so sánh)")
@@ -88,6 +90,8 @@ def main() -> None:
     if args.sharpen_alpha is not None:
         inference["sharpen_alpha"] = args.sharpen_alpha
         inference["sharpen_alpha_by_style"] = {}  # cờ dòng lệnh thắng mapping style
+    if args.pause_cap_frames is not None:
+        inference["pause_cap_frames"] = args.pause_cap_frames
     speed = float(args.speed if args.speed is not None else inference.get("speed", 1.0))
     gate_threshold = float(args.gate_threshold if args.gate_threshold is not None
                            else inference.get("gate_threshold", 0.5))
@@ -137,6 +141,7 @@ def main() -> None:
         "target_hz": target_hz, "style": inference.get("style"),
         "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": effective_alpha,
         "gate_threshold": gate_threshold, "speed": speed,
+        "pause_cap_frames": int(inference.get("pause_cap_frames", 0) or 0),
         "clips": clips,
     }
     out_json = Path(args.out_json) if args.out_json else out_dir / "reference_synth_summary.json"

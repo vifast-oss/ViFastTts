@@ -533,6 +533,14 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
     - joint 500: HNR 0,86 nhưng slope 659, centroid 478, pause 3,85 s, val_flow 0,3913.
     ⇒ postnet đẩy HNR lên nhưng kéo độ dốc/độ sáng và pause xấu; **không chọn**; giữ
     ck12000 long-pause không postnet. Code flag mặc định tắt, có test.
+  - **Short preset cap gap (28/12, không chọn):** thêm `pause_cap_frames` (v3, mặc định 0)
+    để chặn gap dài khi câu ngắn; config `configs/vienminh_v3_cfm_short.yaml` (gate 0,99,
+    speed 0,85, alpha1,5, cap20). Short60: F0 +0,55 st; pause count **0,55 vs 0,70**,
+    tổng **0,10 vs 0,16 s**, mean **0,08 vs 0,09** (khớp nhờ cap); nhưng HNR tụt **0,37**
+    (gate0,9/speed0,75: 1,01), slope 951 (thật 556), centroid 564, rate 4,29 (thật 3,83),
+    duration 1,88 vs 2,41 s. ⇒ cap/gate chỉnh được phân bố pause nhưng đánh đổi HNR/nhịp;
+    short60 cần model/preset gap ngắn riêng (train), không phải chỉ inference. Cap giữ
+    mặc định 0, có test; không ảnh hưởng long/QA.
   - Cổng dài: F0 đạt; HNR **+0,54 ≥ +0,5 đạt**; slope **0,99×**; pause tổng/rate/duration đạt;
     pause count 6,00 vs 5,40 (hơi nhiều), centroid còn tối −66 Hz, HF thiếu 0,02.
     QA: HNR/pause/rate/phổ đạt; F0 tùy reference. **Chưa nghe tay/thầy** nên chưa chốt.

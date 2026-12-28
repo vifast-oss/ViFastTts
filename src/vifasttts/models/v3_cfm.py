@@ -223,6 +223,7 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
         flow_seed: int | None = None,
         flow_nfe: int | None = None,
         f0_shift_st: float = 0.0,
+        pause_cap_frames: int = 0,
     ) -> dict[str, torch.Tensor]:
         """Giống v2 + `style`/`mel_target`/`flow_nfe`/`flow_seed`.
 
@@ -279,6 +280,9 @@ class ViFastTtsModelV3(ViFastTtsModelV2):
             if speed_value is not None:
                 gap = torch.round(gap.to(torch.float32) / speed_value).clamp_min(1).long()
             gap = torch.where(gate_prob > gate_threshold, gap, torch.zeros_like(gap))
+            if pause_cap_frames and pause_cap_frames > 0:
+                # Short preset: chặn gap dài của long-pause model khi câu/mảnh ngắn.
+                gap = torch.minimum(gap, torch.full_like(gap, int(pause_cap_frames)))
         else:
             gap = gaps.long()
 

@@ -142,6 +142,7 @@ class Synthesizer:
         self.flow_nfe = (int(inference["flow_nfe"])
                          if inference.get("flow_nfe") is not None else None)
         self.f0_shift_st = float(inference.get("f0_shift_st", 0.0) or 0.0)
+        self.pause_cap_frames = int(inference.get("pause_cap_frames", 0) or 0)
         self.style_id = 0
         from vifasttts.data.dataset_v2 import STYLE_IDS
         if style_name in STYLE_IDS:
@@ -327,6 +328,7 @@ class Synthesizer:
                         "style": torch.tensor([self.style_id], dtype=torch.long, device=self.device),
                         "flow_nfe": self.flow_nfe, "flow_seed": self.flow_seed,
                         "f0_shift_st": self.f0_shift_st,
+                        "pause_cap_frames": self.pause_cap_frames,
                     }
                 outputs = self.model(features, speed=speed_t,
                                      gate_threshold=gate_threshold, f0_scale=f0_scale, **extra)
