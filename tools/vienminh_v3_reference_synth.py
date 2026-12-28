@@ -64,9 +64,12 @@ def main() -> None:
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--out-json", default=None)
     parser.add_argument("--style", default=None, help="giang_phap|tra_loi")
-    parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument("--speed", type=float, default=None,
+                        help="mặc định inference.speed của config")
     parser.add_argument("--flow-nfe", type=int, default=None)
     parser.add_argument("--sharpen-alpha", type=float, default=None)
+    parser.add_argument("--gate-threshold", type=float, default=None,
+                        help="mặc định inference.gate_threshold (cao = lọc bớt vi-nghỉ)")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--no-ref-shift", action="store_true",
                         help="chỉ synthesize, không dịch F0 (để so sánh)")
@@ -84,6 +87,9 @@ def main() -> None:
         inference["flow_nfe"] = args.flow_nfe
     if args.sharpen_alpha is not None:
         inference["sharpen_alpha"] = args.sharpen_alpha
+    speed = float(args.speed if args.speed is not None else inference.get("speed", 1.0))
+    gate_threshold = float(args.gate_threshold if args.gate_threshold is not None
+                           else inference.get("gate_threshold", 0.5))
     # Mặc định reference prompt dùng F0 shift qua WORLD, không bật model f0_shift_st (yếu).
     rows = _load_texts(Path(args.texts if args.texts else args.manifest))
     out_dir = Path(args.out_dir)
@@ -106,7 +112,7 @@ def main() -> None:
         if not text:
             continue
         wav_path = out_dir / f"{rid}.wav"
-        synth.synthesize(text, wav_path, speed=float(args.speed))
+        synth.synthesize(text, wav_path, speed=speed, gate_threshold=gate_threshold)
         entry = {"id": rid, "text": text, "wav": str(wav_path)}
         if target_log is not None:
             src_log, _, _ = mean_log_f0(wav_path)
@@ -123,6 +129,7 @@ def main() -> None:
         "reference_files": [str(p) for p in refs],
         "target_hz": target_hz, "style": inference.get("style"),
         "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": inference.get("sharpen_alpha"),
+        "gate_threshold": gate_threshold, "speed": speed,
         "clips": clips,
     }
     out_json = Path(args.out_json) if args.out_json else out_dir / "reference_synth_summary.json"

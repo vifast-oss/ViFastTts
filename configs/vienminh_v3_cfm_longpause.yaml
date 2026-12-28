@@ -1,0 +1,165 @@
+# Viên Minh v3 M1 (28/12/2026) — style ID + CFM decoder trên long manifest (pause thật).
+# Chưa phải cấu hình chốt: probe trước (RAM, s/bước, NFE); register/ref-prompt là bước sau.
+# Giữ mel/f0/phonation để tái dùng cache `cache/vienminh_19_nr95_full`.
+project: ViFastTts
+seed: 42
+language: vi
+sample_rate: 24000
+input:
+  unit: syllable
+  features:
+  - onset
+  - medial
+  - nucleus
+  - coda
+  - tone
+  - boundary
+  - punctuation
+  dialect_conditioning: false
+  speaker_conditioning: false
+  style_conditioning: true
+mel:
+  n_fft: 1024
+  win_length: 1024
+  hop_length: 256
+  n_mels: 100
+  f_min: 0
+  f_max: 12000
+  norm: none
+  log_magnitude: true
+  log_floor: 1e-7
+  log_floor_mode: clamp
+  normalize_path: data/vienminh/new_prepare_input_19_clean/mel_stats.json
+f0:
+  method: pyworld
+  f_min: 70
+  f_max: 400
+  interpolate: true
+model:
+  arch: v3_cfm_style
+  component_dim: 64
+  hidden_size: 192
+  encoder_layers: 4
+  decoder_layers: 4
+  attention_heads: 4
+  ffn_size: 768
+  conv_kernel_size: 15
+  dropout: 0.1
+  duration_layers: 3
+  variance_layers: 3
+  use_phonation: true
+  use_postnet: false
+  flow_layers: 4
+  flow_nfe: 8
+  num_styles: 2
+  max_positions: 4096
+training:
+  batch_size: 2
+  learning_rate: 0.0002
+  weight_decay: 0.0001
+  max_steps: 20000
+  phase_a_steps: 0
+  phase_a_lr_scale: 0.25
+  phase_b_warmup_steps: 2000
+  warmup_steps: 100
+  lr_schedule: cosine
+  min_lr_ratio: 0.05
+  lr_decay_steps: 60000
+  early_stop_patience: 0
+  grad_clip: 1.0
+  log_every: 50
+  validate_every: 1000
+  validate_batches: 50
+  save_every: 500
+  num_workers: 2
+  mixed_precision: false
+  device: mps
+  cache_features: false
+  cache_dir: cache/vienminh_19_nr95_full
+  style_oversample:
+    tra_loi: 1.5
+  pause_gate_min_frames: 10  # chỉ học pause nghe thấy (≥0,11 s); gap dương TB 0,59 s thay vì 0,28 s
+f0_stats_path: data/vienminh/new_prepare_input_19_clean/f0_stats_v2.json
+adversarial:
+  enabled: false
+  start_step: 0
+  d_warmup_steps: 1000
+  mode: bce
+  d_learning_rate: 0.0001
+  ramp_steps: 2000
+  spectral_norm: true
+  mel_adv_weight: 1.0
+  feature_matching_weight: 1.0
+  grad_clip_d: 5.0
+  scales:
+  - 1
+  - 2
+  - 4
+  channels: 64
+  layers: 3
+phonation:
+  enabled: true
+  channels:
+  - hnr
+  - glottalization
+  - jitter
+vocoder_training:
+  batch_size: 8
+  learning_rate: 5.0e-05
+  discriminator_learning_rate: 0.0002
+  max_steps: 10000
+  warmup_steps: 0
+  lr_schedule: cosine
+  min_lr_ratio: 0.1
+  lr_decay_steps: 10000
+  d_warmup_steps: 1000
+  num_workers: 6
+  log_every: 100
+  save_every: 1000
+  crop_frames: 64
+  generator: vocos_pretrained
+  hidden: 512
+  intermediate_dim: 1536
+  generator_blocks: 8
+  pretrained_path: artifacts/pretrained/vocos-mel-24khz/pytorch_model.bin
+  pretrained_sha256: 97ec976ad1fd67a33ab2682d29c0ac7df85234fae875aefcc5fb215681a91b2a
+  discriminator: mpd_mrd
+  discriminator_channels: 16
+  device: auto
+  grad_clip: 5.0
+  adv_loss: lsgan
+  mrd_weight: 0.1
+  mel_weight: 45.0
+  feature_matching_weight: 1.0
+  adversarial_weight: 1.0
+  stft_weight: 0.0
+loss_weights:
+  mel: 0.5
+  mel_pre: 0.0
+  mel_sharp: 0.5
+  flow: 1.0
+  duration: 1.0
+  ratio: 1.0
+  f0: 1.0
+  f0_delta: 0.5
+  f0_prior: 0.1
+  vuv: 0.5
+  energy: 0.5
+  phonation: 0.5
+  tone: 0.1
+  pause_gate: 0.5
+  pause_gap: 1.0
+  pause_pos_weight: 3.8
+  pause_mass_scale: 10.0
+  pause_mass_clip_frames: 240.0
+inference:
+  # Checkpoint long-pause ck12000: audit 20 dài + 20 QA với gate 0,9, speed 0,75,
+  # NFE4, reference WORLD cho F0; alpha 1,5 cho centroid/HF gần thật nhất.
+  sharpen_alpha: 1.5
+  pause_mode: model
+  style: giang_phap
+  flow_seed: 0
+  # NFE4 cho HNR/tần số cao gần thật hơn NFE8/32 trên ck8000 NFE4 + reference.
+  flow_nfe: 4
+  gate_threshold: 0.9  # lọc vi-nghỉ; pause còn 5,25–6,25/clip (thật 5,4–6,0)
+  speed: 0.75  # nhịp giảng Pháp; QA cũng khớp (2,83 vs 2,90 âm/s)

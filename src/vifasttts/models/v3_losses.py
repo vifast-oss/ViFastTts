@@ -40,12 +40,26 @@ def slot_losses_v3(
     shape_mean: torch.Tensor,
     shape_std: torch.Tensor,
     tone_prior: torch.Tensor | None = None,
+    pause_min_frames: int = 0,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-    """Trả `(loss tổng đã nhân trọng số, dict thành phần)`; thêm `flow` vào dict."""
+    """Trả `(loss tổng đã nhân trọng số, dict thành phần)`; thêm `flow` vào dict.
+
+    `pause_min_frames` > 0: huấn luyện pause gate/gap chỉ trên các gap **nghe thấy**
+    (≥ ngưỡng frame), thay vì mọi gap ≥3 frame của v2. Lý do: v3 học trung bình gap
+    dương tính ngắn (~0,28 s) nên pause tổng thiếu; ngưỡng 10 frame (≈0,11 s) cho
+    gap dương tính trung bình ~0,59 s. Mặc định 0 = giữ hành vi cũ.
+    """
     if "flow_vel" not in outputs:
         raise ValueError("slot_losses_v3 cần outputs['flow_vel'] (train với mel_target)")
     merged = {**V3_DEFAULT_WEIGHTS, **(weights or {})}
     flow_weight = float(merged.pop("flow", 1.0))
+    if pause_min_frames > 0 and "pause_log_gap" in batch and "pause_gate" in batch:
+        import torch
+
+        # Batch là dict thường; copy nông để không sửa batch của caller/val.
+        batch = dict(batch)
+        gap_frames = torch.expm1(batch["pause_log_gap"].to(torch.float32).clamp_min(0.0))
+        batch["pause_gate"] = (gap_frames >= float(pause_min_frames)).to(batch["pause_gate"].dtype)
     total, parts = slot_losses(
         outputs, batch, merged,
         shape_mean=shape_mean, shape_std=shape_std, tone_prior=tone_prior,

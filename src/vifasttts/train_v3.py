@@ -47,7 +47,8 @@ def _move_batch(batch: dict, device: Any) -> dict:
     return {key: (value.to(device) if torch.is_tensor(value) else value) for key, value in batch.items()}
 
 
-def _validate_v3(model, loader, weights: dict, device: Any, max_batches: int = 0) -> dict[str, float]:
+def _validate_v3(model, loader, weights: dict, device: Any, max_batches: int = 0,
+                 pause_min_frames: int = 0) -> dict[str, float]:
     """Val flow cố định (t=0.5, noise cố định) — trả tổng + thành phần + `mel` x̂1."""
     import torch
 
@@ -70,6 +71,7 @@ def _validate_v3(model, loader, weights: dict, device: Any, max_batches: int = 0
                 outputs, moved, weights,
                 shape_mean=model.shape_mean, shape_std=model.shape_std,
                 tone_prior=model.tone_prior_z,
+                pause_min_frames=pause_min_frames,
             )
             totals["total"] += float(loss.detach())
             for key, value in parts.items():
@@ -175,6 +177,7 @@ def train_slot_v3(
     from vifasttts.train import _resolve_cache_dir
 
     training: dict[str, Any] = dict(config.get("training", {}))
+    pause_min_frames = int(training.get("pause_gate_min_frames", 0) or 0)
     set_seed(int(config.get("seed", 42)))
     new_val_hash = hashlib.sha1(Path(val_manifest).read_bytes()).hexdigest()
     resume_state: dict | None = None
@@ -341,6 +344,7 @@ def train_slot_v3(
                 loss, parts = slot_losses_v3(
                     outputs, moved, weights, shape_mean=model.shape_mean, shape_std=model.shape_std,
                     tone_prior=model.tone_prior_z,
+                    pause_min_frames=pause_min_frames,
                 )
                 loss.backward()
                 if grad_clip:
@@ -364,7 +368,8 @@ def train_slot_v3(
                 if step % validate_every == 0 or step == steps or (
                         stop_at_step is not None and step >= stop_at_step):
                     metrics = _validate_v3(model, val_loader, weights, resolved_device,
-                                           max_batches=validate_batches)
+                                           max_batches=validate_batches,
+                                           pause_min_frames=pause_min_frames)
                     if resolved_device.type == "mps" and hasattr(torch, "mps"):
                         torch.mps.empty_cache()
                     print(f"step {step}: val total={metrics['total']:.4f} flow={metrics['flow']:.4f} "

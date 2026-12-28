@@ -161,6 +161,35 @@ def test_flow_mse_khop_va_mask():
     assert abs(flow_mse(outputs).item() - 1.0) < 1e-6  # chỉ frame hợp lệ
 
 
+def test_pause_min_frames_chi_giu_pause_nghe_thay(monkeypatch):
+    """`pause_min_frames` đổi target gate theo gap frame nhưng không sửa batch gốc."""
+    from vifasttts.models import v3_losses
+
+    outputs = {
+        "flow_vel": torch.zeros(1, 2, 20),
+        "flow_target": torch.zeros(1, 2, 20),
+        "flow_mask": torch.ones(1, 2, dtype=torch.bool),
+    }
+    batch = {
+        "pause_gate": torch.ones(4),
+        "pause_log_gap": torch.log1p(torch.tensor([2.0, 5.0, 10.0, 20.0])),
+        "pause_mask": torch.ones(4),
+    }
+    captured: dict[str, torch.Tensor] = {}
+
+    def fake_slot_losses(_outputs, passed_batch, _weights, **_kwargs):
+        captured["gate"] = passed_batch["pause_gate"].clone()
+        return torch.tensor(0.0), {}
+
+    monkeypatch.setattr(v3_losses, "slot_losses", fake_slot_losses)
+    v3_losses.slot_losses_v3(
+        outputs, batch, {}, shape_mean=torch.zeros(4), shape_std=torch.ones(4),
+        pause_min_frames=10,
+    )
+    assert captured["gate"].tolist() == [0.0, 0.0, 1.0, 1.0]
+    assert batch["pause_gate"].tolist() == [1.0, 1.0, 1.0, 1.0]  # caller không bị sửa
+
+
 def test_synthesizer_v3(tmp_path):
     """Synthesizer nhận checkpoint v3, style từ config, flow sampling trên CPU."""
     ckpt, vckpt = tmp_path / "v3.pt", tmp_path / "voc.pt"
