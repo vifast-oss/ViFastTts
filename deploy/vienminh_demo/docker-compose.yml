@@ -1,0 +1,48 @@
+# Trang nghe thử Viên Minh v3 — https://tts.vifast.org/vienminh-demo/
+# Dùng chung host + cert Let's Encrypt đã có của tts.vifast.org: router PathPrefix
+# (ưu tiên cao) trỏ vào container nginx tĩnh này, strip prefix trước khi vào nginx.
+#
+#   docker compose up -d
+
+services:
+  vienminh-demo:
+    image: nginx:alpine
+    container_name: vienminh-demo
+    restart: unless-stopped
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    expose:
+      - "80"
+    networks:
+      - coolify
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.middlewares.vienminh-demo-compress.compress=true"
+      - "traefik.http.middlewares.vienminh-demo-strip.stripprefix.prefixes=/vienminh-demo"
+      # Router riêng, ưu tiên cao hơn router Host(tts.vifast.org) của app TTS.
+      - "traefik.http.routers.vienminh-demo-tts.rule=Host(`tts.vifast.org`) && PathPrefix(`/vienminh-demo`)"
+      - "traefik.http.routers.vienminh-demo-tts.priority=1000"
+      - "traefik.http.routers.vienminh-demo-tts.entrypoints=https"
+      - "traefik.http.routers.vienminh-demo-tts.middlewares=vienminh-demo-compress,vienminh-demo-strip"
+      - "traefik.http.routers.vienminh-demo-tts.tls=true"
+      - "traefik.http.routers.vienminh-demo-tts.service=vienminh-demo"
+      - "traefik.http.services.vienminh-demo.loadbalancer.server.port=80"
+
+networks:
+  coolify:
+    external: true

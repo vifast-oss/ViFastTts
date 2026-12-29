@@ -564,6 +564,19 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   baseline VieNeu/ZeroTTS. `tools/vienminh_v3_reference_synth.py` là workaround reference;
   F0 register nội tại của model chưa đạt.
 
+### 9.5 Trang nghe thử qua internet (30/12/2026)
+
+- **Link:** https://tts.vifast.org/vienminh-demo/ — trang tĩnh (audio WAV, không cần zip),
+  gồm 3 đoạn giảng dài A/B/C (thật – clean20 – v3), 1 câu trả lời 3 chiều + 2 reference,
+  và bộ 5 câu ngắn clean20 vs v3.
+- Chạy dưới dạng router `PathPrefix(/vienminh-demo)` trên host `tts.vifast.org` (dùng cert
+  Let's Encrypt sẵn có, không cấp cert mới); container nginx `vienminh-demo`; strip prefix.
+  Mã nguồn + compose + script stage ở `deploy/vienminh_demo/`; audio stage từ `artifacts/`
+  (không commit; AGENTS cấm commit demo audio).
+- Trang có `noindex`, `robots.txt` chặn và `X-Robots-Tag: noindex, nofollow` — chỉ chia sẻ
+  link cho người nghe. Kiểm chứng 30/12: HTTPS cert `tts.vifast.org` (Let's Encrypt, hạn
+  06/02/2027), trang 200, audio 200 `audio/wav`, Range 206; app TTS gốc `/` vẫn 200.
+
 ## 10. Câu hỏi mở cần thầy/user xác nhận (không chặn vòng sau)
 
 1. "Bản gốc" là giọng thật của thầy trong audio hay một bản TTS cũ? (đề xuất: giọng thật).

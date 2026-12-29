@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Nghe thử giọng đọc Viên Minh v3 cho Giảng Pháp và Trả lời Phật tử, có bản gốc thật để so sánh.">
+  <meta property="og:title" content="Nghe thử giọng Viên Minh v3 — Giảng Pháp &amp; Trả lời Phật tử">
+  <meta property="og:description" content="A/B/C: bản gốc thật của thầy, clean20 và v3. Mời thầy nghe và góp ý.">
+  <meta property="og:type" content="website">
+  <base href="/vienminh-demo/">
+  <title>Nghe thử giọng Viên Minh v3 — Giảng Pháp &amp; Trả lời Phật tử</title>
+  <style>
+    :root {
+      --paper: #f6f1e7;
+      --paper-2: #fffdf8;
+      --ink: #1f2a24;
+      --ink-soft: #526058;
+      --line: #ddd4c2;
+      --forest: #163a32;
+      --forest-2: #224f45;
+      --gold: #e9c37a;
+      --green: #2f7d6a;
+      --green-bg: #e9f4ef;
+      --amber: #a85f22;
+      --amber-bg: #fbf0e2;
+      --blue: #285a9e;
+      --blue-bg: #eaf1fb;
+      --purple: #6f468f;
+      --purple-bg: #f3ecf8;
+      --radius: 18px;
+      --shadow: 0 10px 30px rgba(35, 45, 38, .07);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    ::selection { background: #e9c37a88; }
+    a { color: var(--forest); }
+    .wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+
+    .hero {
+      background:
+        radial-gradient(900px 500px at 85% -10%, #2e6b5d55, transparent 65%),
+        linear-gradient(135deg, var(--forest) 0%, #0f2b25 100%);
+      color: #fffaf0;
+      padding: 46px 0 34px;
+      border-bottom: 4px solid var(--gold);
+    }
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: .78rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: clamp(2rem, 4.6vw, 3.35rem);
+      line-height: 1.13;
+      letter-spacing: -.015em;
+      max-width: 900px;
+    }
+    h1 em { color: var(--gold); font-style: normal; }
+    .lede {
+      margin: 22px 0 0;
+      max-width: 820px;
+      color: #e6eee9;
+      font-size: 1.04rem;
+    }
+    .lede strong { color: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid #ffffff2e;
+      background: #ffffff12;
+      color: #f6f1e7;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: .82rem;
+    }
+    .chip::before {
+      content: "";
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--gold);
+    }
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid #ffffff22;
+    }
+    .toc a {
+      color: #e9f1ed;
+      text-decoration: none;
+      font-size: .86rem;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: #ffffff10;
+    }
+    .toc a:hover { background: #ffffff20; color: #fff; }
+
+    main { padding: 34px 0 54px; }
+    section { scroll-margin-top: 18px; }
+    .sec-head { margin: 6px 0 20px; }
+    .kicker {
+      margin: 0 0 5px;
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .16em;
+      color: var(--green);
+      font-weight: 800;
+    }
+    h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      line-height: 1.2;
+      letter-spacing: -.01em;
+      font-weight: 600;
+    }
+    .sec-head p { margin: 10px 0 0; color: var(--ink-soft); max-width: 780px; }
+
+    .how {
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 36px;
+    }
+    .how h2 { font-size: 1.4rem; }
+    .how p { margin: 8px 0 0; color: var(--ink-soft); }
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0 12px;
+    }
+    .legend-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #fff;
+    }
+    .legend-item strong { display: block; font-size: .9rem; }
+    .legend-item small { display: block; color: var(--ink-soft); font-size: .78rem; margin-top: 2px; line-height: 1.45; }
+    .dot {
+      display: inline-block;
+      width: 9px; height: 9px; border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .dot.real { background: var(--green); }
+    .dot.clean { background: var(--amber); }
+    .dot.v3 { background: var(--blue); }
+    .dot.alt { background: var(--purple); }
+    .hint {
+      font-size: .84rem;
+      color: var(--ink-soft);
+      margin: 10px 0 0 !important;
+    }
+
+    .clip {
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin: 0 0 22px;
+    }
+    .clip-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; }
+    .num {
+      flex: 0 0 auto;
+      min-width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--forest);
+      color: #fff;
+      font-family: var(--serif);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .clip h3 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.28rem;
+      font-weight: 600;
+    }
+    .clip .text {
+      margin: 5px 0 0;
+      font-family: var(--serif);
+      font-size: 1.12rem;
+      line-height: 1.55;
+      color: #2f3b34;
+    }
+    .players {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+    .player {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px;
+      background: #fff;
+      min-width: 0;
+    }
+    .player.p-real { background: var(--green-bg); border-color: #bcdccf; }
+    .player.p-clean { background: var(--amber-bg); border-color: #ead3b5; }
+    .player.p-v3 { background: var(--blue-bg); border-color: #c4d6f1; }
+    .player.p-alt { background: var(--purple-bg); border-color: #d9c7e7; }
+    .player-top {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: .72rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--ink-soft);
+      letter-spacing: .02em;
+    }
+    .p-real .badge { background: var(--green); }
+    .p-clean .badge { background: var(--amber); }
+    .p-v3 .badge { background: var(--blue); }
+    .p-alt .badge { background: var(--purple); }
+    .player-top strong { font-size: .88rem; }
+    .player-top .meta { font-size: .73rem; color: var(--ink-soft); margin-left: auto; }
+    audio {
+      display: block;
+      width: 100%;
+      height: 38px;
+      accent-color: var(--forest);
+    }
+    .note {
+      margin: 8px 0 0;
+      font-size: .78rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    .qa-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .short-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .short-card {
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      padding: 17px;
+    }
+    .short-card .stext {
+      margin: 8px 0 12px;
+      font-family: var(--serif);
+      font-size: 1.02rem;
+      line-height: 1.55;
+    }
+    .short-card .players { grid-template-columns: 1fr; }
+
+    .callout {
+      margin: 26px 0 0;
+      padding: 16px 18px;
+      border-left: 4px solid var(--gold);
+      background: #fff9ec;
+      border-radius: 10px;
+      color: #4b3a1d;
+      font-size: .92rem;
+    }
+    .callout strong { color: #33260f; }
+
+    .metrics {
+      margin-top: 28px;
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+    .metrics h3 {
+      margin: 0 0 4px;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+    .metrics .sub { margin: 0 0 14px; color: var(--ink-soft); font-size: .88rem; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: .88rem;
+      min-width: 480px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #e8e0d1; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; padding-left: 2px; }
+    thead th { color: var(--ink-soft); font-size: .76rem; letter-spacing: .04em; text-transform: uppercase; border-bottom: 2px solid var(--line); }
+    tbody th { font-weight: 500; color: var(--ink); }
+    td.v3col { color: var(--blue); font-weight: 700; background: #f3f7fd; }
+    th.v3col { color: var(--blue); }
+    .metric-note { margin: 12px 0 0; font-size: .8rem; color: var(--ink-soft); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .two-col h4 { margin: 0 0 7px; font-size: .95rem; }
+    .two-col p, .two-col li { color: var(--ink-soft); font-size: .86rem; }
+    .two-col ul { margin: 0; padding-left: 18px; }
+    .two-col li { margin: 4px 0; }
+
+    details {
+      margin-top: 18px;
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 15px 18px;
+    }
+    summary { cursor: pointer; font-weight: 700; color: var(--forest); }
+    details p, details li { color: var(--ink-soft); font-size: .88rem; }
+    details ul { padding-left: 18px; }
+    details code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .82em;
+      background: #efe8db;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding: 22px 0 34px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-soft);
+      font-size: .8rem;
+    }
+    footer .fwrap { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
+
+    @media (max-width: 860px) {
+      .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 32px 0 26px; }
+      .wrap { width: calc(100% - 22px); }
+      main { padding-top: 24px; }
+      .clip, .metrics, .how, .short-card { padding: 16px; border-radius: 15px; }
+      .short-grid { grid-template-columns: 1fr; }
+      .legend { grid-template-columns: 1fr; }
+      .clip-head { gap: 11px; }
+      .clip .text { font-size: 1.02rem; }
+      .player-top .meta { margin-left: 0; width: 100%; }
+      .player { padding: 10px 9px; }
+      audio { height: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Viên Minh · Nghe thử giọng đọc</p>
+      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v3</em></h1>
+      <p class="lede">
+        Kính thưa thầy, đây là trang nghe thử bản giọng đọc mới. Mỗi đoạn đều có
+        <strong>bản gốc thật của thầy</strong> để thầy dễ so sánh: bản cũ
+        <strong>clean20</strong> (đang dùng) và bản <strong>v3</strong> mới.
+        Nhờ thầy nghe và cho biết bản nào tự nhiên hơn, còn chỗ nào chưa ổn.
+      </p>
+      <div class="chips">
+        <span class="chip">3 đoạn giảng Pháp dài</span>
+        <span class="chip">1 câu trả lời Phật tử</span>
+        <span class="chip">5 câu ngắn</span>
+        <span class="chip">Có bản gốc thật</span>
+      </div>
+      <nav class="toc" aria-label="Mục lục">
+        <a href="#long">Giảng Pháp dài</a>
+        <a href="#qa">Trả lời Phật tử</a>
+        <a href="#short">5 câu ngắn</a>
+        <a href="#metrics">Số đo</a>
+        <a href="#notes">Lưu ý</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">Cách nghe</h2>
+      <p>Mỗi cụm có 3 bản để so trực tiếp. Khi thầy chọn bản khác, bản đang phát sẽ tự dừng.</p>
+      <div class="legend">
+        <div class="legend-item"><strong><span class="dot real"></span>A · Bản gốc thật</strong><small>Giọng thật của thầy, giữ nguyên.</small></div>
+        <div class="legend-item"><strong><span class="dot clean"></span>B · clean20</strong><small>Bản cũ đang dùng (v2 ckpt_20000, alpha 1,5).</small></div>
+        <div class="legend-item"><strong><span class="dot v3"></span>C · v3</strong><small>Bản mới: long-pause ckpt_12000, alpha 1,75 giảng / 1,5 trả lời.</small></div>
+        <div class="legend-item"><strong><span class="dot alt"></span>C2 · v3 (reference khác)</strong><small>Chỉ ở câu trả lời: cùng bản v3 nhưng reference F0 126,1 Hz.</small></div>
+      </div>
+      <p class="hint">Mẹo: thầy có thể nghe trên điện thoại; nếu âm thanh chưa phát, thử bấm play lần nữa hoặc mở bằng Chrome/Safari.</p>
+    </section>
+
+    <section id="long" aria-labelledby="long-title">
+      <div class="sec-head">
+        <p class="kicker">Phần 1</p>
+        <h2 id="long-title">Ba đoạn giảng Pháp dài</h2>
+        <p>Ba đoạn liên tiếp trong cùng một buổi giảng. Đây là phần thầy hay nghe nhất; bản v3 được huấn luyện thêm nhịp ngắt và độ dốc giọng cho giảng Pháp.</p>
+      </div>
+
+      <article class="clip">
+        <div class="clip-head">
+          <span class="num">01</span>
+          <div><h3>Đoạn 1</h3><p class="text">“Hôm nay đó là buổi chia sẻ pháp cuối lẽ ra thì còn…”</p></div>
+        </div>
+        <div class="players">
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy</span></div><audio controls preload="metadata" src="audio/long/1_real.wav"></audio></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/1_clean20.wav"></audio></div>
+          <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/1_v3.wav"></audio></div>
+        </div>
+      </article>
+
+      <article class="clip">
+        <div class="clip-head">
+          <span class="num">02</span>
+          <div><h3>Đoạn 2</h3><p class="text">“Hai buổi nữa nhưng mà tại vì mấy tuần tới đó là thầy đi Phật sự ở các tỉnh…”</p></div>
+        </div>
+        <div class="players">
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy</span></div><audio controls preload="metadata" src="audio/long/2_real.wav"></audio></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/2_clean20.wav"></audio></div>
+          <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/2_v3.wav"></audio></div>
+        </div>
+      </article>
+
+      <article class="clip">
+        <div class="clip-head">
+          <span class="num">03</span>
+          <div><h3>Đoạn 3</h3><p class="text">“Và cứ đi trong tuần như vậy là đi hết mấy ngày rồi về vì đang nhập hà, cho nên là phải về rồi lại đi lại…”</p></div>
+        </div>
+        <div class="players">
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy</span></div><audio controls preload="metadata" src="audio/long/3_real.wav"></audio></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/3_clean20.wav"></audio></div>
+          <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/3_v3.wav"></audio></div>
+        </div>
+      </article>
+    </section>
+
+    <section id="qa" aria-labelledby="qa-title">
+      <div class="sec-head">
+        <p class="kicker">Phần 2</p>
+        <h2 id="qa-title">Trả lời Phật tử</h2>
+        <p>Style trả lời (alpha 1,5). Bản v3 có 2 mức reference F0 để thầy so: <strong>141,6 Hz</strong> (HNR tốt hơn) và <strong>126,1 Hz</strong> (cao độ sát 20 câu đầu hơn). Cả hai chỉ khác reference, cùng checkpoint/model.</p>
+      </div>
+
+      <article class="clip">
+        <div class="clip-head">
+          <span class="num">04</span>
+          <div><h3>Câu trả lời</h3><p class="text">“Cái cảm hứng để mình tiếp cận với là cái sự thật…”</p></div>
+        </div>
+        <div class="qa-grid">
+          <div class="player p-real">
+            <div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">F0 126,1 Hz</span></div>
+            <audio controls preload="metadata" src="audio/qa/real.wav"></audio>
+            <p class="note">Bản thật của thầy, dùng làm chuẩn so sánh.</p>
+          </div>
+          <div class="player p-clean">
+            <div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div>
+            <audio controls preload="metadata" src="audio/qa/clean20.wav"></audio>
+            <p class="note">v2 clean20 ckpt_20000, alpha 1,5.</p>
+          </div>
+          <div class="player p-v3">
+            <div class="player-top"><span class="badge">C</span><strong>v3 · reference 141,6 Hz</strong><span class="meta">HNR 1,45</span></div>
+            <audio controls preload="metadata" src="audio/qa/v3_ref141.wav"></audio>
+            <p class="note">F0 140,4 Hz. Reference lấy từ 20 clip QA (cùng video); HNR tốt hơn nhưng F0 cao hơn 20 câu đầu +2,05 st.</p>
+          </div>
+          <div class="player p-alt">
+            <div class="player-top"><span class="badge">C2</span><strong>v3 · reference 126,1 Hz</strong><span class="meta">HNR 0,90</span></div>
+            <audio controls preload="metadata" src="audio/qa/v3_ref126.wav"></audio>
+            <p class="note">F0 128,9 Hz (+0,58 st) — sát cao độ bản thật hơn, nhưng HNR thấp hơn và độ dốc cao hơn.</p>
+          </div>
+        </div>
+        <p class="note">Đây là điểm đánh đổi chưa chốt: reference thấp cho cao độ sát hơn nhưng giảm HNR; reference cao cho giọng “sạch” hơn nhưng cao hơn bản thật. Nhờ thầy nghe và cho biết mức nào tự nhiên hơn.</p>
+      </article>
+    </section>
+
+    <section id="short" aria-labelledby="short-title">
+      <div class="sec-head">
+        <p class="kicker">Phần 3</p>
+        <h2 id="short-title">Năm câu ngắn</h2>
+        <p>4 câu giảng ngắn + 1 câu trả lời. Bản clean20 và v3 final; không có bản thật cho 5 câu này.</p>
+      </div>
+      <div class="callout">
+        <strong>Lưu ý:</strong> 5 câu ngắn đang dùng chung preset giảng Pháp dài (speed 0,75, gate 0,9), nên v3 có thể chậm/ngắt dài hơn bản thật. Đây là phần đang làm tiếp (short-gap model riêng); mời thầy nghe để biết mức độ ảnh hưởng.
+      </div>
+      <div style="height:14px"></div>
+
+      <div class="short-grid">
+        <article class="short-card">
+          <p class="kicker" style="margin-bottom:4px">Câu 1 · Giảng Pháp</p>
+          <p class="stext">“Kính thưa đại chúng, hôm nay chúng ta cùng nhau tìm hiểu về sự tu tập và chuyển hóa khổ đau.”</p>
+          <div class="players">
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/1_clean20.wav"></audio></div>
+            <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/1_v3.wav"></audio></div>
+          </div>
+        </article>
+        <article class="short-card">
+          <p class="kicker" style="margin-bottom:4px">Câu 2 · Giảng Pháp</p>
+          <p class="stext">“Khi tâm được tĩnh lặng, chúng ta mới có thể thấy rõ những gì đang diễn ra trong mình.”</p>
+          <div class="players">
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/2_clean20.wav"></audio></div>
+            <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/2_v3.wav"></audio></div>
+          </div>
+        </article>
+        <article class="short-card">
+          <p class="kicker" style="margin-bottom:4px">Câu 3 · Giảng Pháp</p>
+          <p class="stext">“Chúng ta hãy kiên nhẫn quan sát hơi thở, để cho mọi ý niệm lắng xuống một cách tự nhiên.”</p>
+          <div class="players">
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/3_clean20.wav"></audio></div>
+            <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/3_v3.wav"></audio></div>
+          </div>
+        </article>
+        <article class="short-card">
+          <p class="kicker" style="margin-bottom:4px">Câu 4 · Giảng Pháp</p>
+          <p class="stext">“Mỗi người đều có những nỗi khổ riêng, nhưng khổ đau nào cũng có thể được nhìn thấy và chuyển hóa.”</p>
+          <div class="players">
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/4_clean20.wav"></audio></div>
+            <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/4_v3.wav"></audio></div>
+          </div>
+        </article>
+        <article class="short-card">
+          <p class="kicker" style="margin-bottom:4px">Câu 5 · Trả lời Phật tử</p>
+          <p class="stext">“Dạ thầy ơi, con có một câu hỏi muốn được thầy chỉ dạy cho con.”</p>
+          <div class="players">
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/5_clean20.wav"></audio></div>
+            <div class="player p-v3"><div class="player-top"><span class="badge">C</span><strong>v3</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/5_v3.wav"></audio></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="metrics" aria-labelledby="metrics-title">
+      <div class="sec-head">
+        <p class="kicker">Phần 4</p>
+        <h2 id="metrics-title">Số đo tham khảo</h2>
+        <p>Đo tự động trên 20 clip holdout dài (không dùng để train). Con số chỉ để tham khảo, không thay thế tai nghe.</p>
+      </div>
+      <div class="metrics">
+        <h3>Giảng Pháp — 20 clip dài</h3>
+        <p class="sub">Thật → v3; clean20 trong cột giữa. Giá trị càng gần “Thật” càng tốt, trừ khi nghe khác.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Chỉ số</th><th>Thật</th><th>clean20</th><th class="v3col">v3</th></tr></thead>
+            <tbody>
+              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v3col">−0,06 st</td></tr>
+              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v3col">0,54</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v3col">491</td></tr>
+              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v3col">556</td></tr>
+              <tr><th>pause / clip</th><td>5,40</td><td>2,20</td><td class="v3col">6,00</td></tr>
+              <tr><th>pause tổng</th><td>3,28 s</td><td>0,36 s</td><td class="v3col">3,30 s</td></tr>
+              <tr><th>pause TB</th><td>0,65 s</td><td>0,15 s</td><td class="v3col">0,57 s</td></tr>
+              <tr><th>rate (âm/s)</th><td>2,65</td><td>4,58</td><td class="v3col">2,73</td></tr>
+              <tr><th>thời lượng</th><td>9,69 s</td><td>5,75 s</td><td class="v3col">9,43 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="metric-note">Bản v3 dùng: NFE 4, gate 0,9, speed 0,75, alpha 1,75; reference F0 130,1 Hz (WORLD).</p>
+
+        <h3 style="margin-top:26px">Trả lời Phật tử — 20 clip</h3>
+        <p class="sub">Thật → v3 với reference 141,6 Hz; alpha 1,5.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Chỉ số</th><th>Thật</th><th class="v3col">v3 (ref 141,6)</th></tr></thead>
+            <tbody>
+              <tr><th>F0</th><td>126,1 Hz</td><td class="v3col">140,4 Hz</td></tr>
+              <tr><th>F0 so 20 câu đầu</th><td>—</td><td class="v3col">+2,05 st</td></tr>
+              <tr><th>HNR</th><td>1,84</td><td class="v3col">1,45</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>509</td><td class="v3col">568</td></tr>
+              <tr><th>Centroid (Hz)</th><td>392</td><td class="v3col">422</td></tr>
+              <tr><th>pause / clip</th><td>6,00</td><td class="v3col">6,25</td></tr>
+              <tr><th>pause tổng</th><td>3,07 s</td><td class="v3col">3,29 s</td></tr>
+              <tr><th>rate (âm/s)</th><td>2,90</td><td class="v3col">2,83</td></tr>
+              <tr><th>thời lượng</th><td>9,55 s</td><td class="v3col">9,87 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="metric-note">Với reference 126,1 Hz (20 câu đầu): F0 128,9 Hz (+0,58 st) nhưng HNR 0,90, slope 696, centroid 429.</p>
+
+        <div class="two-col" style="margin-top:24px">
+          <div>
+            <h4>Điểm còn lệch</h4>
+            <ul>
+              <li>HNR giảng dài 0,54 vẫn thấp hơn thật 1,52; centroid tối hơn thật 66 Hz.</li>
+              <li>Trả lời: HNR 1,45 vs 1,84; F0 phụ thuộc reference (141,6 → cao hơn bản thật; 126,1 → HNR thấp hơn).</li>
+              <li>5 câu ngắn chưa có preset gap ngắn riêng; bản thử short model mới khớp pause/rate nhưng HNR giảm mạnh nên chưa dùng.</li>
+              <li>Reference F0 vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Điểm đã sửa so với clean20</h4>
+            <ul>
+              <li>F0 giảng dài khớp (lệch −0,06 st so với +1,29 st).</li>
+              <li>Có pause thật, rate và thời lượng gần bản gốc (clean20 nói nhanh, gần như không ngắt).</li>
+              <li>HNR và độ dốc giọng tăng rõ; centroid sáng hơn.</li>
+              <li>QA: pause/rate/centroid/HNR đều tiến gần bản thật hơn clean20.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes" aria-labelledby="notes-title">
+      <div class="sec-head">
+        <p class="kicker">Lưu ý</p>
+        <h2 id="notes-title">Thông tin kỹ thuật &amp; phạm vi</h2>
+      </div>
+      <details open>
+        <summary>Bản v3 là gì?</summary>
+        <p>
+          Kiến trúc riêng cho Viên Minh: acoustic CFM có <strong>style conditioning</strong> (giảng Pháp / trả lời),
+          thêm <strong>long-pause gate</strong> học từ dữ liệu thật để ngắt giữa các vế, và bước
+          <strong>reference F0</strong> bằng WORLD để đưa cao độ về vùng giọng thầy. Checkpoint đang dùng:
+          <code>runs/acoustic_vienminh_v3_long_pause/ckpt_12000.pt</code>.
+        </p>
+      </details>
+      <details>
+        <summary>Bản clean20 là gì?</summary>
+        <p>v2 clean20, checkpoint <code>ckpt_20000.pt</code>, alpha 1,5, không long-pause, không reference F0 (bản user đang nghe trước đây).</p>
+      </details>
+      <details>
+        <summary>Tại sao câu trả lời có 2 bản v3?</summary>
+        <p>
+          Cùng một checkpoint, khác reference F0: 141,6 Hz lấy từ 20 clip QA cùng video (HNR tốt hơn) và
+          126,1 Hz lấy từ 20 câu đầu (cao độ sát hơn). Đây là đánh đổi F0 ↔ HNR chưa chốt; cần tai thầy chọn.
+        </p>
+      </details>
+      <details>
+        <summary>Về 5 câu ngắn</summary>
+        <p>
+          5 câu này dùng chung preset giảng Pháp dài. Trên 60 mảnh câu ngắn đo được, bản v3 chậm và ngắt dài hơn
+          bản thật (pause 2,22/clip vs 0,70; rate 2,62 vs 3,83), nên thầy nghe sẽ thấy rõ hơn ở phần này.
+          Hướng tiếp theo là short-gap model + loss HNR riêng.
+        </p>
+      </details>
+      <details>
+        <summary>Trang này có công khai không?</summary>
+        <p>
+          Trang chỉ để chia sẻ nội bộ cho thầy nghe thử, có <code>noindex</code> và không liệt kê trên máy tìm kiếm.
+          Nếu cần gỡ, mình sẽ tắt trang và xoá audio ngay.
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap fwrap">
+      <span>Viên Minh TTS · nghe thử bản v3 · 30/12/2026</span>
+      <span>Nghe trên máy tính hoặc điện thoại · nhờ thầy góp ý giúp</span>
+    </div>
+  </footer>
+
+  <script>
+    // Chỉ phát một bản tại một thời điểm để so A/B/C dễ hơn.
+    (function () {
+      var audios = Array.prototype.slice.call(document.querySelectorAll('audio'));
+      audios.forEach(function (audio) {
+        audio.addEventListener('play', function () {
+          audios.forEach(function (other) {
+            if (other !== audio && !other.paused) {
+              other.pause();
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
