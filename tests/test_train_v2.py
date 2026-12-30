@@ -364,3 +364,46 @@ def test_ckpt_theo_moc_va_ghi_nguyen_tu(tmp_path):
         state = torch.load(run_dir / f"ckpt_{step}.pt", map_location="cpu", weights_only=False)
         assert int(state["step"]) == step, f"ckpt_{step}.pt sai bước"
     assert not list(run_dir.glob("*.tmp")), "còn tệp tạm — ghi không nguyên tử"
+
+
+def test_train_v2_trainable_prefixes_chi_pause(tmp_path):
+    """`training.trainable_prefixes` chỉ cập nhật pause head, đóng băng mọi tham số khác."""
+    rows = [_row("clip__pf0", 0, [5, 6], [2], [[2, 0, 2, 1], [2, 0, 2, 2]])]
+    manifest = tmp_path / "prefix_slot4.jsonl"
+    manifest.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in rows),
+                        encoding="utf-8")
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    for row in rows:
+        _write_cache(cache_dir, row, CONFIG)
+    stats_path = tmp_path / "f0_stats.json"
+    stats_path.write_text(json.dumps(F0_STATS), encoding="utf-8")
+    base_training = {**CONFIG["training"], "cache_dir": str(cache_dir), "phase_a_steps": 0,
+                     "phase_b_warmup_steps": 1, "log_every": 1, "validate_every": 1,
+                     "validate_batches": 1, "save_every": 1}
+    base_config = {**CONFIG, "f0_stats_path": str(stats_path),
+                   "training": {**base_training, "learning_rate": 0.0}}
+    base_dir = tmp_path / "base_v2"
+    train_slot_v2(base_config, str(manifest), str(manifest), str(base_dir),
+                  max_steps=1, device="cpu")
+    init_path = base_dir / "last.pt"
+    init_state = torch.load(init_path, map_location="cpu", weights_only=False)
+
+    pause_config = {**CONFIG, "f0_stats_path": str(stats_path),
+                    "training": {**base_training, "learning_rate": 2e-3,
+                                 "trainable_prefixes": ["pause."]}}
+    run_dir = tmp_path / "pause_only"
+    train_slot_v2(pause_config, str(manifest), str(manifest), str(run_dir),
+                  init_from=str(init_path), max_steps=2, device="cpu")
+    final_state = torch.load(run_dir / "last.pt", map_location="cpu", weights_only=False)
+    changed_pause = []
+    for key, before in init_state["model"].items():
+        if not torch.is_tensor(before):
+            continue
+        after = final_state["model"][key]
+        if key.startswith("pause."):
+            if not torch.equal(before, after):
+                changed_pause.append(key)
+        else:
+            assert torch.equal(before, after), f"tham số ngoài pause bị đổi: {key}"
+    assert changed_pause, "pause head phải có tham số thay đổi"

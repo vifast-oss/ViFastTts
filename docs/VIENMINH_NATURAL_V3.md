@@ -957,3 +957,37 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
   dùng**; giữ v4f. Đây là bài học giống HF weight: chỉ số tự nhiên đẹp mà ASR xấu đi thì bỏ.
 - **Chốt vòng 8:** không đổi config/audio/trang (vẫn v4f: CER 20 clip 0,1531; QA 10 clip
   0,1150; short 0,1279). Mục tiêu còn mở chờ tai thầy.
+
+### 9.15 Vòng 9: fine-tune chỉ pause head (âm tính) + quét lại checkpoint acoustic với vocoder v4f
+
+- **Thêm khả năng fine-tune chọn lọc:** `training.trainable_prefixes` trong `train_v2.py` —
+  nếu khai báo, mọi tham số không khớp prefix bị đóng băng suốt run (kể cả sau phase A); mặc
+  định không khai báo ⇒ hành vi cũ y nguyên. Test `tests/test_train_v2.py::test_train_v2_trainable_prefixes_chi_pause`
+  xác nhận chỉ `pause.*` đổi, mọi tensor khác giữ nguyên.
+- **Thử pause head-only:** `configs/vienminh_v2_pause_ft.yaml` — từ acoustic ckpt_1500, chỉ học
+  `pause.` (**0,33M/7,08M** tham số), loss chỉ pause_gate=2,0 + pause_gap=1,0, LR 5e-4, 100
+  bước probe (0,55–0,59 s/bước, MPS 3,2G). Holdout 20 clip (gate .925): F1 0,483 (gốc 0,490),
+  best F1 0,571 @ 0,62 (gốc 0,558 @ 0,84), AP 0,582 (gốc 0,594), top-k oracle 0,540 (gốc
+  0,547), count MAE 1,95 (gốc 2,15), corr model-real 0,287 (gốc 0,345). Không cải thiện thứ
+  hạng ngắt ⇒ dừng, không chọn; giữ head gốc.
+- **Quét checkpoint acoustic với vocoder v4f (cùng 10 clip holdout dài, alpha 2,0, k=1,0,
+  gate .925, style giảng Pháp):**
+
+  | Chỉ số | Thật | ckpt_1000 | **ckpt_1500 (v4f)** | ckpt_2000 |
+  |---|---:|---:|---:|---:|
+  | CER / WER | 0,150 / 0,239 (20 clip) | 0,1936 / 0,3324 | **0,1385 / 0,2450** | 0,1659 / 0,3129 |
+  | F0 median (Hz) | 122,39 | 123,38 | 126,77 | 124,69 |
+  | F0 range (st) | 6,97 | 6,65 | 7,36 | 7,17 |
+  | \|slope\| (cents/s) | 475,10 | 547,06 | 520,21 | 327,06 |
+  | HNR | 1,22 | 1,61 | 1,45 | **1,26** |
+  | centroid (Hz) | 632,56 | 551,38 | 551,76 | **602,31** |
+  | HF 4k | 0,09 | 0,05 | 0,05 | 0,05 |
+  | dải năng lượng (dB) | 23,51 | 20,08 | 19,77 | 19,91 |
+  | pause/clip · tổng | 5,3 · 3,17 s | 6,5 · 4,31 s | 5,4 · 3,81 s | 5,8 · 4,13 s |
+
+  ckpt_2000 sát thật hơn về timbre (centroid +50 Hz, HNR gần thật, F0 lệch +0,32 st) nhưng
+  **CER xấu đi** (0,1659 vs 0,1385; nặng thêm ở clip 0004/0005/0008) và slope chỉ 327 ⇒ không
+  chọn, đúng ưu tiên rõ lời. Pause probe ckpt_2000: F1 0,504 @ .925, AP 0,596, top-k 0,520 —
+  không hơn ckpt_1500. Có thể thử tiếp alpha/k riêng cho ckpt_2000 nếu tai thầy thấy cần sáng
+  hơn, nhưng hiện v4f (ckpt_1500) vẫn là bản tốt nhất.
+- **Chốt vòng 9:** không đổi config/audio/trang (vẫn v4f). Mục tiêu còn mở chờ tai thầy.

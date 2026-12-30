@@ -418,13 +418,22 @@ def train_slot_v2(
     steps = max_steps if max_steps is not None else int(training.get("max_steps", 20000))
 
     frozen = start_step < phase_a_steps
+    # Fine-tune có chọn lọc (vd chỉ pause head): nếu khai báo danh sách prefix thì
+    # mọi tham số KHÔNG thuộc prefix bị đóng băng suốt run, kể cả sau giai đoạn A.
+    trainable_prefixes = tuple(str(prefix) for prefix in training.get("trainable_prefixes", ()) or ())
 
     def set_frozen(value: bool) -> None:
         for name, parameter in model.named_parameters():
-            if name.startswith(FROZEN_PREFIXES):
+            if trainable_prefixes:
+                parameter.requires_grad = name.startswith(trainable_prefixes)
+            elif name.startswith(FROZEN_PREFIXES):
                 parameter.requires_grad = not value
 
     set_frozen(frozen)
+    if trainable_prefixes:
+        trainable_count = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        print(f"[v2] chỉ học prefix {trainable_prefixes}: "
+              f"{trainable_count / 1e6:.2f}M/{sum(p.numel() for p in model.parameters()) / 1e6:.2f}M tham số")
 
     def lr_at(step: int) -> float:
         if step <= phase_a_steps:
