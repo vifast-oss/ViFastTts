@@ -24,7 +24,7 @@ from vifasttts.models.discriminators import (
     multi_resolution_stft_loss,
 )
 from vifasttts.models.istftnet import ISTFTNetLite
-from vifasttts.train import train_reference, train_vocoder_reference
+from vifasttts.train import _blur_mel_input, train_reference, train_vocoder_reference
 
 runner = CliRunner()
 
@@ -194,6 +194,33 @@ def test_vocoder_training_smoke(tmp_path: Path):
     # Checkpoint khớp kiến trúc ISTFTNetLite mà `synthesize` dựng lên.
     vocoder = ISTFTNetLite(n_mels=20, hidden=16, n_fft=256, hop_length=64)
     vocoder.load_state_dict(state["vocoder"])
+
+
+def test_blur_mel_input_giam_nhieu_tan_so():
+    """Blur binomial giữ shape, không đổi mel hằng, làm yếu tín hiệu xen kẽ mạnh."""
+    constant = torch.ones(1, 10, 5)
+    assert torch.allclose(_blur_mel_input(constant, 9), constant)
+    assert torch.equal(_blur_mel_input(constant, 1), constant)
+    grid = torch.arange(20).view(1, 20, 1).expand(1, 20, 30).float()
+    alternating = torch.where(grid % 2 == 0, 1.0, -1.0)
+    blurred = _blur_mel_input(alternating, 9)
+    assert blurred.shape == alternating.shape
+    assert float(blurred.abs().mean()) < 0.2 * float(alternating.abs().mean())
+
+
+def test_vocoder_training_denoise_blur_smoke(tmp_path: Path):
+    """Bật `mel_input_blur_kernel` vẫn train 1 bước bình thường (target mel giữ sạch)."""
+    manifest = _manifest(tmp_path)
+    config = {
+        **VOC_CONFIG,
+        "vocoder_training": {
+            **VOC_CONFIG["vocoder_training"],
+            "mel_input_blur_kernel": 9,
+        },
+    }
+    out = tmp_path / "vocoder_denoise"
+    train_vocoder_reference(config, str(manifest), str(out), max_steps=1)
+    assert (out / "last.pt").exists()
 
 
 def test_vocoder_training_resume(tmp_path: Path):

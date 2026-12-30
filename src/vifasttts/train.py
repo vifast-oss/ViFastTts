@@ -167,6 +167,44 @@ def _pretrained_sha256(vocoder_training: dict[str, Any]) -> str | None:
     return digest
 
 
+def _blur_mel_input(mel: Any, kernel_size: int) -> Any:
+    """Làm mượt mel [B,T,M] bằng kernel binomial (mặc định tắt khi `kernel_size <= 1`).
+
+    Dùng cho vocoder denoise: mel v4c mượt hơn mel thật (độ nét ~0,42) nên khi train
+    vocoder ta làm mượt **input** (giữ target mel thật để loss mel vẫn học chi tiết).
+    Làm cả trục thời gian và tần số, pad replicate để không tạo biên giả.
+    """
+    import torch
+    import torch.nn.functional as F
+
+    size = int(kernel_size)
+    if size <= 1:
+        return mel
+    if size % 2 == 0:
+        size += 1
+    batch, frames, bins = mel.shape
+    pad = size // 2
+    coeff = torch.tensor(
+        [math.comb(size - 1, index) for index in range(size)],
+        dtype=mel.dtype, device=mel.device,
+    )
+    coeff = (coeff / coeff.sum()).view(1, 1, -1)
+    # Trục tần số: mỗi frame thành một "kênh" dài M (batch 1, groups = B*T).
+    weight_f = coeff.expand(batch * frames, 1, size).contiguous()
+    freq = F.conv1d(
+        F.pad(mel.reshape(1, batch * frames, bins), (pad, pad), mode="replicate"),
+        weight_f, groups=batch * frames,
+    ).reshape(batch, frames, bins)
+    # Trục thời gian: mỗi (batch, bin) thành một "kênh" dài T (batch 1, groups = B*M).
+    weight_t = coeff.expand(batch * bins, 1, size).contiguous()
+    time_smoothed = F.conv1d(
+        F.pad(freq.transpose(1, 2).reshape(1, batch * bins, frames), (pad, pad),
+              mode="replicate"),
+        weight_t, groups=batch * bins,
+    )
+    return time_smoothed.reshape(batch, bins, frames).transpose(1, 2)
+
+
 def _resume_history_state(path: Path) -> tuple[float, int]:
     """Đọc `history.csv` để khôi phục (best_val, số lần val không cải thiện).
 
@@ -569,12 +607,17 @@ def train_vocoder_reference(
                     start = random.randrange(mel_real.size(1) - crop_frames)
                     mel_real = mel_real[:, start:start + crop_frames]
                     real = real[:, start * hop:(start + crop_frames) * hop]
+                # Vocoder denoise (v4e, tùy chọn): làm mượt mel đưa vào generator nhưng
+                # vẫn so mel loss với mel thật (target sạch) → học khôi phục chi tiết.
+                blur_kernel = int(vt.get("mel_input_blur_kernel", 0) or 0)
+                mel_input = (_blur_mel_input(mel_real, blur_kernel)
+                             if blur_kernel > 1 else mel_real)
                 if train_g:
-                    fake = generator(mel_real)
+                    fake = generator(mel_input)
                 else:
                     # D warm-up: G đóng băng — sinh fake không grad (đỡ bộ nhớ/thời gian).
                     with torch.no_grad():
-                        fake = generator(mel_real)
+                        fake = generator(mel_input)
                 length = min(real.size(-1), fake.size(-1))
                 real_crop, fake_crop = real[..., :length], fake[..., :length]
 

@@ -785,3 +785,59 @@ alpha 2,0 giảng dài, CER 20 clip 0,1745; CER 10 clip đầu 0,1584). Mọi h�
   `tests/test_v2_losses.py` thêm 2 test cho trọng số HF.
 - **Trạng thái:** audio/trang nghe thử vẫn là v4c; chưa có tai thầy xác nhận. Hướng tiếp theo
   đáng thử: vocoder denoise (blur-mel augmentation) hoặc feature dấu câu/ngôn ngữ cho pause.
+
+### 9.10 Vòng 30/12 (tiếp): Vocos denoise (blur-mel) — v4e, giảm CER rõ rệt
+
+- **Ý tưởng:** v4c có mel mượt hơn mel thật (độ nét val ~0,42) nên Vocos pretrained / fine-tune
+  trên mel thật không phát huy hết chi tiết. Thay vì chỉ đổi acoustic, train Vocos **denoise**:
+  input là mel **bị làm mượt**, target mel **sạch** (loss mel vẫn so với mel thật), để vocoder học
+  khôi phục chi tiết tần số cao từ mel mượt. Thêm `_blur_mel_input` (binomial kernel, làm mượt cả
+  trục thời gian + tần số, pad replicate) + khóa `vocoder_training.mel_input_blur_kernel`
+  (mặc định 0/1 = tắt, không đổi hành vi cũ) trong `src/vifasttts/train.py`. Đo trên 20 clip
+  holdout: kernel 9 cho rough ratio ~0,45 (v4c ~0,42), nên dùng kernel 9.
+- **Train:** `configs/vienminh_vocoder_denoise.yaml` (Vocos pretrained, 2000 bước, batch 8,
+  crop 64, LR 2,5e-5, discriminator MPD+MRD, MPS ~0,6 s/bước, không NaN), checkpoint
+  `runs/vocoder_vienminh_denoise/ckpt_2000.pt`. So sánh nội suy trọng số với Vocos pretrained
+  (λ=0,25/0,50): CER 10 clip lần lượt 0,1909 / 0,1656, denoise 100% 0,1454 ⇒ giữ nguyên denoise,
+  không pha loãng.
+- **Kết quả v4e (v4c + Vocos denoise, chỉnh k — 20 clip dài):**
+
+  | Chỉ số | Thật | v4c | **v4e** |
+  |---|---:|---:|---:|
+  | CER 20 clip (Whisper small) | 0,1497 | 0,1745 | **0,1606** |
+  | WER 20 clip | 0,2386 | 0,3026 | **0,2804** |
+  | F0 median (Hz) | 128,43 | 128,11 | 126,77 |
+  | F0 lệch median (st) | — | −0,41 | −0,33 (TB −0,18) |
+  | F0 range / std (st) | 7,15 / 3,11 | 7,42 / 3,19 | 6,93 / 3,32 |
+  | \|slope\| (cents/s) | 496 | 520 | 602 |
+  | HNR | 1,52 | 2,22 | **1,76** |
+  | centroid (Hz) / HF 4k | 622 / 0,09 | 495 / 0,03 | 501 / 0,04 |
+  | pause/clip · tổng · TB | 5,40 · 3,28 s · 0,65 | 5,55 · 3,81 s · 0,70 | 5,60 · 3,84 s · 0,70 |
+  | rate (âm/s) · thời lượng | 2,65 · 9,69 s | 2,82 · 9,29 s | 2,82 · 9,29 s |
+- **Chọn k (giảng dài):** Vocos denoise nén contour F0 (raw range 7,59 vs v4c 10,75; raw slope
+  462 vs 599). Quét k trên cùng audio thô (target 124,5 Hz): k=0,65 → range 4,62, slope 416,
+  HNR 2,17, CER 20 **0,1549**; k=0,85 → range 5,87, slope 448, HNR 1,92, CER 20 **0,1656**;
+  k=1,0 → range **6,93**, slope 602, HNR 1,76, CER 20 **0,1606**; k=1,15 → range 7,60, slope 633,
+  HNR 1,59 (CER 10 0,1446). Chênh CER 0,006 giữa k=0,65 và k=1,0 chỉ thắng 8/20 clip ⇒ chọn
+  **k=1,0** để giữ ngữ điệu gần thật (range 6,93 vs 7,15; HNR 1,76 vs 1,52).
+- **Trả lời Phật tử (20 clip, Vocos denoise):** CER 5 clip **0,1302** (v4c 0,1641) và 10 clip
+  **0,1195** (v4c 0,1502); raw F0 range 7,40 → k=1,0: range 7,38, slope 514, HNR 1,73;
+  k=1,1: F0 median 123,24 vs 126,06 (−0,12 st), range 7,88 vs 8,79, std 3,56 vs 3,59,
+  slope 617 vs 509, HNR 1,62 vs 1,84, centroid 442,5 vs 392,5, pause 6,15/3,84 s vs 6,00/3,07 s,
+  rate 2,98 vs 2,90, duration 9,43 vs 9,55; CER 5 clip 0,1302 (k=1,0: 0,1664; k=1,2: 0,1350).
+  Chọn **k=1,10** (10 clip CER 0,1195). Bản ref141,6 Hz (k=1,10): F0 143,39 Hz (+2,54 st),
+  range 7,78, HNR 2,82, slope 586, centroid 440.
+- **Câu ngắn (preset short, k=1,0):** CER 5 clip **0,1445** (v4c 0,1773), WER 0,3216 (v4c 0,3415).
+- **Config/tool:** `configs/vienminh_v2_style_longpause.yaml` và `vienminh_v2_style_short.yaml`
+  đặt `inference.vocoder_checkpoint: runs/vocoder_vienminh_denoise/ckpt_2000.pt`,
+  `reference_f0_range_scale_by_style {giang_phap: 1.0, tra_loi: 1.1}`. `Synthesizer` đọc
+  `inference.vocoder_checkpoint` khi CLI không truyền; tool synth ghi lại vocoder thực dùng.
+  Test mới: `tests/test_vocoder.py` (blur helper + smoke train denoise), `tests/test_infer_v2.py`
+  (nạp vocoder từ config).
+- **Trang nghe thử v4e:** audio từ `v4e_final_long20/`, `v4e_final_qa20/`,
+  `v4e_final_qa20_ref141/`, `v4e_final_short5/`; trang `https://tts.vifast.org/vienminh-demo/`
+  cập nhật số đo + nhãn v4e. **Chưa có tai thầy xác nhận.**
+- **Còn lệch:** Vocos denoise kéo CER gần thật (0,161 vs 0,150) nhưng làm tối vẫn còn (centroid
+  501 vs 622, HF 0,04 vs 0,09), slope cao (602 vs 496), pause tổng 3,84 vs 3,28 s; Vocos denoise
+  nén F0 (đã bù k). Hướng tiếp: giảm slope (smooth contour sau WORLD) nếu tai thầy thấy gồ ghề,
+  hoặc tăng dữ liệu denoise; không quay lại v4c.

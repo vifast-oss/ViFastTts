@@ -109,6 +109,16 @@ def test_synthesizer_v2(tmp_path):
     assert (frames, wav_rate) == (samples, 24000)
 
 
+def test_synthesizer_nap_vocoder_tu_config(tmp_path):
+    """v4e: `inference.vocoder_checkpoint` trong config được dùng khi CLI không truyền."""
+    ckpt, vckpt = tmp_path / "v2.pt", tmp_path / "voc.pt"
+    _save_v2_checkpoint(CONFIG, ckpt)
+    _save_vocoder_checkpoint(CONFIG, vckpt)
+    config = {**CONFIG, "inference": {"vocoder_checkpoint": str(vckpt)}}
+    engine = Synthesizer(config, str(ckpt), device="cpu")
+    assert engine.vocoder_checkpoint == str(vckpt)
+
+
 def test_synthesizer_v2_speed(tmp_path):
     ckpt, vckpt = tmp_path / "v2.pt", tmp_path / "voc.pt"
     _save_v2_checkpoint(CONFIG, ckpt)

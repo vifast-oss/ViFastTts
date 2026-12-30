@@ -160,7 +160,7 @@ def main() -> None:
 
     summary = {
         "config": args.config, "checkpoint": args.checkpoint,
-        "vocoder_checkpoint": args.vocoder_checkpoint,
+        "vocoder_checkpoint": args.vocoder_checkpoint or getattr(synth, "vocoder_checkpoint", None),
         "reference_files": [str(p) for p in refs],
         "target_hz": target_hz, "style": inference.get("style"),
         "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": effective_alpha,

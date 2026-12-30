@@ -130,6 +130,19 @@ class Synthesizer:
         validate_config(config, "acoustic")
         self.config = config
         inference = config.get("inference", {}) if isinstance(config, dict) else {}
+        # v4e: Vocos denoise có thể khai báo sẵn trong config (ưu tiên thấp hơn tham số CLI).
+        if vocoder_checkpoint is None:
+            configured_vocoder = inference.get("vocoder_checkpoint")
+            if configured_vocoder:
+                vocoder_checkpoint = str(configured_vocoder)
+                if not Path(vocoder_checkpoint).exists():
+                    warnings.warn(
+                        f"vocoder_checkpoint trong config không tồn tại: {vocoder_checkpoint} "
+                        "— dùng Vocos pretrained thay thế",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+        self.vocoder_checkpoint = vocoder_checkpoint
         style_name = str(inference.get("style", "giang_phap"))
         alpha_by_style = inference.get("sharpen_alpha_by_style") or {}
         # v3 long-pause: giảng Pháp và trả lời cần độ nét khác nhau; style chọn alpha.
