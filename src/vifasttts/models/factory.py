@@ -42,7 +42,9 @@ def build_model(config: dict, vocab_sizes: list[int], arch: str | None = None) -
 
 
 #: Buffer mới thêm sau này được phép thiếu khi nạp checkpoint cũ (đều suy ra từ `f0_stats`).
-OPTIONAL_STATE_KEYS = frozenset({"tone_prior_z", "gate_bias.weight"})  # gate_bias: khởi tạo 0 (v18.29 Fc)
+#: v4: style_emb/style_to_cond khởi tạo mới khi thêm style vào decoder v2 (clean20 cũ chưa có).
+OPTIONAL_STATE_KEYS = frozenset({"tone_prior_z", "gate_bias.weight",
+                                 "style_emb.weight", "style_to_cond.weight"})
 
 
 def expand_legacy_onset_state(state: dict, target_rows: int, k_row: int) -> dict:

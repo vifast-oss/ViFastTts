@@ -116,7 +116,8 @@ def _pause_fraction(parts: dict[str, float], total: float, weights: dict | None)
     return pause / total if total else float("nan")
 
 
-def _validate(model, loader, weights: dict, device, max_batches: int = 0) -> dict[str, float]:
+def _validate(model, loader, weights: dict, device, max_batches: int = 0,
+              pause_min_frames: int = 0) -> dict[str, float]:
     """Val chế độ `tf_seg`: trả {'total', 'mel_voiced', 'rough'} + TỪNG thành phần loss (V10.A8).
 
     `rough` (§37) = |Δmel_dự đoán| / |Δmel_thật| (thời gian + tần số, bình quân) — độ **nét** của mel
@@ -137,10 +138,11 @@ def _validate(model, loader, weights: dict, device, max_batches: int = 0) -> dic
             moved = _move_batch(batch, device)
             outputs = model(moved["features"], durations=moved["durations"],
                             seg_durations=moved["seg_durations"], gaps=moved["gaps"],
-                            lead=moved["lead"])
+                            lead=moved["lead"], style=moved.get("style"))
             loss, parts = slot_losses(outputs, moved, weights,
                                       shape_mean=model.shape_mean, shape_std=model.shape_std,
-                                      tone_prior=model.tone_prior_z)
+                                      tone_prior=model.tone_prior_z,
+                                      pause_min_frames=pause_min_frames)
             _gap, mel_voiced = _mel_split(outputs, moved)
             totals["total"] += float(loss.detach())
             for key, value in parts.items():  # V10.A8: mọi thành phần (gồm pause_gate/pause_gap)
@@ -331,6 +333,7 @@ def train_slot_v2(
     save_every = int(training.get("save_every", 1000))
     min_lr_ratio = float(training.get("min_lr_ratio", 0.05))
     weights = config.get("loss_weights", {})
+    pause_min_frames = int(training.get("pause_gate_min_frames", 0))
     early_stop_patience = int(training.get("early_stop_patience", 0))
     early_stopped = False
     # §40: ghi "danh tính tập val" vào checkpoint — chống footgun resume bằng tập val KHÁC
@@ -461,10 +464,11 @@ def train_slot_v2(
                 optimizer.zero_grad(set_to_none=True)
                 outputs = model(moved["features"], durations=moved["durations"],
                                 seg_durations=moved["seg_durations"], gaps=moved["gaps"],
-                                lead=moved["lead"])
+                                lead=moved["lead"], style=moved.get("style"))
                 loss, parts = slot_losses(outputs, moved, weights,
                                           shape_mean=model.shape_mean, shape_std=model.shape_std,
-                                          tone_prior=model.tone_prior_z)
+                                          tone_prior=model.tone_prior_z,
+                                          pause_min_frames=pause_min_frames)
                 if discriminator is not None and step >= adv_start:
                     from vifasttts.models.discriminators import (
                         discriminator_loss,
@@ -538,7 +542,8 @@ def train_slot_v2(
                     torch.mps.empty_cache()
                 if step % validate_every == 0:
                     metrics = _validate(model, val_loader, weights, resolved_device,
-                                        max_batches=int(training.get("validate_batches", 0)))
+                                        max_batches=int(training.get("validate_batches", 0)),
+                                        pause_min_frames=pause_min_frames)
                     if resolved_device.type == "mps":
                         torch.mps.empty_cache()
                     print(f"step {step}: val={metrics['total']:.4f} "
@@ -608,7 +613,8 @@ def train_slot_v2(
                     # B6: validate MỘT lần khi dừng — REPORT-ONLY: không chạm best_val/no_improve/
                     # early-stop (chỉ để probe có BCE pause + loss val).
                     metrics = _validate(model, val_loader, weights, resolved_device,
-                                        max_batches=int(training.get("validate_batches", 0)))
+                                        max_batches=int(training.get("validate_batches", 0)),
+                                        pause_min_frames=pause_min_frames)
                     if resolved_device.type == "mps":
                         torch.mps.empty_cache()
                     print(f"step {step} [validate-at-stop, report-only]: val={metrics['total']:.4f} "

@@ -120,6 +120,21 @@ def test_synthesizer_v2_speed(tmp_path):
     assert slow >= normal > 0  # speed < 1 → dài hơn (speed trong graph, §5)
 
 
+def test_synthesizer_v2_style(tmp_path):
+    """v4: Synthesizer v2 truyền style ID vào model (giảng Pháp / trả lời)."""
+    config = {**CONFIG, "input": {"style_conditioning": True},
+              "model": {**CONFIG["model"], "num_styles": 2},
+              "inference": {"style": "tra_loi", "sharpen_alpha": 1.5}}
+    ckpt, vckpt = tmp_path / "v4.pt", tmp_path / "voc.pt"
+    _save_v2_checkpoint(config, ckpt)
+    _save_vocoder_checkpoint(config, vckpt)
+    engine = Synthesizer(config, str(ckpt), vocoder_checkpoint=str(vckpt), device="cpu")
+    assert engine.arch == ARCH_V2 and engine.style_conditioning
+    assert engine.style_id == 1  # tra_loi
+    samples, rate = engine.synthesize("cà phê", tmp_path / "v4.wav")
+    assert rate == 24000 and samples > 0
+
+
 def test_synthesizer_v1_khong_doi(tmp_path):
     ckpt, vckpt = tmp_path / "v1.pt", tmp_path / "voc.pt"
     _save_v1_checkpoint(CONFIG, ckpt)

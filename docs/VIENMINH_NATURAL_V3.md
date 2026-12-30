@@ -605,3 +605,49 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
 *Liên quan:* `docs/VIENMINH_SMALL.md` (dữ liệu/train hiện tại), `docs/VIENMINH_LABELS.md`
 (nhãn), `docs/EVAL_TOOLS.md` (thước đo cũ), `docs/ACOUSTIC_V2.md` (thiết kế v2),
 `docs/handoff/TRANG_THAI.md` (trạng thái chung).
+
+### 9.6 Vòng 30/12: người nghe báo "không nghe rõ" — đo lại bằng ASR, bỏ decoder CFM, làm **v4**
+
+- **Phát hiện:** người dùng nghe thử bản v3 (qua trang `tts.vifast.org/vienminh-demo/`) báo
+  "giọng có style nhưng không nghe rõ âm thanh". Đo bằng ASR (`tools/vienminh_clarity_audit.py`,
+  faster-whisper small int8, CER chuẩn hoá giống `audit_real_cer`):
+  - 10 clip holdout dài: thật **0,142** · clean20 **0,152** · v3 long-pause **0,779** ·
+    v3 raw **0,835** (có clip ASR trả về rỗng — đọc sai gần hết).
+  - 5 clip QA: thật 0,240 · v3 ref141 **0,857** · v3 ref126 **0,680**.
+  - 5 câu ngắn: clean20 0,194 · v3 0,683.
+  - ⇒ v3 CFM decoder + WORLD reference **làm méo nội dung**; các thước tự nhiên (slope/HNR/
+  pause) đạt nhưng tai nghe không rõ lời. Đây là lỗi thật của kiến trúc v3, không phải cảm tính.
+- **v4 (mới):** bỏ decoder CFM; quay lại **decoder v2 + postnet** của clean20 (đọc rõ) rồi thêm:
+  - **style conditioning** trên decoder v2 (style_emb + style_to_cond; `input.style_conditioning:
+    true`; mặc định tắt ⇒ hành vi cũ y hệt; kiểm bằng test).
+  - **long-pause loss** cho v2: `loss_weights.pause_gap 1.0`, `pause_pos_weight 3.8`,
+    `pause_mass_scale 10`, `pause_mass_clip_frames 240`, `training.pause_gate_min_frames: 10`;
+    thân v2 nhận `pause_min_frames` (mặc định 0 = cũ); `train_v2` truyền `style` + ngưỡng.
+  - fine-tune từ `runs/acoustic_vienminh_clean_nr95/ckpt_20000.pt` trên `train_long_nr95.jsonl`
+    (4k bước dự kiến; dừng ở **ckpt_1500** vì val mel hữu thanh 0,6146 (1k) → 0,6150 (1,5k) →
+    0,6206 (2k), không cải thiện thêm). `factory.OPTIONAL_STATE_KEYS` cho phép nạp checkpoint
+    clean20 thiếu `style_emb.weight`/`style_to_cond.weight`.
+  - reference F0 WORLD có thêm `--target-hz`: đặt F0 đích thấp hơn trung bình reference để
+    **median** khớp giọng thật (bản tổng hợp lệch median so với trung bình); dùng 122 Hz cho
+    giảng Pháp, 121 Hz cho trả lời.
+- **Kết quả v4 (ckpt_1500, gate 0,925, speed 0,8, alpha 1,5, reference 122/121 Hz):**
+  - Độ rõ: CER 20 dài **0,182** (thật 0,150; clean20 0,212; v3 0,779); WER 0,300 (thật 0,239;
+    clean20 0,336). QA 5 clip **0,164** (thật 0,240). 5 câu ngắn **0,190** (clean20 0,194).
+  - 20 dài: F0 median 128,6 vs 128,4 (−0,33 st; trung bình +0,07 st; clean20 +1,29 st);
+    HNR **1,40** vs 1,52 (clean20 0,14; v3 0,54); |slope| 614 vs 496; centroid 501 vs 622;
+    pause/clip **5,55** vs 5,40 (v3 6,00; clean20 2,20); pause tổng 3,81 vs 3,28 s; pause TB
+    0,70 vs 0,65 s; rate 2,82 vs 2,65; duration 9,29 vs 9,69 s.
+  - QA 20 (ref 121): F0 125,9 vs 126,1 Hz (−0,26 st); HNR 1,54 vs 1,84; |slope| 659 vs 509;
+    centroid 463 vs 392; pause 6,15/3,81 s vs 6,00/3,07 s; rate 2,97 vs 2,90; duration 9,43 vs
+    9,55 s. (Reference 141,6 Hz: F0 146,4 Hz +2,86 st, HNR 2,44, slope 500,6 — trade F0↔HNR.)
+  - Còn lệch: HNR/centroid/hf còn tối hơn thật; slope 614 cao hơn 496; pause tổng +0,53 s;
+    5 câu ngắn dùng chung preset dài; reference F0 vẫn là WORLD bước ngoài (chưa nội tại).
+  - **Chưa nghe tay/thầy** cho v4; đã cập nhật trang nghe thử `tts.vifast.org/vienminh-demo/`
+    sang bản v4 (audio stage từ `v4_ck1500_g925_s80_t122_long20`, `v4_final_qa20_t121/ref141`,
+    `v4_final_demo5`).
+- **Files:** `src/vifasttts/models/v2_slot5.py` (style conditioning), `models/v2_losses.py`
+  (`pause_min_frames`), `train_v2.py` (style + pause_min_frames), `models/factory.py`
+  (optional style keys), `infer.py` (style cho v2), `tools/vienminh_v3_reference_synth.py`
+  (`--target-hz`), `tools/vienminh_clarity_audit.py` (mới: đo CER/WER nhiều bộ audio),
+  `configs/vienminh_v2_style_longpause.yaml`; `deploy/vienminh_demo/` (trang nghe thử).
+  Tests: `tests/test_v2_slot5.py`, `tests/test_v2_losses.py`, `tests/test_infer_v2.py`.

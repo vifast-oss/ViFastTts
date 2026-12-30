@@ -121,6 +121,7 @@ def slot_losses(
     shape_mean: torch.Tensor,
     shape_std: torch.Tensor,
     tone_prior: torch.Tensor | None = None,
+    pause_min_frames: int = 0,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
     """Trả (loss tổng đã nhân trọng số, dict từng thành phần để log).
 
@@ -129,6 +130,11 @@ def slot_losses(
     bật **prior mềm theo thanh** (T3.2).
     """
     merged = {**DEFAULT_WEIGHTS, **(weights or {})}
+    if pause_min_frames > 0 and "pause_log_gap" in batch and "pause_gate" in batch:
+        # Batch là dict thường; copy nông để không sửa batch của caller/val.
+        batch = dict(batch)
+        gap_frames = torch.expm1(batch["pause_log_gap"].to(torch.float32).clamp_min(0.0))
+        batch["pause_gate"] = (gap_frames >= float(pause_min_frames)).to(batch["pause_gate"].dtype)
     losses: dict[str, torch.Tensor] = {}
     active = structural_active(batch["features"])
 

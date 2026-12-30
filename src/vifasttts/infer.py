@@ -144,6 +144,7 @@ class Synthesizer:
         self.f0_shift_st = float(inference.get("f0_shift_st", 0.0) or 0.0)
         self.pause_cap_frames = int(inference.get("pause_cap_frames", 0) or 0)
         self.style_id = 0
+        self.style_conditioning = bool(config.get("input", {}).get("style_conditioning", False))
         from vifasttts.data.dataset_v2 import STYLE_IDS
         if style_name in STYLE_IDS:
             self.style_id = int(STYLE_IDS[style_name])
@@ -329,6 +330,11 @@ class Synthesizer:
                         "flow_nfe": self.flow_nfe, "flow_seed": self.flow_seed,
                         "f0_shift_st": self.f0_shift_st,
                         "pause_cap_frames": self.pause_cap_frames,
+                    }
+                elif self.style_conditioning:
+                    # v4: decoder v2 rõ chữ + style ID (clean20 gốc không có style).
+                    extra = {
+                        "style": torch.tensor([self.style_id], dtype=torch.long, device=self.device),
                     }
                 outputs = self.model(features, speed=speed_t,
                                      gate_threshold=gate_threshold, f0_scale=f0_scale, **extra)

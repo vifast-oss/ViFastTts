@@ -259,6 +259,40 @@ def test_load_model_state_tha_buffer_moi_nhung_van_chat():
         assert "embedding.proj.weight" in str(error)
 
 
+def test_style_conditioning_v2_bat_va_tat():
+    """v4 (30/12): style conditioning trên decoder v2; tắt (mặc định cũ) thì y hệt."""
+    style_config = {**TINY, "input": {"style_conditioning": True},
+                    "model": {**TINY["model"], "num_styles": 2}}
+    torch.manual_seed(0)
+    model = ViFastTtsModelV2(style_config, VOCAB).eval()
+    with torch.no_grad():
+        out0 = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                     style=torch.tensor([0]))
+        out1 = model(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                     style=torch.tensor([1]))
+    assert not torch.allclose(out0["mel"], out1["mel"])  # style tác động thật lên mel
+
+    base = _model()
+    with torch.no_grad():
+        a = base(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD)
+        b = base(FEATURES, durations=D_SYL, seg_durations=SEG, gaps=GAPS, lead=LEAD,
+                 style=torch.tensor([1]))
+    assert torch.allclose(a["mel"], b["mel"])  # tắt style → bỏ qua style, hành vi cũ
+
+
+def test_style_keys_tuy_chon_khi_load_clean20():
+    """Checkpoint clean20 chưa có style_* → `load_model_state` vẫn nạp được vào model v4."""
+    from vifasttts.models.factory import load_model_state
+
+    style_config = {**TINY, "input": {"style_conditioning": True},
+                    "model": {**TINY["model"], "num_styles": 2}}
+    torch.manual_seed(0)
+    model = ViFastTtsModelV2(style_config, VOCAB)
+    old_state = {key: value.clone() for key, value in _model().state_dict().items()}
+    load_model_state(model, old_state)  # thiếu style_emb/style_to_cond → bỏ qua
+    assert "style_emb.weight" in model.state_dict()
+
+
 def test_cross_slot_context_item7():
     """Item 7 (v3.5): slot N thấy embedding coda, slot C thấy embedding nucleus."""
     config = {**TINY, "model": {**TINY["model"], "cross_slot_context": True}}

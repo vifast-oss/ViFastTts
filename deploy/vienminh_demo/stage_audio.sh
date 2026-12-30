@@ -9,8 +9,13 @@ cd "$ROOT"
 BASE="artifacts/naturalness_2026_12_28"
 SITE="$BASE/web_vienminh/site"
 LONG="$BASE/demo_long3_3way"
-DEMO5="$BASE/demo5_compare_final_a175"
+DEMO5_CLEAN="$BASE/demo5_compare_final_a175/clean20"
+DEMO5_V4="$BASE/v4_final_demo5"
+V4_LONG="$BASE/v4_ck1500_g925_s80_t122_long20"
+V4_QA="$BASE/v4_final_qa20_t121"
+V4_QA_ALT="$BASE/v4_final_qa20_ref141"
 
+rm -rf "$SITE/audio"
 mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/short"
 cp deploy/vienminh_demo/index.html "$SITE/index.html"
 chmod 644 "$SITE/index.html"
@@ -20,17 +25,17 @@ for i in 0004 0005 0006; do
   n=$((10#$i - 3))
   cp "$LONG/real/jsJx1mHbDS0_$i.wav"          "$SITE/audio/long/${n}_real.wav"
   cp "$LONG/clean20/synth_jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_clean20.wav"
-  cp "$LONG/v3_final/jsJx1mHbDS0_$i.wav"      "$SITE/audio/long/${n}_v3.wav"
+  cp "$V4_LONG/jsJx1mHbDS0_$i.wav"            "$SITE/audio/long/${n}_v4.wav"
 done
 
 cp "$LONG/qa_real/7kWUC2GnBeM_0016.wav"             "$SITE/audio/qa/real.wav"
 cp "$LONG/qa_clean20/synth_7kWUC2GnBeM_0016.wav"    "$SITE/audio/qa/clean20.wav"
-cp "$LONG/qa_v3_final/7kWUC2GnBeM_0016.wav"         "$SITE/audio/qa/v3_ref141.wav"
-cp "$LONG/qa_v3_first20.wav"                         "$SITE/audio/qa/v3_ref126.wav"
+cp "$V4_QA/7kWUC2GnBeM_0016.wav"                    "$SITE/audio/qa/v4.wav"
+cp "$V4_QA_ALT/7kWUC2GnBeM_0016.wav"                "$SITE/audio/qa/v4_ref141.wav"
 
 for i in 0 1 2 3 4; do
-  cp "$DEMO5/clean20/text_$i.wav"  "$SITE/audio/short/$((i + 1))_clean20.wav"
-  cp "$DEMO5/v3_final/text_$i.wav" "$SITE/audio/short/$((i + 1))_v3.wav"
+  cp "$DEMO5_CLEAN/text_$i.wav" "$SITE/audio/short/$((i + 1))_clean20.wav"
+  cp "$DEMO5_V4/text_$i.wav"    "$SITE/audio/short/$((i + 1))_v4.wav"
 done
 
 chmod -R a+rX "$SITE"

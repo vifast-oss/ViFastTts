@@ -68,6 +68,9 @@ class ViFastTtsModelV2(nn.Module):
         self.use_phonation = bool(m.get("use_phonation", False))
         # v3.5: hai đầu pause nhận encoder_out.detach() — pause vẫn học nhưng không kéo encoder.
         self.pause_detach_encoder = bool(m.get("pause_detach_encoder", False))
+        # v4 (30/12): style ID trên decoder v2 rõ chữ (postnet); v3 CFM bị loại vì ASR kém.
+        self.style_conditioning = bool(config.get("input", {}).get("style_conditioning", False))
+        self.num_styles = int(m.get("num_styles", 2))
 
         # ── tái dùng kết cấu v1 để warm-start 1-1 (§11) ─────────────────────────
         self.embedding = ComponentEmbedding(vocab_sizes, m["component_dim"], h)
@@ -114,6 +117,12 @@ class ViFastTtsModelV2(nn.Module):
         self.position_proj = nn.Linear(1, h)
         self.length_regulator = LengthRegulator()
         self.max_positions = int(m.get("max_positions", 4096))
+        if self.style_conditioning:
+            # Cùng kiểu v3 nhưng để decoder v2/postnet giữ nguyên độ rõ của clean20.
+            self.style_emb = nn.Embedding(self.num_styles, h)
+            nn.init.normal_(self.style_emb.weight, mean=0.0, std=0.02)
+            self.style_to_cond = nn.Linear(h, h, bias=False)
+            nn.init.zeros_(self.style_to_cond.weight)
 
         # hằng số chuẩn hoá (nạp từ `f0_stats_v2` ở trainer; mặc định trung tính cho test)
         self.register_buffer("shape_mean", torch.zeros(4))
@@ -203,6 +212,7 @@ class ViFastTtsModelV2(nn.Module):
         variance_override: torch.Tensor | None = None,
         f0_scale: float = 1.0,
         gate: torch.Tensor | None = None,
+        style: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
         """features [B,N,7] → dict đầu ra (docstring module: quy ước tham số + output)."""
         batch, syllables = features.shape[0], features.shape[1]
@@ -211,6 +221,16 @@ class ViFastTtsModelV2(nn.Module):
             steps = torch.arange(syllables, device=features.device)
             padding_mask = steps.view(1, -1) < input_lengths.unsqueeze(1)
         x = self.encoder(self.embedding(features), padding_mask)
+        style_vec: torch.Tensor | None = None
+        if self.style_conditioning:
+            if style is None:
+                style_ids = torch.zeros(batch, dtype=torch.long, device=features.device)
+            else:
+                style_ids = style.long().reshape(-1)
+                if style_ids.numel() != batch:
+                    raise ValueError(f"style phải có {batch} phần tử, nhận {style_ids.numel()}")
+            style_vec = self.style_emb(style_ids)
+            x = x + style_vec.unsqueeze(1)
 
         # ── ratio (softmax có mask active) ─────────────────────────────────────
         active = self._active_mask(features)
@@ -311,6 +331,8 @@ class ViFastTtsModelV2(nn.Module):
                     else torch.cat(variance_parts, dim=-1))
 
         conditioning = expanded + self.variance_proj(variance) + self.position_proj(positions.unsqueeze(-1))
+        if style_vec is not None:
+            conditioning = conditioning + self.style_to_cond(style_vec).unsqueeze(1)
         if gate is not None and self.gate_conditioning:
             # v18.29 Fc: dịch đều hidden của decoder theo cờ gate (chỉ 2×h tham số).
             conditioning = conditioning + self.gate_bias(gate.view(-1)).unsqueeze(1)

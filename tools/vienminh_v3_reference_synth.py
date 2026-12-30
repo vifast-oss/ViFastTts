@@ -72,6 +72,8 @@ def main() -> None:
                         help="mặc định inference.gate_threshold (cao = lọc bớt vi-nghỉ)")
     parser.add_argument("--pause-cap-frames", type=int, default=None,
                         help="chặn trên gap frame (short preset; 0 = không chặn)")
+    parser.add_argument("--target-hz", type=float, default=None,
+                        help="ghi đè F0 đích (Hz) thay vì trung bình log-F0 của reference")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--no-ref-shift", action="store_true",
                         help="chỉ synthesize, không dịch F0 (để so sánh)")
@@ -112,6 +114,8 @@ def main() -> None:
     if not args.no_ref_shift:
         logs = [mean_log_f0(path)[0] for path in refs]
         target_log = float(sum(logs) / len(logs))
+        if args.target_hz is not None:
+            target_log = math.log(float(args.target_hz))
         target_hz = math.exp(target_log)
         print(f"reference: {len(refs)} file, mean log-F0 {target_log:.4f} (≈{target_hz:.1f} Hz)")
 

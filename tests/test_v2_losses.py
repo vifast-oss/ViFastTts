@@ -180,6 +180,28 @@ def test_pause_gap_chi_khi_gate_1():
     assert float(losses["pause_gap"]) > 1.0
 
 
+def test_pause_min_frames_bo_gap_ngan_khoi_gate_target():
+    """Long-pause (v4): `pause_min_frames` > 0 chỉ giữ gate target = 1 cho gap ≥ ngưỡng."""
+    outputs, batch = _fixture()
+    positions = [(0, 0), (0, 2), (1, 1)]
+    batch["pause_gate"] = torch.zeros(B, N)
+    batch["pause_log_gap"] = torch.zeros(B, N)
+    outputs["pause_logits"] = torch.full((B, N), 20.0)  # dự đoán "có pause" mọi vị trí
+    for (row, col), gap in zip(positions, [2, 8, 12]):
+        batch["pause_gate"][row, col] = 1.0
+        batch["pause_log_gap"][row, col] = float(torch.log1p(torch.tensor(float(gap))))
+    weights = _only("pause_gate")
+    _t0, old = slot_losses(outputs, batch, weights=weights,
+                           shape_mean=SHAPE_MEAN, shape_std=SHAPE_STD)
+    _t1, new = slot_losses(outputs, batch, weights=weights,
+                           shape_mean=SHAPE_MEAN, shape_std=SHAPE_STD, pause_min_frames=10)
+    # cũ: cả 3 vị trí target=1 → BCE nhỏ; mới: chỉ gap 12 frame giữ 1 → 2 vị trí còn lại
+    # thành 0 (dương tính giả) → loss lớn hơn rõ rệt.
+    assert float(old["pause_gate"]) < 0.01
+    assert float(new["pause_gate"]) > 1.0
+    assert float(batch["pause_gate"].sum()) == 3.0  # batch gốc không bị sửa
+
+
 # ── A1 (§43.1): gate pause có pos_weight + trọng số theo khối lượng gap ─────────
 def _pause_fixture(*, gates, log_gaps, logits):
     """Fixture CHỈ để soi `pause_gate`: 3 vị trí có nhãn như `_fixture` (B=2, N=3, row-major).
