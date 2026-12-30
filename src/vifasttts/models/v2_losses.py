@@ -17,8 +17,6 @@ import math
 import torch
 import torch.nn.functional as F
 
-from vifasttts.losses import masked_l1
-
 DEFAULT_WEIGHTS: dict[str, float] = {
     "mel": 1.0, "mel_pre": 0.2, "mel_sharp": 1.0, "duration": 1.0, "ratio": 1.0,
     "f0": 1.0, "f0_delta": 0.5, "f0_prior": 0.1, "tone_disc": 0.0,
@@ -62,6 +60,39 @@ def structural_active(features: torch.Tensor) -> torch.Tensor:
     medial = (features[..., 1] != 0).to(torch.float32)
     coda = (features[..., 3] != 0).to(torch.float32)
     return torch.stack([onset, medial, torch.ones_like(onset), coda], dim=-1)
+
+
+def mel_bin_weights(
+    n_mels: int,
+    *,
+    hf_weight: float = 1.0,
+    hf_start_bin: int = 0,
+    hf_ramp_bins: int = 0,
+    device: torch.device | None = None,
+    dtype: torch.dtype = torch.float32,
+) -> torch.Tensor:
+    """Trọng số cho từng bin mel, chuẩn hoá trung bình = 1 (mặc định tắt ⇒ toàn 1).
+
+    Vì sao: mel L1 chia đều 100 bin, bin tần số cao (>3–4 kHz) ít năng lượng nên gần như
+    không có gradient ⇒ mel v4 tối (centroid 495 vs thật 622, HF 0,03 vs 0,09). Tăng trọng số
+    các bin từ `hf_start_bin` (ramp `hf_ramp_bins` bin trước đó để không gãy) buộc decoder giữ
+    phổ cao; chuẩn hoá trung bình = 1 để không vô tình tăng tổng trọng số loss mel so với các
+    loss khác.
+    """
+    weights = torch.ones(n_mels, device=device, dtype=dtype)
+    if hf_weight <= 0 or hf_weight == 1.0 or hf_start_bin >= n_mels:
+        return weights
+    start = max(0, int(hf_start_bin))
+    ramp = max(0, int(hf_ramp_bins))
+    index = torch.arange(n_mels, device=device, dtype=dtype)
+    if ramp > 0:
+        begin = max(0, start - ramp)
+        progress = ((index - begin) / float(ramp)).clamp(0.0, 1.0)
+        weights = 1.0 + (float(hf_weight) - 1.0) * progress
+        weights = torch.where(index >= start, torch.full_like(weights, float(hf_weight)), weights)
+    else:
+        weights = torch.where(index >= start, torch.full_like(weights, float(hf_weight)), weights)
+    return weights / weights.mean().clamp_min(1e-6)
 
 
 def slot_frame_weights(batch: dict[str, torch.Tensor], frames: int, *, onset_boost: float,
@@ -138,14 +169,41 @@ def slot_losses(
     losses: dict[str, torch.Tensor] = {}
     active = structural_active(batch["features"])
 
+    # Loss mel có trọng số tần số cao (mặc định tắt): xem `mel_bin_weights`.
+    hf_weight = float(merged.get("mel_hf_weight", 1.0))
+    hf_start_bin = int(merged.get("mel_hf_start_bin", 0))
+    hf_ramp_bins = int(merged.get("mel_hf_ramp_bins", 0))
+    mel_frames = min(outputs["mel"].size(1), batch["mel"].size(1))
+    bin_weights = mel_bin_weights(
+        outputs["mel"].size(-1),
+        hf_weight=hf_weight,
+        hf_start_bin=hf_start_bin,
+        hf_ramp_bins=hf_ramp_bins,
+        device=outputs["mel"].device,
+        dtype=outputs["mel"].dtype,
+    )
+
+    def mel_frame_error(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        """Sai số L1 trung bình theo bin (đã nhân trọng số) cho từng frame → [B,T]."""
+        diff = (pred[:, :mel_frames] - target[:, :mel_frames]).abs() * bin_weights
+        return diff.mean(dim=-1)
+
+    def masked_frame_mean(error: torch.Tensor, lengths: torch.Tensor | None) -> torch.Tensor:
+        """Trung bình error [B,T] trên các frame < lengths (giữ đúng chuẩn `masked_l1`)."""
+        if lengths is None:
+            return error.mean()
+        steps = torch.arange(error.size(1), device=error.device).view(1, -1)
+        mask = (steps < lengths.unsqueeze(1)).to(error.dtype)
+        return (error * mask).sum() / mask.sum().clamp_min(1.0)
+
     # v3.5: mask frame lặng khỏi mel L1 (giữ ±4 frame quanh biên tiếng nói) — bật bằng
     # `loss_weights.mel_silence_mask: 1.0`; mặc định 0 = hành vi cũ y nguyên.
     silence_mask = float(merged.get("mel_silence_mask", 0.0)) > 0
     coda_boost = float(merged.get("mel_coda_boost", 0.0))
     onset_boost = float(merged.get("mel_onset_boost", 0.0))
+    mel_error = mel_frame_error(outputs["mel"], batch["mel"])
     if coda_boost > 0 or onset_boost > 0:
         # v3.4: mel L1 có trọng số theo frame onset/coda (mặc định 0 = hành vi cũ y nguyên).
-        mel_error = (outputs["mel"] - batch["mel"]).abs().mean(dim=-1)
         frame_w = slot_frame_weights(batch, mel_error.size(1), onset_boost=onset_boost,
                                      coda_boost=coda_boost)
         if batch.get("frame_lengths") is not None:
@@ -153,17 +211,17 @@ def slot_losses(
             frame_w = frame_w * (steps < batch["frame_lengths"].unsqueeze(1)).to(torch.float32)
         losses["mel"] = (mel_error * frame_w).sum() / frame_w.sum().clamp_min(1e-6)
     else:
-        losses["mel"] = masked_l1(outputs["mel"], batch["mel"], batch.get("frame_lengths"),
-                                  mean_over_bins=True)
+        losses["mel"] = masked_frame_mean(mel_error, batch.get("frame_lengths"))
     if "mel_pre" in outputs:
-        losses["mel_pre"] = masked_l1(outputs["mel_pre"], batch["mel"], batch.get("frame_lengths"),
-                                      mean_over_bins=True)
+        losses["mel_pre"] = masked_frame_mean(
+            mel_frame_error(outputs["mel_pre"], batch["mel"]), batch.get("frame_lengths")
+        )
     if silence_mask and batch.get("vuv") is not None:
         weight = _speech_frame_weight(batch, outputs["mel"].size(1))
         for key, tensor in (("mel", outputs["mel"]), ("mel_pre", outputs.get("mel_pre"))):
             if tensor is None or key not in losses:
                 continue
-            error = (tensor - batch["mel"]).abs().mean(dim=-1)[:, : weight.size(1)]
+            error = mel_frame_error(tensor, batch["mel"])[:, : weight.size(1)]
             losses[key] = (error * weight).sum() / weight.sum().clamp_min(1e-6)
     # T4.1 (biến thể ổn định): khớp độ **gồ ghề** của mel (chênh lệch liền kề thời gian + tần số).
     # Đo thật: mel model mượt hơn mel thật 62% (thời gian) / 69% (tần số) — đây là "mờ" cần sửa;

@@ -23,9 +23,9 @@ import torch
 
 from vifasttts.config import load_config
 from vifasttts.data.dataset_v2 import SlotDataset
-from vifasttts.data.features import canonical_mel_config
+from vifasttts.data.features import canonical_mel_config, verify_mel_hash
 from vifasttts.infer import write_wav
-from vifasttts.models.istftnet import build_generator
+from vifasttts.models.istftnet import build_generator, load_generator_state
 from vifasttts.runtime.postprocess import sharpen_mel
 
 
@@ -38,6 +38,8 @@ def main() -> None:
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--sharpen", type=float, default=0.0,
                         help="alpha làm nét mel z (0 = không làm nét, giống free-run eval)")
+    parser.add_argument("--vocoder-checkpoint", default=None,
+                        help="checkpoint vocoder thay cho Vocos pretrained (A/B fine-tune)")
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
 
@@ -47,6 +49,10 @@ def main() -> None:
     f0_stats = json.loads(Path(config["f0_stats_path"]).read_text(encoding="utf-8"))
     dataset = SlotDataset(args.manifest, config, f0_stats, cache_dir=args.cache_dir)
     generator = build_generator(config.get("vocoder_training", {}), mel_config)
+    if args.vocoder_checkpoint:
+        state = torch.load(args.vocoder_checkpoint, map_location="cpu", weights_only=False)
+        verify_mel_hash(state, mel_config, str(args.vocoder_checkpoint))
+        load_generator_state(generator, args.vocoder_checkpoint, state=state)
     generator.to(args.device).eval()
 
     out_dir = Path(args.out_dir)

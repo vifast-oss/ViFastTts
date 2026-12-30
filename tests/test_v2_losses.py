@@ -466,3 +466,40 @@ def test_mel_sharp_creak_boost_e4c():
                              shape_mean=SHAPE_MEAN, shape_std=SHAPE_STD)[1]["mel_sharp"]
     assert torch.isfinite(with_boost)
     assert not torch.allclose(with_channel, with_boost)     # trọng số có tác dụng
+
+
+def test_mel_bin_weights_tat_mac_dinh_va_chuan_hoa():
+    """Mặc định tắt = toàn 1; bật thì trung bình = 1 và bin cao/ bin thấp = hf_weight."""
+    from vifasttts.models.v2_losses import mel_bin_weights
+
+    off = mel_bin_weights(100)
+    assert torch.allclose(off, torch.ones(100))
+    weights = mel_bin_weights(100, hf_weight=3.0, hf_start_bin=60, hf_ramp_bins=10)
+    assert float(weights.mean()) == pytest.approx(1.0, abs=1e-6)
+    assert float(weights[60:].min()) == pytest.approx(float(weights[60:].max()), abs=1e-6)
+    assert float(weights[70] / weights[50]) == pytest.approx(3.0, abs=1e-5)
+    # ramp tăng dần giữa 50 và 60
+    assert float(weights[50]) < float(weights[55]) < float(weights[60])
+
+
+def test_mel_hf_weight_tap_trung_tan_so_cao():
+    """Cùng sai số, bật trọng số HF phạt bin cao nặng hơn và bin thấp nhẹ hơn."""
+    outputs, batch = _fixture()
+    weights = {**_only("mel"), "mel_hf_weight": 3.0, "mel_hf_start_bin": 12}
+    weights["mel_hf_ramp_bins"] = 3
+
+    def _loss(error_bins: slice) -> tuple[float, float]:
+        pred = batch["mel"].clone()
+        pred[..., error_bins] += 1.0
+        sample = {**outputs, "mel": pred, "mel_pre": batch["mel"]}
+        off = slot_losses(sample, batch, weights=_only("mel"),
+                          shape_mean=SHAPE_MEAN, shape_std=SHAPE_STD)[1]["mel"]
+        on = slot_losses(sample, batch, weights=weights,
+                         shape_mean=SHAPE_MEAN, shape_std=SHAPE_STD)[1]["mel"]
+        return float(off), float(on)
+
+    off_high, on_high = _loss(slice(12, 20))
+    off_low, on_low = _loss(slice(0, 8))
+    assert on_high > off_high  # bin cao bị phạt nặng hơn
+    assert on_low < off_low  # bin thấp nhẹ hơn, tổng trung bình giữ nguyên
+    assert on_high / on_low == pytest.approx(3.0, rel=0.05)

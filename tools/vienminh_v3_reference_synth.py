@@ -57,6 +57,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", required=True)
     parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--vocoder-checkpoint", default=None,
+                        help="checkpoint vocoder thay cho Vocos pretrained (A/B fine-tune)")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--texts", help="JSON list [{id,text}]")
     source.add_argument("--manifest", help="JSONL [{id,text}]")
@@ -134,7 +136,8 @@ def main() -> None:
         target_hz = math.exp(target_log)
         print(f"reference: {len(refs)} file, mean log-F0 {target_log:.4f} (≈{target_hz:.1f} Hz)")
 
-    synth = Synthesizer(cfg, args.checkpoint, device=args.device)
+    synth = Synthesizer(cfg, args.checkpoint, vocoder_checkpoint=args.vocoder_checkpoint,
+                        device=args.device)
     clips = []
     for index, row in enumerate(rows):
         rid = str(row.get("id", f"clip_{index:03d}"))
@@ -157,6 +160,7 @@ def main() -> None:
 
     summary = {
         "config": args.config, "checkpoint": args.checkpoint,
+        "vocoder_checkpoint": args.vocoder_checkpoint,
         "reference_files": [str(p) for p in refs],
         "target_hz": target_hz, "style": inference.get("style"),
         "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": effective_alpha,

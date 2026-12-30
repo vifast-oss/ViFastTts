@@ -731,3 +731,57 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
 - **Files:** `configs/vienminh_v2_style_longpause.yaml` (alpha 2,0/1,5), `configs/vienminh_v2_style_short.yaml`
   (alpha 1,5), `configs/vienminh_v2_style_clarity.yaml` (thử nghiệm, không chọn), `deploy/vienminh_demo/*`
   (audio v4c + số mới), docs. **Chưa nghe tay/thầy** cho v4c.
+
+### 9.9 Vòng 30/12 (tiếp): loss tần số cao, soup checkpoint, EQ, speed, k; chẩn đoán pause; Vocos fine-tune
+
+Vòng này thử các hướng tăng độ rõ/độ sáng/mạch lạc quanh v4c. Mốc so là **v4c** (ckpt_1500,
+alpha 2,0 giảng dài, CER 20 clip 0,1745; CER 10 clip đầu 0,1584). Mọi hướng dưới đây **không
+được chọn** vì không hơn mốc; giữ nguyên audio/trang nghe thử v4c.
+
+- **Trọng số tần số cao cho mel L1 (code mới, mặc định tắt).** `models/v2_losses.py` thêm
+  `mel_bin_weights()` và 3 khóa `loss_weights.mel_hf_weight`, `mel_hf_start_bin`,
+  `mel_hf_ramp_bins` (trung bình trọng số = 1 để không đổi thang loss mel; ramp trước bin bắt
+  đầu). Config `configs/vienminh_v2_style_hf.yaml`: bin ≥60 (≈3,3 kHz) ×3, ramp 10 bin; fine-tune
+  1000 bước từ `ckpt_1500`, LR 2,5e-5, MPS ~1,2 s/bước, probe 100 bước ổn định. Val mel hữu
+  thanh 0,6169 (ck500) / 0,6138 (ck1000) so 0,6146 gốc.
+  - Audio 20 clip: ck500 centroid **511,3** (+16 Hz), HF ratio 0,03, |slope| 577,8, HNR 2,08,
+    pause 5,80/4,15 s; ck1000 centroid **510,4**, HF 0,03, |slope| 486,3, HNR 2,14, pause
+    5,50/3,82 s.
+  - CER 10 clip: ck500 **0,1974**, ck1000 **0,1640** vs v4c **0,1584** ⇒ không chọn.
+- **Checkpoint soup** (average trọng số cùng run v4): ckpt_1000 đơn CER 10 clip 0,1968
+  (centroid 515,4, |slope| 600,8); soup(1000+1500) CER **0,1767** (centroid 497,6, range 7,30,
+  |slope| 463,0, HNR 2,07); soup(1000+1500+2000) CER **0,1622** (centroid 520,0, range 7,44,
+  |slope| 475,0, HNR 2,00) — đều không hơn v4c 0,1584 ⇒ giữ ckpt_1500.
+- **High-shelf EQ sau WORLD** (fc 3,5 kHz, width 1 octave): +3/+5/+7 dB cho centroid
+  524,1/556,5/601,9 Hz (thật 622,1), HF ratio 0,04/0,04/0,06 (thật 0,09), HNR 2,13/2,04/1,93.
+  CER 10 clip: +5 dB **0,1751**, +7 dB **0,1720** vs v4c 0,1584 ⇒ EQ làm sáng nhưng hại rõ lời;
+  không đưa vào trang/audio.
+- **Speed giảng dài:** 0,75 → rate 2,64, duration 9,91 s, pause 3,82→4,10 s, |slope| 402,5,
+  CER 10 clip **0,1702**; 0,775 → rate 2,73, duration 9,60 s, pause 3,95 s, |slope| 454,6,
+  CER **0,1897**; giữ **speed 0,8** (CER 0,1584).
+- **Co ngữ điệu k:** k=0,62 (từ 0,65) cho range 6,95, |slope| 358,9 (đo lại thấy slope biến
+  động mạnh theo từng clip khi đổi k nhỏ), CER 10 clip **0,1708** ⇒ giữ **k=0,65** cho giảng dài.
+- **Chẩn đoán pause (holdout 20 clip, 515 âm tiết, 158 vị trí gap≥10 frame):** text manifest
+  **không có dấu câu** (mọi syllable `boundary=WORD(1)`, `punct=0`) ⇒ pause thật là ngắt ngữ
+  nghĩa/ngữ điệu, không suy ra từ dấu câu. F1 vị trí pause của model theo gate: 0,85 → F1 0,546
+  (P 0,50/R 0,60); 0,90 → 0,532 (P 0,56/R 0,51); 0,925 → 0,480 (P 0,56/R 0,42); 0,95 → 0,432.
+  Chọn top-k theo số âm tiết (rate 0,17–0,23) F1 chỉ 0,445–0,471; top-k với số pause thật
+  (oracle) 0,519. Tương quan số pause/clip: model–thật 0,26, số âm tiết–thật 0,21; pause thật
+  theo thanh NẶNG 0,43 (cao nhất), tương quan duration 0,07, vị trí tương đối 0,02. ⇒ pause head
+  đã gần trần thông tin từ text không dấu; muốn tăng F1 cần feature ngôn ngữ/dấu câu hoặc tín
+  hiệu prosody mà v2 không có, không phải chỉnh ngưỡng/loss.
+- **Vocos fine-tune trên giọng thầy (dương tính ở copy-synth, nhưng không ghép được với v4c):**
+  `configs/vienminh_vocoder_ft.yaml`: Vocos pretrained, 2000 bước, batch 8, crop 64, LR 2,5e-5,
+  MPS ~0,6–0,9 s/bước; `runs/vocoder_vienminh_ft/`. Copy-synth mel **thật** (α 1,5, 10 clip):
+  pretrained **0,1646**; ck1000 **0,1596**; ck1500 0,1756; ck2000 **0,1564** (bản thật 0,150) ⇒
+  vocoder chuyên giọng tốt hơn trên mel thật. Nhưng ghép **v4c acoustic + Vocos mới**: ck1000
+  CER **0,1843** (centroid 499,3, HNR 2,10, |slope| 538,7), ck2000 **0,1738** (centroid 501,5,
+  HNR 2,06, |slope| 531,1) vs pretrained **0,1584** (centroid 495,0, HNR 2,22, |slope| 519,9)
+  ⇒ không chọn; mel v4c mượt khác phân bố mel thật nên vocoder fine-tune trên mel thật không
+  chuyển lợi ích sang v4c. Giữ Vocos pretrained cho v4c. Hướng sau: train vocoder với mel bị
+  làm mượt/augment mô phỏng mel v4c (denoise vocoder), hoặc fine-tune trên phân bố mel model.
+- **Công cụ:** `tools/vienminh_v3_reference_synth.py` và `tools/vienminh_copy_synth.py` thêm
+  `--vocoder-checkpoint` để A/B vocoder; summary synth ghi lại đường dẫn vocoder. Test:
+  `tests/test_v2_losses.py` thêm 2 test cho trọng số HF.
+- **Trạng thái:** audio/trang nghe thử vẫn là v4c; chưa có tai thầy xác nhận. Hướng tiếp theo
+  đáng thử: vocoder denoise (blur-mel augmentation) hoặc feature dấu câu/ngôn ngữ cho pause.
