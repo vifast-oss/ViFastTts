@@ -1050,3 +1050,40 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
   ⇒ Kernel 13 cải thiện F0 median/range và HNR nhưng làm tối đi, slope cao hơn và **CER xấu
   hơn 0,028**; không chọn. Khớp roughness không đồng nghĩa vocoder tốt hơn — kernel 9 giữ.
 - **Chốt vòng 11:** không đổi config/audio/trang (v4f). Mục tiêu còn mở chờ tai thầy.
+
+### 9.18 Vòng 12 (phản hồi thầy): v4f bị **rè/vỡ/ồn, méo, không giống giọng thầy** — sửa cắt đỉnh + cân mức
+
+- **Phản hồi tai nghe:** thầy xác nhận v4f **rõ tiếng hơn**, nhưng tiếng **bị méo/rè/vỡ/ồn** ở cả
+  ba phần (giảng dài, trả lời, câu ngắn) và **không giống giọng thầy Viên Minh**.
+- **Tìm ra nguyên nhân trực tiếp:** đo đúng các file đang phát trên trang (v4f_final_*):
+  - `long/1–3_v4.wav`: peak 1,000; **0,029–0,094% mẫu bị cắt đỉnh**; crest **16,5–18,9 dB**;
+    RMS 0,114–0,149.
+  - `short/1–5_v4.wav`: **0,031–0,142% mẫu cắt đỉnh**; crest 16,3–17,6 dB; RMS 0,132–0,154.
+  - `qa/v4.wav`: peak 1,000; RMS 0,123 (bản thật 0,022 ở clip demo).
+  - Bản thật: peak 0,99, **0% cắt đỉnh**, crest 22,8–26,2 dB, RMS 0,049–0,071. ⇒ v4f to hơn
+    thật **6–8 dB** và bị cắt đỉnh do `retune_world` thời v4f ghi PCM_16 sau WORLD mà chưa
+    chuẩn hoá đỉnh (từ vòng 8 đã sửa; baseline v4f_cur tái sinh cho CER 0,1439 thay vì 0,1385
+    trên 10 clip).
+- **Sửa:** sinh lại toàn bộ bằng code hiện tại (peak ≤0,99): `v4f_clean_long20/` (20 clip,
+  0 clip mẫu cắt, peak TB 0,987, crest 21,2 dB), `v4f_clean_qa20/` (20 clip, 0 cắt, crest 21,5),
+  `v4f_clean_qa20_ref141/` (0 cắt, crest 20,6), `v4f_clean_short5/` (5 clip, 0 cắt, crest 20,6).
+- **Cân mức công bằng:** thêm `tools/vienminh_level_match.py` (+ test) và gọi trong
+  `deploy/vienminh_demo/stage_audio.sh`: đưa **cả bản thật, clean20, v4f** về cùng RMS trên
+  frame có tiếng 0,050 (peak ceiling 0,95). Kết quả site: 23 file, **0 mẫu cắt đỉnh, peak tối đa
+  0,756**; v4 dài giảm −6,4…−9,0 dB, v4 ngắn −5,3…−8,6 dB, v4 QA −8,1/−8,9 dB; bản thật
+  long −2,3…−4,5 dB, QA real +3,9 dB (boost gain thuần, không đổi nội dung).
+- **CER audio sạch đo lại:** giảng dài 20 clip **0,1524 / WER 0,2720** (bản cũ 0,1531/0,2707);
+  trả lời 10 clip **0,1239 / WER 0,2308** (cũ 0,1150/0,2188); câu ngắn **0,1436 / WER 0,2978**
+  (cũ 0,1279/0,2882). Chênh nhỏ trong nhiễu; sửa cắt đỉnh không làm mất độ rõ.
+- **Thử đo speaker similarity:** cosine embedding trung bình trung bình
+  `nguyenvulebinh/wav2vec2-base-vietnamese-250h` (mean-pool) giữa thật và synth trên 10 clip:
+  thật–thật kế tiếp 0,9843; v4f cũ 0,9832; v4f sạch 0,9832; v4e 0,9831; ckpt_2000 0,9833;
+  mix50 0,9829; v4c 0,9787. Chỉ số này bám nội dung, **không phân biệt được** các bản và không
+  thay được tai người — không dùng làm cổng.
+- **Deploy 31/12:** trang `https://tts.vifast.org/vienminh-demo/` đã cập nhật audio sạch + cân
+  mức, ghi chú “Cập nhật 31/12/2026”, số CER mới; HTTPS 200; md5 remote = local cho
+  `audio/long/1_v4.wav` (04a65ecd…), `audio/qa/v4.wav` (afbcd336…), `audio/short/1_v4.wav`
+  (23be423d…). Backup `/tmp/vienminh-demo-before-*.tgz` trên jp.
+- **Trạng thái:** chờ thầy nghe lại bản sạch để biết lỗi méo/rè đã hết chưa và giọng đã giống
+  thầy hơn chưa. Nếu vẫn còn rè/méo sau khi bỏ cắt đỉnh: nghi tiếp Vocos denoise-HF (giảm HF
+  weight / dùng v4e-v4c như phương án sạch hơn) hoặc cần đổi timbre theo hướng ckpt_2000/mix.

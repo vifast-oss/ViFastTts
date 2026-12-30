@@ -10,10 +10,10 @@ BASE="artifacts/naturalness_2026_12_28"
 SITE="$BASE/web_vienminh/site"
 LONG="$BASE/demo_long3_3way"
 DEMO5_CLEAN="$BASE/demo5_compare_final_a175/clean20"
-V4_SHORT="$BASE/v4f_final_short5"
-V4_LONG="$BASE/v4f_final_long20"
-V4_QA="$BASE/v4f_final_qa20"
-V4_QA_ALT="$BASE/v4f_final_qa20_ref141"
+V4_SHORT="$BASE/v4f_clean_short5"
+V4_LONG="$BASE/v4f_clean_long20"
+V4_QA="$BASE/v4f_clean_qa20"
+V4_QA_ALT="$BASE/v4f_clean_qa20_ref141"
 
 rm -rf "$SITE/audio"
 mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/short"
@@ -38,5 +38,7 @@ for i in 0 1 2 3 4; do
   cp "$V4_SHORT/text_$i.wav"    "$SITE/audio/short/$((i + 1))_v4.wav"
 done
 
+# Cân mức RMS (frame có tiếng) cho A/B/C cùng độ to, tránh bản synth to hơn 6–8 dB.
+.venv/bin/python tools/vienminh_level_match.py --dir "$SITE/audio" --target-rms 0.05 --peak-ceiling 0.95
 chmod -R a+rX "$SITE"
 echo "site: $SITE ($(du -sh "$SITE" | cut -f1))"

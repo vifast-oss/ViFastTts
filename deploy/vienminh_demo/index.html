@@ -404,13 +404,18 @@
         <strong>v4f</strong> mới.
       </p>
       <div class="chips">
-        <span class="chip">Rõ lời hơn clean20 (CER 0,153 vs 0,212)</span>
+        <span class="chip">Rõ lời hơn clean20 (CER 0,152 vs 0,212)</span>
         <span class="chip">Vocos denoise-HF + ngữ điệu khớp thật</span>
         <span class="chip">3 đoạn giảng Pháp dài</span>
         <span class="chip">1 câu trả lời Phật tử</span>
         <span class="chip">5 câu ngắn</span>
         <span class="chip">Có bản gốc thật</span>
       </div>
+      <p class="metric-note" style="margin-top:14px">
+        <strong>Cập nhật 31/12/2026:</strong> audio v4f đã được sinh lại <strong>không bị cắt đỉnh</strong>
+        (bản trước bị vỡ tiếng/rè do cắt đỉnh PCM) và các bản A/B/C đã được <strong>cân mức âm lượng</strong>
+        để thầy nghe so công bằng hơn. Kiến trúc và checkpoint giữ nguyên v4f.
+      </p>
       <nav class="toc" aria-label="Mục lục">
         <a href="#long">Giảng Pháp dài</a>
         <a href="#qa">Trả lời Phật tử</a>
@@ -523,7 +528,7 @@
         <p>4 câu giảng ngắn + 1 câu trả lời. Bản clean20 và v4; không có bản thật cho 5 câu này.</p>
       </div>
       <div class="callout">
-        <strong>Đã có preset riêng cho câu ngắn:</strong> 5 câu này dùng <strong>preset short</strong> (gate 0,99, speed 0,8) — mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s, thay vì 6–7 nhịp như khi dùng chung preset giảng dài. Bản v4f đọc rõ hơn clean20 trên 5 câu này (CER 0,128 vs 0,194; WER 0,288 vs 0,380).
+        <strong>Đã có preset riêng cho câu ngắn:</strong> 5 câu này dùng <strong>preset short</strong> (gate 0,99, speed 0,8) — mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s, thay vì 6–7 nhịp như khi dùng chung preset giảng dài. Bản v4f đọc rõ hơn clean20 trên 5 câu này (CER 0,144 vs 0,194; WER 0,298 vs 0,380).
       </div>
       <div style="height:14px"></div>
 
@@ -584,15 +589,15 @@
           <table>
             <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>clean20</th><th class="v4col">v4f</th></tr></thead>
             <tbody>
-              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,153</td></tr>
-              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,271</td></tr>
-              <tr><th>CER · 5 câu ngắn (preset short)</th><td>—</td><td>0,194</td><td class="v4col">0,128</td></tr>
-              <tr><th>CER · 10 clip trả lời</th><td>0,197</td><td>—</td><td class="v4col">0,115</td></tr>
+              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,152</td></tr>
+              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,272</td></tr>
+              <tr><th>CER · 5 câu ngắn (preset short)</th><td>—</td><td>0,194</td><td class="v4col">0,144</td></tr>
+              <tr><th>CER · 10 clip trả lời</th><td>0,197</td><td>—</td><td class="v4col">0,124</td></tr>
               <tr><th>CER · bản v3 cũ (để so)</th><td>—</td><td>—</td><td class="v4col">0,779</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4f (decoder clean20 + style + long-pause + Vocos denoise-HF + cân chỉnh ngữ điệu) giảm còn 0,153 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Trên 10 clip trả lời: v4f 0,115 vs bản thật 0,197 (v4c cũ 0,150). 5 câu ngắn dùng preset riêng: 0,128 vs clean20 0,194.</p>
+        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4f (decoder clean20 + style + long-pause + Vocos denoise-HF + cân chỉnh ngữ điệu) giảm còn 0,152 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Trên 10 clip trả lời: v4f 0,124 vs bản thật 0,197 (v4c cũ 0,150). 5 câu ngắn dùng preset riêng: 0,144 vs clean20 0,194. Các số này đo trên bản audio mới đã sửa cắt đỉnh và cân mức.</p>
 
         <h3 style="margin-top:26px">Giảng Pháp — 20 clip dài</h3>
         <p class="sub">Thật → v4f; clean20 trong cột giữa. Giá trị càng gần “Thật” càng tốt, trừ khi nghe khác.</p>
@@ -647,18 +652,18 @@
               <li>HNR giảng dài 1,71 vs thật 1,52 (v4c 2,22); centroid 507 vs 622 — còn tối hơn ~115 Hz; HF 0,04 vs 0,09.</li>
               <li>Vocos denoise-HF nén biên độ F0, phải nâng k lên 1,0 (giảng) / 1,10 (trả lời); F0 median lệch −0,46 st; pause tổng 3,84 vs 3,28 s; rate 2,82 vs 2,65; thời lượng 9,29 vs 9,69 s; trả lời range 7,87 vs 8,79, slope 578 vs 509.</li>
               <li>5 câu ngắn dùng preset riêng (gate 0,99): 1 nhịp ngắt/câu 0,75–1,35 s, thời lượng 4,3–6,0 s; chưa có bản thật để đối chiếu. Trên 60 mảnh câu ngắn: rate 4,34 vs thật 3,83, pause 0,22/clip vs 0,70.</li>
-              <li>Reference F0 + cân ngữ điệu vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4f còn kém bản thật 0,003 (0,153 vs 0,150) trên 20 clip dài.</li>
+              <li>Reference F0 + cân ngữ điệu vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4f còn kém bản thật 0,002 (0,152 vs 0,150) trên 20 clip dài.</li>
             </ul>
           </div>
           <div>
             <h4>Điểm đã sửa so với v3 cũ</h4>
             <ul>
-              <li>Rõ lời: CER 0,779 → 0,153 (20 clip dài), tốt hơn v4c 0,175 và clean20 0,212; WER 0,271 vs clean20 0,336.</li>
-              <li>Vocos denoise (2000 bước) rồi thêm HF loss (500 bước): v4e 0,161 → v4f 0,153 trên 20 clip dài; trả lời 10 clip 0,115 vs bản thật 0,197 (v4c 0,150); câu ngắn 0,128 vs clean20 0,194.</li>
+              <li>Rõ lời: CER 0,779 → 0,152 (20 clip dài), tốt hơn v4c 0,175 và clean20 0,212; WER 0,272 vs clean20 0,336.</li>
+              <li>Vocos denoise (2000 bước) rồi thêm HF loss (500 bước): v4e 0,161 → v4f 0,153 (bản render gốc); bản audio mới đã sửa cắt đỉnh + cân mức: giảng dài 0,152, trả lời 10 clip 0,124 vs bản thật 0,197, câu ngắn 0,144 vs clean20 0,194.</li>
               <li>Ngữ điệu giảng dài: F0 range 6,95 vs 7,15 st; |slope| 475 vs 496 (v4c 520; v4e 602); lệch −0,46 st median; clean20 +1,29 st.</li>
               <li>Có pause thật (5,60/clip, tổng 3,84 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs 2,65; HNR 1,71 vs thật 1,52 (v3 cũ 0,54; clean20 0,14).</li>
               <li>Trả lời: F0 123,4 vs 126,1 Hz (median +0,05 st); range 7,87 vs 8,79; slope 578 vs 509; HNR 1,62 vs 1,84; rate 2,98 vs 2,90; pause 6,15 vs 6,00.</li>
-              <li>5 câu ngắn có preset riêng: 1 nhịp ngắt/câu thay vì 6–7 nhịp như khi dùng chung preset dài; CER 0,128 vs clean20 0,194.</li>
+              <li>5 câu ngắn có preset riêng: 1 nhịp ngắt/câu thay vì 6–7 nhịp như khi dùng chung preset dài; CER 0,144 vs clean20 0,194.</li>
             </ul>
           </div>
         </div>
@@ -733,7 +738,7 @@
         <p>
           5 câu này dùng <strong>preset short</strong> riêng (gate 0,99, speed 0,8, cùng checkpoint ckpt_1500):
           mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s; đọc rõ hơn clean20
-          (CER 0,128 vs 0,194; WER 0,288 vs 0,380). Nếu dùng chung preset giảng dài (gate 0,925) thì mỗi câu
+          (CER 0,144 vs 0,194; WER 0,298 vs 0,380). Nếu dùng chung preset giảng dài (gate 0,925) thì mỗi câu
           bị ngắt 6–7 nhịp, dài 7,5–9,0 s — nên đã tách preset riêng.
         </p>
       </details>
@@ -749,7 +754,7 @@
 
   <footer>
     <div class="wrap fwrap">
-      <span>Viên Minh TTS · nghe thử bản v4f (rõ lời, Vocos denoise-HF) · 30/12/2026</span>
+      <span>Viên Minh TTS · nghe thử bản v4f (sửa cắt đỉnh, cân mức) · 31/12/2026</span>
       <span>Nghe trên máy tính hoặc điện thoại · nhờ thầy góp ý giúp</span>
     </div>
   </footer>
