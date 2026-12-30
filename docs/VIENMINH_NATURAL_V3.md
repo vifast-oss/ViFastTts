@@ -1023,3 +1023,30 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
   5,4 · 3,28 s). Kém rõ hơn rõ rệt ⇒ **không chọn**, v4f giữ nguyên.
 - **Chốt vòng 10:** không đổi config/audio/trang; thêm tool nội suy checkpoint phục vụ tái lập.
   Mục tiêu còn mở chờ tai thầy.
+
+### 9.17 Vòng 11: Vocos denoise kernel 13 (khớp độ nhám) + HF — âm tính, kernel 9 vẫn tốt nhất
+
+- **Đo lại độ nhám mel:** dùng `_blur_mel_input` trên mel chuẩn hoá 20 clip holdout, so tổng
+  |Δmel| thời gian + tần số với mel gốc: kernel 7 → 0,506; **9 → 0,471**; 11 → 0,445;
+  **13 → 0,424**; 15 → 0,407. `val_rough` của acoustic v4f ckpt_1500 là **0,421**, ckpt_1000
+  0,402, ckpt_2000 0,412 ⇒ kernel 13 khớp val_rough hơn kernel 9 (trước đây ước lượng 0,45).
+- **Train:** `configs/vienminh_vocoder_denoise_k13.yaml` (Vocos pretrained, kernel 13, 2000
+  bước, LR 2,5e-5) → `runs/vocoder_vienminh_denoise_k13/ckpt_2000.pt` (0,80–0,82 s/bước,
+  MPS ~?); tiếp HF 3,0 × 500 (`configs/vienminh_vocoder_denoise_k13_hf.yaml`, kernel 13) →
+  `runs/vocoder_vienminh_denoise_k13_hf/ckpt_500.pt`. Probe 100 bước mỗi chặng ổn định.
+- **10 clip holdout dài (cùng acoustic ckpt_1500, alpha 2,0, k=1,0, gate .925):**
+
+  | Chỉ số | Thật | v4f_cur (kernel 9) | kernel 13 + HF |
+  |---|---:|---:|---:|
+  | CER / WER | — | **0,1439 / 0,2599** | 0,1718 / 0,2973 |
+  | F0 median (Hz) | 122,39 | 126,99 (+0,63 st) | 124,39 (+0,28 st) |
+  | F0 range (st) | 6,97 | 7,28 | **6,93** |
+  | \|slope\| (cents/s) | 475,10 | **495,90** | 541,55 |
+  | HNR | 1,22 | 1,46 | **1,35** |
+  | centroid (Hz) | 632,56 | **551,84** | 538,30 |
+  | energy range (dB) | 23,51 | **19,78** | 19,07 |
+  | pause/clip · tổng | 5,3 · 3,17 s | 5,4 · 3,81 s | 5,4 · 3,81 s |
+
+  ⇒ Kernel 13 cải thiện F0 median/range và HNR nhưng làm tối đi, slope cao hơn và **CER xấu
+  hơn 0,028**; không chọn. Khớp roughness không đồng nghĩa vocoder tốt hơn — kernel 9 giữ.
+- **Chốt vòng 11:** không đổi config/audio/trang (v4f). Mục tiêu còn mở chờ tai thầy.
