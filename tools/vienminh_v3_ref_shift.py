@@ -39,8 +39,13 @@ def mean_log_f0(path: Path) -> tuple[float, int, int]:
     return float(torch.log(f0[mask].clamp_min(1e-3)).mean()), int(mask.sum()), sample_rate
 
 
-def shift_world(path: Path, out_path: Path, semitones: float) -> tuple[float, float]:
-    """Pitch-shift WORLD; trả `(log_f0_src, log_f0_shifted)` (trung bình frame hữu thanh)."""
+def retune_world(path: Path, out_path: Path, target_log: float,
+                 range_scale: float = 1.0) -> tuple[float, float]:
+    """Đưa F0 về `target_log` và co/giãn biên độ ngữ điệu `range_scale` (WORLD, giữ formant).
+
+    Trả `(log_f0_src, log_f0_shifted)` (trung bình frame hữu thanh). `range_scale` < 1 làm
+    phẳng bớt lên/xuống của F0 quanh trung bình (mạch lạc hơn); 1.0 = chỉ dịch cao độ.
+    """
     import pyworld as pw
 
     audio, sample_rate = sf.read(str(path), dtype="float64", always_2d=False)
@@ -57,7 +62,8 @@ def shift_world(path: Path, out_path: Path, semitones: float) -> tuple[float, fl
     if int(src.sum()) == 0:
         raise ValueError(f"không có F0 để shift: {path}")
     src_log = float(np.log(f0[src]).mean())
-    shifted = f0 * (2.0 ** (semitones / 12.0))
+    shifted = f0.copy()
+    shifted[src] = np.exp(target_log + float(range_scale) * (np.log(f0[src]) - src_log))
     y = pw.synthesize(shifted, sp, ap, sample_rate, frame_period=frame_period)
     n = min(len(y), len(audio))
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -65,6 +71,20 @@ def shift_world(path: Path, out_path: Path, semitones: float) -> tuple[float, fl
     dst = shifted > 0
     dst_log = float(np.log(shifted[dst]).mean())
     return src_log, dst_log
+
+
+def shift_world(path: Path, out_path: Path, semitones: float) -> tuple[float, float]:
+    """Pitch-shift WORLD; trả `(log_f0_src, log_f0_shifted)` (trung bình frame hữu thanh)."""
+    audio, sample_rate = sf.read(str(path), dtype="float64", always_2d=False)
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    log_f0, _vuv = estimate_f0_pyworld(torch.from_numpy(np.ascontiguousarray(audio)), sample_rate, HOP,
+                                       f_min=70.0, f_max=400.0, interpolate=False)
+    mask = (_vuv > 0.5) & (log_f0 > 0)
+    if int(mask.sum()) == 0:
+        raise ValueError(f"không có frame hữu thanh: {path}")
+    src_log = float(torch.log(log_f0[mask].clamp_min(1e-3)).mean())
+    return retune_world(path, out_path, src_log + float(semitones) * math.log(2.0) / 12.0, 1.0)
 
 
 def main() -> None:

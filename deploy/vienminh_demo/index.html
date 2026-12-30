@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Nghe thử giọng đọc Viên Minh v4 (rõ lời) cho Giảng Pháp và Trả lời Phật tử, có bản gốc thật để so sánh.">
+  <meta name="description" content="Nghe thử giọng đọc Viên Minh v4 (rõ lời, ngữ điệu khớp thật) cho Giảng Pháp và Trả lời Phật tử, có bản gốc thật để so sánh.">
   <meta property="og:title" content="Nghe thử giọng Viên Minh v4 — Giảng Pháp &amp; Trả lời Phật tử">
   <meta property="og:description" content="A/B/C: bản gốc thật của thầy, clean20 và v4 (rõ lời hơn). Mời thầy nghe và góp ý.">
   <meta property="og:type" content="website">
@@ -392,17 +392,19 @@
   <header class="hero">
     <div class="wrap">
       <p class="eyebrow">Viên Minh · Nghe thử giọng đọc</p>
-      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v4 · rõ lời</em></h1>
+      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v4 · rõ lời, đúng ngữ điệu</em></h1>
       <p class="lede">
         Kính thưa thầy, bản v3 trước đó nghe không rõ lời. Con đã đo lại bằng máy nhận dạng
         giọng nói và làm lại kiến trúc: <strong>bản v4</strong> giữ phần đọc rõ của bản
-        clean20 rồi thêm <strong>style giảng Pháp / trả lời</strong> và <strong>nhịp ngắt
-        tự nhiên</strong>. Mời thầy nghe và so trực tiếp: mỗi đoạn đều có
+        clean20 rồi thêm <strong>style giảng Pháp / trả lời</strong>, <strong>nhịp ngắt
+        tự nhiên</strong> và <strong>cân chỉnh ngữ điệu F0</strong> cho khớp giọng thầy.
+        Mời thầy nghe và so trực tiếp: mỗi đoạn đều có
         <strong>bản gốc thật của thầy</strong>, bản <strong>clean20</strong> (bản cũ) và bản
         <strong>v4</strong> mới.
       </p>
       <div class="chips">
-        <span class="chip">Rõ lời hơn clean20 (CER 0,18 vs 0,21)</span>
+        <span class="chip">Rõ lời hơn clean20 (CER 0,181 vs 0,212)</span>
+        <span class="chip">Ngữ điệu F0 khớp thật</span>
         <span class="chip">3 đoạn giảng Pháp dài</span>
         <span class="chip">1 câu trả lời Phật tử</span>
         <span class="chip">5 câu ngắn</span>
@@ -425,7 +427,7 @@
       <div class="legend">
         <div class="legend-item"><strong><span class="dot real"></span>A · Bản gốc thật</strong><small>Giọng thật của thầy, giữ nguyên.</small></div>
         <div class="legend-item"><strong><span class="dot clean"></span>B · clean20</strong><small>Bản cũ đang dùng (v2 ckpt_20000, alpha 1,5) — đọc nhanh, ít ngắt.</small></div>
-        <div class="legend-item"><strong><span class="dot v4"></span>C · v4</strong><small>Bản mới: decoder rõ lời + style + long-pause, ckpt_1500.</small></div>
+        <div class="legend-item"><strong><span class="dot v4"></span>C · v4</strong><small>Bản mới: decoder rõ lời + style + long-pause + cân chỉnh ngữ điệu, ckpt_1500.</small></div>
         <div class="legend-item"><strong><span class="dot alt"></span>C2 · v4 (reference khác)</strong><small>Chỉ ở câu trả lời: cùng bản v4 nhưng reference F0 cao hơn (141,6 Hz).</small></div>
       </div>
       <p class="hint">Mẹo: thầy có thể nghe trên điện thoại; nếu âm thanh chưa phát, thử bấm play lần nữa hoặc mở bằng Chrome/Safari.</p>
@@ -479,7 +481,7 @@
       <div class="sec-head">
         <p class="kicker">Phần 2</p>
         <h2 id="qa-title">Trả lời Phật tử</h2>
-        <p>Style trả lời, alpha 1,5. Bản v4 dùng reference F0 đã hạ để khớp cao độ bản thật (125,9 Hz vs 126,1 Hz). C2 là cùng bản v4 nhưng reference cao hơn (141,6 Hz) — thầy nghe thử xem cao độ nào tự nhiên hơn.</p>
+        <p>Style trả lời, alpha 1,5. Bản v4 dùng reference F0 đã hạ để khớp cao độ bản thật (125,2 Hz vs 126,1 Hz) và co biên độ ngữ điệu cho khớp thật (range 9,00 vs 8,79 st; slope 526 vs 509). C2 là cùng bản v4 nhưng reference cao hơn (141,6 Hz) — thầy nghe thử xem cao độ nào tự nhiên hơn.</p>
       </div>
 
       <article class="clip">
@@ -499,14 +501,14 @@
             <p class="note">v2 clean20 ckpt_20000, alpha 1,5.</p>
           </div>
           <div class="player p-v4">
-            <div class="player-top"><span class="badge">C</span><strong>v4 · reference 121 Hz</strong><span class="meta">F0 125,9 Hz · HNR 1,54</span></div>
+            <div class="player-top"><span class="badge">C</span><strong>v4 · reference 121 Hz</strong><span class="meta">F0 125,2 Hz · HNR 1,80</span></div>
             <audio controls preload="metadata" src="audio/qa/v4.wav"></audio>
-            <p class="note">F0 khớp bản thật (125,9 vs 126,1 Hz), HNR 1,54 (thật 1,84), rate 2,97 (thật 2,90), pause 6,15/clip (thật 6,00).</p>
+            <p class="note">F0 khớp bản thật (125,2 vs 126,1 Hz), HNR 1,80 (thật 1,84), slope 526 (thật 509), rate 2,97 (thật 2,90), pause 6,15/clip (thật 6,00).</p>
           </div>
           <div class="player p-alt">
-            <div class="player-top"><span class="badge">C2</span><strong>v4 · reference 141,6 Hz</strong><span class="meta">F0 146,4 Hz · HNR 2,44</span></div>
+            <div class="player-top"><span class="badge">C2</span><strong>v4 · reference 141,6 Hz</strong><span class="meta">F0 145,4 Hz · HNR 2,70</span></div>
             <audio controls preload="metadata" src="audio/qa/v4_ref141.wav"></audio>
-            <p class="note">Cùng bản v4 nhưng reference giữ 141,6 Hz: HNR cao hơn, slope 500,6 gần thật 508,9, nhưng F0 cao hơn bản thật +2,86 st.</p>
+            <p class="note">Cùng bản v4 nhưng reference giữ 141,6 Hz: HNR cao hơn (2,70), slope 485 gần thật 509, nhưng F0 cao hơn bản thật +2,76 st.</p>
           </div>
         </div>
         <p class="note">Đây là đánh đổi F0 ↔ HNR: reference thấp cho cao độ khớp thật hơn; reference cao cho giọng “sạch” hơn. Bản chính (C) chọn reference thấp để khớp giọng thầy.</p>
@@ -520,7 +522,7 @@
         <p>4 câu giảng ngắn + 1 câu trả lời. Bản clean20 và v4; không có bản thật cho 5 câu này.</p>
       </div>
       <div class="callout">
-        <strong>Lưu ý:</strong> 5 câu ngắn đang dùng chung preset giảng Pháp dài (gate 0,925, speed 0,8), nên nhịp có thể chậm hơn bản đọc tự nhiên một chút. Bản v4 đọc rõ hơn clean20 trên 5 câu này (CER 0,190 vs 0,194; WER 0,319 vs 0,380).
+        <strong>Đã có preset riêng cho câu ngắn:</strong> 5 câu này dùng <strong>preset short</strong> (gate 0,99, speed 0,8) — mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s, thay vì 6–7 nhịp như khi dùng chung preset giảng dài. Bản v4 đọc rõ hơn clean20 trên 5 câu này (CER 0,177 vs 0,194; WER 0,341 vs 0,380).
       </div>
       <div style="height:14px"></div>
 
@@ -581,15 +583,15 @@
           <table>
             <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>clean20</th><th class="v4col">v4</th></tr></thead>
             <tbody>
-              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,182</td></tr>
-              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,300</td></tr>
-              <tr><th>CER · 5 câu ngắn</th><td>—</td><td>0,194</td><td class="v4col">0,190</td></tr>
+              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,181</td></tr>
+              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,322</td></tr>
+              <tr><th>CER · 5 câu ngắn (preset short)</th><td>—</td><td>0,194</td><td class="v4col">0,177</td></tr>
               <tr><th>CER · 5 câu trả lời</th><td>0,240</td><td>—</td><td class="v4col">0,164</td></tr>
               <tr><th>CER · bản v3 cũ (để so)</th><td>—</td><td>—</td><td class="v4col">0,779</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4 (decoder clean20 + style + long-pause) giảm còn 0,182 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Câu trả lời: v4 0,164 (5 clip) còn tốt hơn bản thật 0,240 (bản thật có tạp âm/echo).</p>
+        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4 (decoder clean20 + style + long-pause) giảm còn 0,181 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Câu trả lời: v4 0,164 (5 clip) còn tốt hơn bản thật 0,240 (bản thật có tạp âm/echo). 5 câu ngắn dùng preset riêng: 0,177 vs clean20 0,194.</p>
 
         <h3 style="margin-top:26px">Giảng Pháp — 20 clip dài</h3>
         <p class="sub">Thật → v4; clean20 trong cột giữa. Giá trị càng gần “Thật” càng tốt, trừ khi nghe khác.</p>
@@ -597,10 +599,12 @@
           <table>
             <thead><tr><th>Chỉ số</th><th>Thật</th><th>clean20</th><th class="v4col">v4</th></tr></thead>
             <tbody>
-              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v4col">−0,33 st</td></tr>
-              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v4col">1,40</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v4col">614</td></tr>
-              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v4col">501</td></tr>
+              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v4col">−0,51 st (TB +0,06)</td></tr>
+              <tr><th>F0 range (st)</th><td>7,15</td><td>5,31</td><td class="v4col">7,26</td></tr>
+              <tr><th>F0 std (st)</th><td>3,11</td><td>2,15</td><td class="v4col">3,18</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v4col">491</td></tr>
+              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v4col">2,00</td></tr>
+              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v4col">499</td></tr>
               <tr><th>HF (ratio 4k)</th><td>0,09</td><td>0,03</td><td class="v4col">0,03</td></tr>
               <tr><th>pause / clip</th><td>5,40</td><td>2,20</td><td class="v4col">5,55</td></tr>
               <tr><th>pause tổng</th><td>3,28 s</td><td>0,36 s</td><td class="v4col">3,81 s</td></tr>
@@ -610,46 +614,50 @@
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v4 dùng: NFE không áp dụng (decoder v2 + postnet), gate 0,925, speed 0,8, alpha 1,5; reference F0 target 122 Hz (WORLD) → F0 trung bình lệch +0,07 st, median −0,33 st.</p>
+        <p class="metric-note">Bản v4 dùng: decoder v2 + postnet, style giảng Pháp, gate 0,925, speed 0,8, alpha 1,5; reference F0 target 124,5 Hz và co biên độ ngữ điệu 0,65 (WORLD) → F0 trung bình lệch +0,06 st, median −0,51 st; range/std/slope khớp thật (trước khi co: 10,98 / 4,29 / 614).</p>
 
         <h3 style="margin-top:26px">Trả lời Phật tử — 20 clip</h3>
-        <p class="sub">Thật → v4 với reference target 121 Hz; alpha 1,5; gate 0,925; speed 0,8.</p>
+        <p class="sub">Thật → v4 với reference target 121 Hz + co biên độ ngữ điệu 0,80; alpha 1,5; gate 0,925; speed 0,8.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Chỉ số</th><th>Thật</th><th class="v4col">v4 (ref 121)</th><th>v4 (ref 141,6)</th></tr></thead>
             <tbody>
-              <tr><th>F0</th><td>126,1 Hz</td><td class="v4col">125,9 Hz</td><td>146,4 Hz</td></tr>
-              <tr><th>F0 lệch</th><td>—</td><td class="v4col">−0,26 st</td><td>+2,86 st</td></tr>
-              <tr><th>HNR</th><td>1,84</td><td class="v4col">1,54</td><td>2,44</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>509</td><td class="v4col">659</td><td>501</td></tr>
-              <tr><th>Centroid (Hz)</th><td>392</td><td class="v4col">463</td><td>464</td></tr>
+              <tr><th>F0</th><td>126,1 Hz</td><td class="v4col">125,2 Hz</td><td>145,4 Hz</td></tr>
+              <tr><th>F0 lệch</th><td>—</td><td class="v4col">+0,20 st (TB −0,09)</td><td>+2,76 st</td></tr>
+              <tr><th>F0 range (st)</th><td>8,79</td><td class="v4col">9,00</td><td>8,93</td></tr>
+              <tr><th>F0 std (st)</th><td>3,59</td><td class="v4col">3,70</td><td>3,69</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>509</td><td class="v4col">526</td><td>485</td></tr>
+              <tr><th>HNR</th><td>1,84</td><td class="v4col">1,80</td><td>2,70</td></tr>
+              <tr><th>Centroid (Hz)</th><td>392</td><td class="v4col">461</td><td>463</td></tr>
               <tr><th>pause / clip</th><td>6,00</td><td class="v4col">6,15</td><td>6,15</td></tr>
               <tr><th>pause tổng</th><td>3,07 s</td><td class="v4col">3,81 s</td><td>3,82 s</td></tr>
+              <tr><th>pause TB</th><td>0,56 s</td><td class="v4col">0,65 s</td><td>0,65 s</td></tr>
               <tr><th>rate (âm/s)</th><td>2,90</td><td class="v4col">2,97</td><td>2,97</td></tr>
               <tr><th>thời lượng</th><td>9,55 s</td><td class="v4col">9,43 s</td><td>9,43 s</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Cách chọn reference: bản v4 dùng F0 đích thấp hơn trung bình reference để median khớp giọng thật (mix tần số của bản tổng hợp bị lệch median so với trung bình).</p>
+        <p class="metric-note">Reference F0 + co biên độ ngữ điệu bằng WORLD: F0 đích thấp hơn trung bình reference để median khớp giọng thật; co 0,65 (giảng) / 0,80 (trả lời) để range/std/slope khớp thật. Đây vẫn là bước hậu xử lý ngoài model.</p>
 
         <div class="two-col" style="margin-top:24px">
           <div>
             <h4>Điểm còn lệch</h4>
             <ul>
-              <li>HNR giảng dài 1,40 so với thật 1,52 (đã gần và tốt hơn hẳn clean20 0,14); centroid 501 vs 622 — còn tối hơn thật khoảng 120 Hz.</li>
-              <li>|slope| 614 vs 496 — giọng v4 còn dốc hơn thật một chút; pause tổng 3,81 vs 3,28 s (hơi nhiều hơn).</li>
-              <li>5 câu ngắn đang dùng chung preset giảng dài; nếu thầy thấy ngắt hơi nhiều, có thể hạ gate/thêm preset riêng.</li>
-              <li>Reference F0 vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4 còn kém bản thật khoảng 0,03.</li>
+              <li>HNR giảng dài 2,00 > thật 1,52 (sạch hơn thật một chút); centroid 499 vs 622 — còn tối hơn thật ~120 Hz; HF 0,03 vs 0,09.</li>
+              <li>pause tổng 3,81 vs 3,28 s (hơn 0,5 s); rate 2,82 vs 2,65; thời lượng 9,29 vs 9,69 s — nhịp nhanh hơn thật một chút.</li>
+              <li>5 câu ngắn dùng preset riêng (gate 0,99): 1 nhịp ngắt/câu 0,75–1,35 s, thời lượng 4,3–6,0 s; chưa có bản thật để đối chiếu. Trên 60 mảnh câu ngắn: rate 4,34 vs thật 3,83, pause 0,22/clip vs 0,70.</li>
+              <li>Reference F0 + co biên độ ngữ điệu vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4 còn kém bản thật khoảng 0,03.</li>
             </ul>
           </div>
           <div>
             <h4>Điểm đã sửa so với v3 cũ</h4>
             <ul>
-              <li>Rõ lời: CER 0,779 → 0,182 (20 clip dài), tốt hơn clean20 0,212.</li>
-              <li>F0 giảng dài khớp (lệch −0,33 st so với +1,29 st của clean20).</li>
-              <li>Có pause thật (5,55/clip, tổng 3,81 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs thật 2,65.</li>
-              <li>HNR 1,40 (thật 1,52) so với v3 cũ 0,54; centroid 501 (thật 622) so với v3 556 — sáng hơn và tự nhiên hơn.</li>
-              <li>Trả lời: F0 khớp (125,9 vs 126,1 Hz), rate 2,97 vs 2,90, pause/clip 6,15 vs 6,00, HNR 1,54 vs 1,84.</li>
+              <li>Rõ lời: CER 0,779 → 0,181 (20 clip dài), tốt hơn clean20 0,212.</li>
+              <li>Ngữ điệu khớp thật: F0 range 7,26 vs 7,15 st; std 3,18 vs 3,11; |slope| 491 vs 496 (trước khi co: 10,98 / 4,29 / 614).</li>
+              <li>F0 giảng dài khớp (lệch −0,51 st median, +0,06 st trung bình; clean20 +1,29 st).</li>
+              <li>Có pause thật (5,55/clip, tổng 3,81 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs 2,65; HNR 2,00 vs thật 1,52 (v3 cũ 0,54; clean20 0,14).</li>
+              <li>Trả lời: F0 125,2 vs 126,1 Hz; range 9,00 vs 8,79; slope 526 vs 509; HNR 1,80 vs 1,84; rate 2,97 vs 2,90; pause 6,15 vs 6,00.</li>
+              <li>5 câu ngắn có preset riêng: 1 nhịp ngắt/câu thay vì 6–7 nhịp như khi dùng chung preset dài; CER 0,177 vs clean20 0,194.</li>
             </ul>
           </div>
         </div>
@@ -669,7 +677,11 @@
           clean20 (vốn đọc rõ, CER 0,212), rồi bổ sung: <strong>style conditioning</strong> (giảng Pháp / trả lời),
           <strong>long-pause training</strong> (pause_gate_min_frames=10, pause_pos_weight=3,8, pause_gap=1,0)
           để có nhịp ngắt như thật, và <strong>reference F0</strong> để đưa cao độ về vùng giọng thầy.
+          Sau đó cân chỉnh thêm <strong>biên độ ngữ điệu F0</strong> bằng WORLD (co 0,65 giảng / 0,80
+          trả lời) vì bản v4 ban đầu lên xuống F0 rộng gấp ~1,6 lần bản thật (range 10,98 vs 7,15 st;
+          slope 614 vs 496) — co lại thì range/std/slope khớp thật mà vẫn rõ lời.
           Checkpoint đang dùng: <code>runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt</code>.
+          Preset câu ngắn: <code>configs/vienminh_v2_style_short.yaml</code> (gate 0,99, speed 0,8).
         </p>
       </details>
       <details>
@@ -687,15 +699,17 @@
       <details>
         <summary>Tại sao câu trả lời có 2 bản v4?</summary>
         <p>
-          Cùng một checkpoint, khác reference F0: 121 Hz (F0 khớp bản thật, HNR 1,54) và 141,6 Hz
-          (HNR 2,44, slope gần thật hơn nhưng F0 cao +2,86 st). Đây là đánh đổi F0 ↔ HNR; cần tai thầy chọn.
+          Cùng một checkpoint, khác reference F0: 121 Hz (F0 khớp bản thật 125,2 vs 126,1 Hz, HNR 1,80)
+          và 141,6 Hz (HNR 2,70, slope 485, nhưng F0 cao +2,76 st). Đây là đánh đổi F0 ↔ HNR; cần tai thầy chọn.
         </p>
       </details>
       <details>
         <summary>Về 5 câu ngắn</summary>
         <p>
-          5 câu này dùng chung preset giảng Pháp dài (gate 0,925, speed 0,8). Trên 5 câu, v4 đọc rõ hơn clean20
-          (CER 0,190 vs 0,194; WER 0,319 vs 0,380). Nếu thầy thấy ngắt nhiều/chậm, con sẽ làm preset gap ngắn riêng.
+          5 câu này dùng <strong>preset short</strong> riêng (gate 0,99, speed 0,8, cùng checkpoint ckpt_1500):
+          mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s; đọc rõ hơn clean20
+          (CER 0,177 vs 0,194; WER 0,341 vs 0,380). Nếu dùng chung preset giảng dài (gate 0,925) thì mỗi câu
+          bị ngắt 6–7 nhịp, dài 7,5–9,0 s — nên đã tách preset riêng.
         </p>
       </details>
       <details>

@@ -10,10 +10,10 @@ BASE="artifacts/naturalness_2026_12_28"
 SITE="$BASE/web_vienminh/site"
 LONG="$BASE/demo_long3_3way"
 DEMO5_CLEAN="$BASE/demo5_compare_final_a175/clean20"
-DEMO5_V4="$BASE/v4_final_demo5"
-V4_LONG="$BASE/v4_ck1500_g925_s80_t122_long20"
-V4_QA="$BASE/v4_final_qa20_t121"
-V4_QA_ALT="$BASE/v4_final_qa20_ref141"
+V4_SHORT="$BASE/v4b_final_short5"
+V4_LONG="$BASE/v4b_final_long20"
+V4_QA="$BASE/v4b_final_qa20"
+V4_QA_ALT="$BASE/v4b_final_qa20_ref141"
 
 rm -rf "$SITE/audio"
 mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/short"
@@ -35,7 +35,7 @@ cp "$V4_QA_ALT/7kWUC2GnBeM_0016.wav"                "$SITE/audio/qa/v4_ref141.wa
 
 for i in 0 1 2 3 4; do
   cp "$DEMO5_CLEAN/text_$i.wav" "$SITE/audio/short/$((i + 1))_clean20.wav"
-  cp "$DEMO5_V4/text_$i.wav"    "$SITE/audio/short/$((i + 1))_v4.wav"
+  cp "$V4_SHORT/text_$i.wav"    "$SITE/audio/short/$((i + 1))_v4.wav"
 done
 
 chmod -R a+rX "$SITE"

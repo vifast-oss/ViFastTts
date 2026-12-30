@@ -651,3 +651,42 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
   (`--target-hz`), `tools/vienminh_clarity_audit.py` (mới: đo CER/WER nhiều bộ audio),
   `configs/vienminh_v2_style_longpause.yaml`; `deploy/vienminh_demo/` (trang nghe thử).
   Tests: `tests/test_v2_slot5.py`, `tests/test_v2_losses.py`, `tests/test_infer_v2.py`.
+
+### 9.7 Vòng 30/12 (tiếp): cân chỉnh ngữ điệu F0 + preset câu ngắn cho v4
+
+- **Chẩn đoán 1 — F0 contour quá rộng:** v4 (decoder v2 + style + long-pause) cho F0 range
+  10,98 st vs thật 7,15; std 4,29 vs 3,11; |slope| 614 vs 496 (clean20: 5,31/2,15/170; v3 cũ:
+  7,48/3,35/491). Đo lại bằng pyin (librosa) xác nhận: clip 0004 thật range 4,9 st / clean20
+  4,6 / v4 11,5 ⇒ không phải lỗi octave của pyworld, mà ngữ điệu v4 lên xuống gấp ~1,6–2 lần
+  thật. `f0_scale` của model không sửa được (F0 thực nằm ở mel của decoder, không ở f0 head).
+- **Sửa:** thêm `retune_world(path, out, target_log, range_scale)` (WORLD) trong
+  `tools/vienminh_v3_ref_shift.py`: đưa log-F0 về target và co biên độ quanh trung bình
+  `log f0' = target + k·(log f0 − src_log)`; `tools/vienminh_v3_reference_synth.py` thêm
+  `--f0-range-scale`, `--target-hz` đọc mặc định từ config (`inference.reference_target_hz_by_style`,
+  `inference.reference_f0_range_scale_by_style`). `shift_world` giờ gọi `retune_world` (target
+  chính xác thay vì còn residual).
+  - Giảng Pháp (20 clip dài), target 124,5 Hz, k=0,65: F0 median 128,51 vs 128,43 (lệch −0,51 st
+    median, +0,06 st trung bình); **range 7,26 vs 7,15; std 3,18 vs 3,11; |slope| 491 vs 496;
+    HNR 2,00 vs 1,52; centroid 499 vs 622; pause 5,55/3,81/0,70 s vs 5,40/3,28/0,65; rate 2,82 vs
+    2,65; duration 9,29 vs 9,69; CER 0,181 (WER 0,322) vs thật 0,150/0,239, clean20 0,212/0,336.**
+    So trước khi co (k=1): range 10,98/std 4,29/slope 614/HNR 1,40 — F0 naturalness được sửa rõ,
+    độ rõ giữ nguyên (CER 0,1814 vs 0,1819).
+  - Trả lời Phật tử (20 clip QA), target 121 Hz, k=0,80: F0 125,2 vs 126,1 Hz (+0,20 st median,
+    −0,09 st trung bình); range 9,00 vs 8,79; std 3,70 vs 3,59; |slope| 526 vs 509; HNR 1,80 vs
+    1,84; centroid 461 vs 392; pause 6,15/3,81/0,65 s vs 6,00/3,07/0,56; rate 2,97 vs 2,90;
+    duration 9,43 vs 9,55; CER 5 clip 0,164. (Ref 141,6 Hz + k=0,80: F0 145,4 Hz +2,76 st, HNR 2,70,
+    slope 485, range 8,93.)
+- **Chẩn đoán 2 — câu ngắn bị ngắt quá nhiều:** 5 câu demo ngắn với preset giảng dài (gate 0,925,
+  speed 0,8): 3–7 nhịp ngắt/câu, 46–60 % lặng, dài 7,5–9,0 s. Trên 60 mảnh câu ngắn (holdout
+  `holdout_dur_seg_slot4_nr95`), thử gate 0,99–0,995 & speed 0,75–1,1: **gate 0,99 + speed 0,8**
+  cho 5 câu ngắn: 1 nhịp ngắt/câu (0,75–1,35 s), dài 4,3–6,0 s, CER 0,177 (clean20 0,194, WER
+  0,341 vs 0,380); short60: F0 −0,34 st, range 6,36 vs 6,15, slope 571 vs 556, rate 4,34 vs 3,83,
+  duration 2,24 vs 2,41, pause 0,22/0,14 s vs 0,70/0,16, HNR 1,32 vs 1,58, centroid 600 vs 671.
+  (speed 0,75: duration 2,39 khớp hơn nhưng CER demo5 0,215; speed 1,0–1,1: rate 5,3–5,8 quá nhanh,
+  gần như mất pause.) ⇒ tạo `configs/vienminh_v2_style_short.yaml` (copy v4, gate 0,99, speed 0,8,
+  cùng reference defaults); dùng cho câu ngắn; giảng dài/QA giữ `vienminh_v2_style_longpause.yaml`.
+- **Đã cập nhật trang nghe thử** `tts.vifast.org/vienminh-demo/` sang audio v4b (long/QA/short)
+  và bảng số đo mới; commit code + docs. **Chưa nghe tay/thầy** cho v4b.
+- **Files:** `tools/vienminh_v3_ref_shift.py` (`retune_world`), `tools/vienminh_v3_reference_synth.py`
+  (`--f0-range-scale`, target/range mặc định từ config, `--f0-scale`), `configs/vienminh_v2_style_longpause.yaml`
+  (reference defaults), `configs/vienminh_v2_style_short.yaml` (mới).

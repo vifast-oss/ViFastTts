@@ -155,3 +155,11 @@ inference:
   style: giang_phap
   gate_threshold: 0.925
   speed: 0.8
+  # Reference F0 (WORLD) cho v4: đưa F0 về vùng giọng thầy + co biên độ ngữ điệu cho
+  # khớp thật (F0 range/std/slope của v4 rộng gấp ~1.6x thật; rs 0.65/0.8 đưa về mức thật).
+  reference_target_hz_by_style:
+    giang_phap: 124.5
+    tra_loi: 121.0
+  reference_f0_range_scale_by_style:
+    giang_phap: 0.65
+    tra_loi: 0.8

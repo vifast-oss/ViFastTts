@@ -73,13 +73,19 @@ def main() -> None:
     parser.add_argument("--pause-cap-frames", type=int, default=None,
                         help="chặn trên gap frame (short preset; 0 = không chặn)")
     parser.add_argument("--target-hz", type=float, default=None,
-                        help="ghi đè F0 đích (Hz) thay vì trung bình log-F0 của reference")
+                        help="ghi đè F0 đích (Hz); mặc định inference.reference_target_hz_by_style "
+                             "hoặc trung bình log-F0 của reference")
+    parser.add_argument("--f0-scale", type=float, default=None,
+                        help="co/giãn biên độ ngữ điệu F0 (1 = giữ nguyên; <1 = bớt lên xuống)")
+    parser.add_argument("--f0-range-scale", type=float, default=None,
+                        help="co/giãn biên độ F0 bằng WORLD quanh trung bình (1 = giữ; <1 = bớt lên xuống); "
+                             "mặc định inference.reference_f0_range_scale_by_style")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--no-ref-shift", action="store_true",
                         help="chỉ synthesize, không dịch F0 (để so sánh)")
     args = parser.parse_args()
 
-    from vienminh_v3_ref_shift import mean_log_f0, shift_world
+    from vienminh_v3_ref_shift import mean_log_f0, retune_world
 
     from vifasttts.infer import Synthesizer
 
@@ -98,6 +104,15 @@ def main() -> None:
     gate_threshold = float(args.gate_threshold if args.gate_threshold is not None
                            else inference.get("gate_threshold", 0.5))
     style_name = args.style or str(inference.get("style", "giang_phap"))
+    target_hz_arg = args.target_hz
+    if target_hz_arg is None:
+        target_hz_arg = (inference.get("reference_target_hz_by_style") or {}).get(
+            style_name, inference.get("reference_target_hz"))
+    range_scale = args.f0_range_scale
+    if range_scale is None:
+        range_scale = (inference.get("reference_f0_range_scale_by_style") or {}).get(
+            style_name, inference.get("reference_f0_range_scale", 1.0))
+    range_scale = float(range_scale or 1.0)
     effective_alpha = float(
         args.sharpen_alpha if args.sharpen_alpha is not None
         else (inference.get("sharpen_alpha_by_style") or {}).get(
@@ -114,8 +129,8 @@ def main() -> None:
     if not args.no_ref_shift:
         logs = [mean_log_f0(path)[0] for path in refs]
         target_log = float(sum(logs) / len(logs))
-        if args.target_hz is not None:
-            target_log = math.log(float(args.target_hz))
+        if target_hz_arg is not None:
+            target_log = math.log(float(target_hz_arg))
         target_hz = math.exp(target_log)
         print(f"reference: {len(refs)} file, mean log-F0 {target_log:.4f} (≈{target_hz:.1f} Hz)")
 
@@ -127,12 +142,13 @@ def main() -> None:
         if not text:
             continue
         wav_path = out_dir / f"{rid}.wav"
-        synth.synthesize(text, wav_path, speed=speed, gate_threshold=gate_threshold)
+        synth.synthesize(text, wav_path, speed=speed, gate_threshold=gate_threshold,
+                         f0_scale=float(args.f0_scale) if args.f0_scale is not None else 1.0)
         entry = {"id": rid, "text": text, "wav": str(wav_path)}
         if target_log is not None:
             src_log, _, _ = mean_log_f0(wav_path)
             semitones = (target_log - src_log) * 12.0 / math.log(2.0)
-            _, shifted_log = shift_world(wav_path, wav_path, semitones)
+            _, shifted_log = retune_world(wav_path, wav_path, target_log, range_scale)
             entry.update({"shift_st": round(semitones, 3), "src_hz": round(math.exp(src_log), 2),
                           "shifted_hz": round(math.exp(shifted_log), 2)})
         clips.append(entry)
@@ -146,6 +162,8 @@ def main() -> None:
         "flow_nfe": inference.get("flow_nfe"), "sharpen_alpha": effective_alpha,
         "gate_threshold": gate_threshold, "speed": speed,
         "pause_cap_frames": int(inference.get("pause_cap_frames", 0) or 0),
+        "f0_scale": float(args.f0_scale) if args.f0_scale is not None else 1.0,
+        "f0_range_scale": range_scale,
         "clips": clips,
     }
     out_json = Path(args.out_json) if args.out_json else out_dir / "reference_synth_summary.json"
