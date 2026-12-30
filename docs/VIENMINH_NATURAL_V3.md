@@ -991,3 +991,35 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
   không hơn ckpt_1500. Có thể thử tiếp alpha/k riêng cho ckpt_2000 nếu tai thầy thấy cần sáng
   hơn, nhưng hiện v4f (ckpt_1500) vẫn là bản tốt nhất.
 - **Chốt vòng 9:** không đổi config/audio/trang (vẫn v4f). Mục tiêu còn mở chờ tai thầy.
+
+### 9.16 Vòng 10: đối chứng chuẩn hoá đỉnh + nội suy checkpoint ckpt_1500↔2000 — vẫn giữ v4f
+
+- **Đối chứng quan trọng:** từ vòng 8, `retune_world` chuẩn hoá đỉnh về ≤0,99 trước khi ghi PCM_16
+  (tránh cắt đỉnh khi giãn năng lượng). Baseline v4f 10 clip cũ (0,1385) sinh trước thay đổi
+  này; sinh lại cùng raw, cùng tham số bằng code hiện tại: **CER 0,1439 / WER 0,2599**
+  (cũ 0,1385 / 0,2450), median CER lại thấp hơn (0,1381 vs 0,1413), waveform tương quan
+  0,998–0,999, peak 0,99 thay vì 1,0, RMS thấp hơn. ⇒ Chênh nhỏ do mức âm lượng/chuẩn hoá,
+  không giải thích được mức xấu +0,018–0,02 của ckpt_2000/mix. Các so sánh từ vòng 8 phải so
+  với baseline hiện tại **0,1439** (10 clip), không phải 0,1385.
+- **Tool mới:** `tools/vienminh_ckpt_mix.py` (+ test) — nội suy tuyến tính tensor float giữa 2
+  checkpoint v2, giữ metadata A. Đã tạo `runs/.../mix2000_25.pt`, `mix2000_50.pt` (λ = phần
+  ckpt_2000).
+- **10 clip holdout dài** (vocoder v4f, alpha 2,0, k=1,0, gate 0,925; baseline hiện tại
+  CER 0,1439 / WER 0,2599, centroid 551,76, HNR 1,45, F0 126,77, range 7,36, slope 520,21):
+
+  | Biến thể | CER / WER | F0 (Hz) | range | \|slope\| | centroid | HNR | energy range | pause/clip · tổng |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|
+  | ckpt_1500 (v4f) | 0,1439 / 0,2599 | 126,77 | 7,36 | 520,21 | 551,76 | 1,45 | 19,77 | 5,4 · 3,81 s |
+  | mix25 | 0,1620 / 0,2776 | 125,26 | 6,99 | 520,97 | 575,41 | 1,28 | 19,54 | 5,4 · 3,83 s |
+  | mix50 | 0,1637 / 0,2977 | 125,07 | 7,00 | 506,66 | 580,94 | 1,38 | 20,22 | 5,7 · 3,99 s |
+  | ckpt_2000 | 0,1659 / 0,3129 | 124,69 | 7,17 | 327,06 | 602,31 | 1,26 | 19,91 | 5,8 · 4,13 s |
+  | Thật | — | 122,39 | 6,97 | 475,10 | 632,56 | 1,22 | 23,51 | 5,3 · 3,17 s |
+
+  ⇒ mix cải thiện timbre/ngữ điệu trên giấy nhưng CER xấu hơn ~0,02.
+- **Xác nhận 20 clip cho mix50** (so v4f 20 clip): CER **0,1704** vs 0,1531 (+0,0173); WER
+  **0,3065** vs 0,2707 (+0,0358); centroid 534,13 vs 507,19 (thật 622,05); HNR 1,59 vs 1,71
+  (thật 1,52); F0 125,01 Hz (median −0,57 st) vs 126,86 (−0,46 st); range 6,89 vs 6,95 (thật
+  7,15); slope 528,75 vs 475,41 (thật 496,14); pause 5,7/clip · 3,97 s vs 5,6 · 3,84 s (thật
+  5,4 · 3,28 s). Kém rõ hơn rõ rệt ⇒ **không chọn**, v4f giữ nguyên.
+- **Chốt vòng 10:** không đổi config/audio/trang; thêm tool nội suy checkpoint phục vụ tái lập.
+  Mục tiêu còn mở chờ tai thầy.
