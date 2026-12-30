@@ -11,7 +11,10 @@ SITE="$BASE/web_vienminh/site"
 LONG="$BASE/demo_long3_3way"
 DEMO5_CLEAN="$BASE/demo5_compare_final_a175/clean20"
 V4_SHORT="$BASE/v4f_clean_short5"
-V4_LONG="$BASE/v4f_clean_long20"
+# Giảng dài (31/12/2026 chiều): pause head cải tiến ghép từ joint50 vào ckpt_1500
+# (F1 pause .490 -> .526, UTMOS 1.585 -> 1.619, CER .152 -> .154); QA/short giữ v4f gốc
+# vì pause head mới làm QA CER .124 -> .152.
+V4_LONG="$BASE/v4l_pswap50_long20"
 V4_QA="$BASE/v4f_clean_qa20"
 V4_QA_ALT="$BASE/v4f_clean_qa20_ref141"
 

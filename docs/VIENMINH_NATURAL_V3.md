@@ -1094,3 +1094,77 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
 - **Trạng thái:** chờ thầy nghe lại bản sạch để biết lỗi méo/rè đã hết chưa và giọng đã giống
   thầy hơn chưa. Nếu vẫn còn rè/méo sau khi bỏ cắt đỉnh: nghi tiếp Vocos denoise-HF (giảm HF
   weight / dùng v4e-v4c như phương án sạch hơn) hoặc cần đổi timbre theo hướng ckpt_2000/mix.
+
+### 9.19 Vòng 14 (thầy: “có vẻ ổn hơn trước rồi, nhưng giọng ngắt nghỉ thỉnh thoảng từ vẫn chưa đúng lắm, giọng vẫn thỉnh thoảng hơi méo”)
+
+- **Speaker similarity WavLM-SV** (`microsoft/wavlm-base-plus-sv`, 512-d x-vector, cosine với clip thật
+  cùng câu, 10 clip): thật–thật kế tiếp 0,8808; v4f bị cắt đỉnh 0,9087; **v4f sạch 0,9087**;
+  v4e sạch 0,9047; ckpt_2000 0,9062; mix50 0,9024; v4c 0,8946. v4f không kém giống thầy hơn các bản
+  khác; embedding không giải thích cảm giác “không giống”. Nhận xét “ổn hơn trước” sau khi sửa cắt
+  đỉnh phù hợp với đây là lỗi âm thanh/mức chứ không phải speaker.
+- **UTMOS 22 strong** (10 clip, tham khảo): thật 1,869; v4f cũ 1,590; v4f sạch 1,594; **v4e 1,614**;
+  v4c 1,501; ckpt_2000 1,581; mix50 1,606. Raw chưa qua WORLD: v4f 1,377 / v4e 1,379 ⇒ WORLD
+  **tăng** UTMOS (+0,22), không phải nguồn méo chính. v4e nhỉnh hơn v4f rất chút (khác biệt nhỏ).
+- **`f0_shift_st` trong acoustic v2** (thử bỏ WORLD): thêm knob dịch log-F0 vào `ViFastTtsModelV2.forward`
+  + `Synthesizer` + CLI; test xanh. Thực tế -3 st chỉ cho F0 audio đổi -0,28 / +0,11 / +0,03 st trên
+  3 clip ⇒ model không nghe điều kiện variance, **vô dụng**. Đã revert hết (không commit).
+- **Ghép pause head ckpt_1000/2000 vào ckpt_1500** (giữ nguyên encoder): F1@0,925 = 0,490 (swap2000)
+  / 0,487 (mix50) / 0,490 (swap1000) / 0,486 (mix1000) — không hơn gốc 0,490; AP ~0,593–0,597; top-k
+  0,533–0,547. Loại.
+- **Pause probe holdout20 (495 vị trí, 150 dương):** gốc ckpt1500 F1@0,925 0,490 (P 0,577 / R 0,427),
+  AP 0,594, MAE 2,15, top-k 0,547, corr model-thật 0,345. ckpt1000 F1 0,535 (AP 0,597, MAE 1,75).
+- **Lọc ngắt giữa từ bằng PyVi** (cài `pyvi` vào .venv, chưa thêm requirements): holdout20 có 82 vị trí
+  trong từ; chỉ 3 pause dự đoán nằm trong từ (`Dạ_con` 0008 .983, `tất_cả` 0023 .934, `chia_tay`
+  0026 .927); lọc làm F1 0,490 → 0,473 ⇒ không phải nguyên nhân chính.
+- **Ensemble gate ckpt1500+1000 (logit trung bình):** F1 0,526 (avg50) / 0,531 (w10_70) / 0,538 (max)
+  so gốc 0,490; AP 0,597–0,598; không hơn joint50 nên không triển khai.
+- **Hạ gate 0,88 / 0,90 trên v4f sạch (10 clip)**: CER 0,1712 / 0,1814 vs 0,1439; pause 7,8 / 7,2
+  mỗi clip · 4,94 / 4,63 s; thời lượng 10,17 / 9,82 s; centroid 480,09 / 501,74; HNR 1,99 / 1,85.
+  Dù số pause gần nhãn thật (7,5) hơn, **CER xấu rõ ⇒ loại**, giữ gate 0,925.
+- **Joint pause fine-tune toàn bộ acoustic** (`configs/vienminh_v2_pause_joint.yaml`: init ckpt1500,
+  LR 2e-5, 200 bước, pause_gate 2.0, pause_gap 1.5, pos_weight 4.5; lần đầu chết vì đầy đĩa, đã dọn
+  8 GB rồi chạy lại): probe F1@0,925 joint50 **0,522** (P .582/R .473), joint100 .506, joint150 .504,
+  joint200 .500; AP ~0,590–0,591 (gốc .594); top-k ~.540–.547; MAE 2,15 → 1,90/1,85/1,80/1,80.
+  Audio joint50 10 clip: F0 125,54 (median +1,00 st; gốc +0,63), range 7,07 vs 6,97, slope 601,95 (gốc
+  495,90; thật 475,10), centroid 585,05 (gốc 551,84; thật 632,56), HNR 1,30 (gốc 1,46; thật 1,22),
+  pause 6,30 · 4,28 s, thời lượng 9,49 s (thật 9,51). Timbre/nhịp gần thật hơn **nhưng CER10 0,1693
+  / WER 0,2897 vs baseline 0,1439 / 0,2599 ⇒ không dùng full model.**
+- **Dọn dữ liệu rác theo yêu cầu thầy:** trước 126 MB → sau **11 GiB free**. Xoá `/tmp/vocoder_vm_*.pt`,
+  `/tmp/torch_hub`, `/tmp/v4_*.pt`, ảnh/log tạm; xoá các run probe/âm tính vocoder (`ft`, `denoise_hf5`,
+  `hf3_2x`, `more`, `more_hf`, `k13`, `k13_hf`, các `*_probe`), `acoustic_vienminh_pause_ft_probe`,
+  `pause_joint_probe`, `pause_joint` lỗi; 207 thư mục audio thử nghiệm cũ v3/v4 âm tính (~2,23 GB);
+  file ghép pause/mix cũ. **Giữ:** toàn bộ `v4f_clean_*`, `v4e_clean_*`, `v4f_final_*`, `v4c_final_*`,
+  demo, clean20, raw cần thiết, checkpoint chính (acoustic longpause, vocoder denoise & denoise_hf,
+  joint pause) và dữ liệu của thầy.
+
+### 9.20 Vòng 14 (tiếp): pause head ghép, HF2, kết luận triển khai
+
+- **Ghép pause head joint50 vào ckpt_1500** (`pause_swap_joint50.pt`, chỉ 14 tensor `pause.*` khác):
+  probe holdout20 giảng dài F1@0,925 **0,526** (P .581 / R .480), AP .593, top-k .547, MAE 2,15 → 1,80
+  (gốc .490 / MAE 2,15). Audio giảng dài 20 clip: F0 126,89 Hz (−0,51 st; gốc −0,49), range 6,62 (gốc
+  6,90; thật 7,15), slope 546,00 (gốc 435,14; thật 496,14), HNR 1,89 (gốc 1,71; thật 1,52), centroid
+  489,12 (gốc 507,26; thật 622,05), HF 0,04, pause 6,20/clip · 4,16 s · TB 0,68 (gốc 5,60 · 3,84 ·
+  0,70), rate 2,72 (gốc 2,82; thật 2,65), thời lượng 9,62 s (gốc 9,29; thật 9,69).
+  - **CER/WER 20 clip: 0,1542 / 0,2777** vs v4f sạch 0,1524 / 0,2720 (median CER 0,1249 vs 0,1381;
+    WER median 0,2679 vs 0,3079) ⇒ tương đương về độ rõ.
+  - **UTMOS 20 clip: 1,619 vs 1,585** (paired: +0,0335, 14/20 clip tốt hơn, CI95 +0,0056…+0,0614;
+    thật 1,869) — cải thiện nhỏ nhưng nhất quán.
+  - QA pause probe (20 clip, style trả lời): F1 .606 → .621, AP .603 → .599; **nhưng QA10 CER
+    0,1239 → 0,1524** (WER 0,2308 → 0,2712) và short5 0,1436 → 0,1484 (WER 0,2978 → 0,3116) ⇒
+    **không dùng pause-swap cho QA/short**.
+- **Vocos HF weight 2,0** (`configs/vienminh_vocoder_denoise_hf2.yaml`, 500 bước, init
+  `runs/vocoder_vienminh_denoise/ckpt_2000.pt`, run `runs/vocoder_vienminh_denoise_hf2/ckpt_500.pt`):
+  UTMOS 10 clip 1,636 (v4f 1,594), 20 clip **1,597** vs 1,585 (khác nhỏ); CER20 **0,1539 / WER 0,2776**
+  vs 0,1524/0,2720; audit gần y v4f (centroid 511 vs 507, slope 438 vs 435, pause y). Không đủ để thay
+  vocoder. **Ghép pause-swap + HF2**: UTMOS 1,596, nhưng CER20 **0,1610 / WER 0,2756** ⇒ loại.
+- **Quyết định triển khai:** giảng dài dùng `pause_swap_joint50.pt` + Vocos denoise-HF (vẫn gọi
+  chung bản v4f; nhãn “v4f · pause mới”); QA và 5 câu ngắn giữ nguyên v4f sạch (`ckpt_1500`,
+  `v4f_clean_*`) vì lý do CER. `deploy/vienminh_demo/stage_audio.sh` đặt
+  `V4_LONG=$BASE/v4l_pswap50_long20`, QA/short giữ `v4f_clean_*`.
+- **Deploy 31/12/2026 chiều:** stage local 23 file, 0 mẫu cắt đỉnh, peak site tối đa 0,756; backup jp
+  `/tmp/vienminh-demo-before-*.tgz`; rsync site + README; `https://tts.vifast.org/vienminh-demo/`
+  trả 200, **44.247 bytes**; md5 remote = local cho `audio/long/{1,2,3}_v4.wav`, `audio/qa/v4.wav`,
+  `audio/short/1_v4.wav`; page có “Cập nhật 31/12/2026 (chiều)”, “v4f · pause mới”, số 0,154, 0,526,
+  9,62 s.
+- **Trạng thái:** v4f sạch + pause head mới cho giảng dài đang phát; QA/short v4f gốc. Chưa có tai
+  thầy xác nhận; lỗi “thỉnh thoảng hơi méo” chưa được giải quyết triệt để (HF2/UTMOS chỉ chỉnh nhẹ).
