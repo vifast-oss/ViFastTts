@@ -1084,6 +1084,13 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
   mức, ghi chú “Cập nhật 31/12/2026”, số CER mới; HTTPS 200; md5 remote = local cho
   `audio/long/1_v4.wav` (04a65ecd…), `audio/qa/v4.wav` (afbcd336…), `audio/short/1_v4.wav`
   (23be423d…). Backup `/tmp/vienminh-demo-before-*.tgz` trên jp.
+- **Audit bản sạch (20 clip):** giảng dài: F0 median 126,93 Hz (−0,49 st), range 6,90 (thật
+  7,15), |slope| 435,14 (thật 496,14; bản bị cắt đỉnh đo 475,41 — cắt đỉnh làm F0 tracking gồ
+  hơn), HNR 1,71 (thật 1,52), centroid 507,26 (thật 622,05), HF 0,04, energy range 19,79, pause
+  5,60/clip · 3,84 s. Trả lời: F0 123,35 (median +0,02 st), range 7,89 vs 8,79, slope 604,72 vs
+  508,92, HNR 1,62 vs 1,84, centroid 447,21 vs 392,46, pause 6,15 · 3,84 s. Các chỉ số ngoài F0
+  slope gần như y bản cũ ⇒ sinh lại chỉ sửa cắt đỉnh/mức, không đổi kiến trúc.
+- **Dự phòng (chưa deploy):** đã sinh sẵn `v4e_clean_long20/`, `v4e_clean_qa20/`, `v4e_clean_qa20_ref141/`, `v4e_clean_short5/` (Vocos denoise không HF, cùng acoustic ckpt_1500, không cắt đỉnh) để so ngay nếu bản sạch v4f vẫn còn gắt/rè.
 - **Trạng thái:** chờ thầy nghe lại bản sạch để biết lỗi méo/rè đã hết chưa và giọng đã giống
   thầy hơn chưa. Nếu vẫn còn rè/méo sau khi bỏ cắt đỉnh: nghi tiếp Vocos denoise-HF (giảm HF
   weight / dùng v4e-v4c như phương án sạch hơn) hoặc cần đổi timbre theo hướng ckpt_2000/mix.
