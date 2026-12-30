@@ -147,10 +147,10 @@ loss_weights:
   pause_mass_scale: 10.0
   pause_mass_clip_frames: 240.0
 inference:
-  sharpen_alpha: 1.5
+  sharpen_alpha: 2.0  # giảng dài: CER 20 clip 0.1745 (alpha 1.5: 0.1814; 2.5: 0.1996)
   sharpen_alpha_by_style:
-    giang_phap: 1.5
-    tra_loi: 1.5
+    giang_phap: 2.0
+    tra_loi: 1.5  # trả lời: alpha 1.5 (CER 0.164 vs 0.169 ở alpha 2.0)
   pause_mode: model
   style: giang_phap
   gate_threshold: 0.925

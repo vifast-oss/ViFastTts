@@ -690,3 +690,44 @@ log, eval JSON trong `artifacts/` (local) và ghi kết quả vào tài liệu n
 - **Files:** `tools/vienminh_v3_ref_shift.py` (`retune_world`), `tools/vienminh_v3_reference_synth.py`
   (`--f0-range-scale`, target/range mặc định từ config, `--f0-scale`), `configs/vienminh_v2_style_longpause.yaml`
   (reference defaults), `configs/vienminh_v2_style_short.yaml` (mới).
+
+### 9.8 Vòng 30/12 (tiếp nữa): quét alpha, style ablation, thử boost clarity — chốt v4c
+
+- **Alpha làm nét mel** (v4b, long20, gate 0,925, speed 0,8, ref 124,5/0,65):
+  - alpha 0,5: CER 10 clip 0,182; 0,75: 0,175; 1,5: 0,1656 (20 clip 0,1814); 1,75: 0,1745
+    (10 clip); **2,0: 0,1584 (10 clip) / 0,1745 (20 clip, WER 0,3026)**; 2,5: 0,1996 (20).
+  - QA: alpha 2,0 CER 0,1688 vs alpha 1,5 0,1641 → giữ 1,5 cho `tra_loi`.
+  - short5: alpha 2,0 0,2113 vs 1,5 0,1773 → giữ 1,5 cho preset short.
+  - ⇒ config: giảng dài alpha **2,0**; trả lời & câu ngắn 1,5.
+- **Style ablation:** đặt `style_emb.weight`/`style_to_cond.weight` = 0 trên ckpt_1500 →
+  CER long20 **0,1955** (so với 0,1814 có style; audit: centroid 491, HNR 1,97, slope 588).
+  ⇒ style conditioning **giúp** độ rõ chứ không phải nguyên nhân; giữ style.
+- **Bo coda/onset + mel_sharp 3,0** (`configs/vienminh_v2_style_clarity.yaml`, train 1500 bước từ
+  ckpt_1500, LR 2,5e-5; dừng ở ckpt_1000): val mel hữu thanh 0,6098 (ckpt_500) / 0,6158 (ckpt_1000)
+  so với 0,6146 (ckpt_1500 gốc) — L1 tốt hơn; nhưng **CER long20 ckpt_500 = 0,1956** (tệ hơn
+  0,1814) ⇒ không chọn. Không còn dùng run clarity.
+- **Trần vocoder:** copy-synth mel thật → vocoder (20 clip): alpha 0 CER **0,155**, alpha 1,5
+  CER **0,165** (bản thật 0,150); audit copy: centroid 669,5 (thật 622), HF 0,106 (thật 0,087),
+  HNR 1,84 — vocoder không làm tối; độ tối của v4 (centroid 495, HF 0,028) nằm ở mel acoustic.
+- **Gate .935** (long20): pause 4,95/3,52 s (thật 5,40/3,28), rate 2,92, duration 8,98,
+  HNR 1,84, centroid 515, slope 534 → so với gate .925 (5,55/3,81; 2,82; 9,29; 2,22; 495; 520):
+  không rõ thắng → giữ gate 0,925.
+- **Pause position (đo trên holdout 20):** F1 vị trí pause model (gap>0) vs thật (gaps≥10 frame):
+  gate 0,90 F1 0,53 (P 0,56/R 0,51); 0,925 F1 0,48; 0,95 F1 0,43; tương quan số pause/clip với
+  thật ≈ 0 (ck500–ck2000 đều F1 ~0,52) ⇒ pause head chưa bám nội dung tốt; đây là hạn chế
+  kiến trúc/thước còn lại (chưa sửa trong vòng này).
+- **v4c chốt:** `runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt` + config longpause
+  (alpha 2,0 giảng / 1,5 trả lời; gate 0,925; speed 0,8; ref 124,5 & co 0,65 giảng, 121 & co 0,80
+  trả lời) + config short (gate 0,99, speed 0,8, alpha 1,5). Audio cuối:
+  `v4c_final_long20` (= v4b_alpha2.0_long20), `v4c_final_qa20` (= v4b_final_qa20),
+  `v4c_final_short5` (= v4b_final_short5); QA alt `v4b_final_qa20_ref141`.
+  - long20: F0 128,11 vs 128,43 (median −0,41 st, TB +0,01); range 7,42 vs 7,15; std 3,19 vs 3,11;
+    slope 520 vs 496; HNR 2,22 vs 1,52; centroid 495 vs 622; HF 0,028 vs 0,09; pause 5,55/3,81/0,70 s
+    vs 5,40/3,28/0,65; rate 2,82 vs 2,65; duration 9,29 vs 9,69; **CER 0,1745/WER 0,3026** (thật
+    0,1497/0,2386; clean20 0,2119/0,3363).
+  - QA20 (ref 121, co 0,8): F0 125,2 vs 126,1; range 9,00 vs 8,79; slope 526 vs 509; HNR 1,80 vs
+    1,84; pause 6,15/3,81; rate 2,97; duration 9,43; CER 5 clip 0,164.
+  - short5 (gate 0,99): 1 nhịp ngắt/câu 0,75–1,35 s, dài 4,3–6,0 s; CER 0,177 (clean20 0,194).
+- **Files:** `configs/vienminh_v2_style_longpause.yaml` (alpha 2,0/1,5), `configs/vienminh_v2_style_short.yaml`
+  (alpha 1,5), `configs/vienminh_v2_style_clarity.yaml` (thử nghiệm, không chọn), `deploy/vienminh_demo/*`
+  (audio v4c + số mới), docs. **Chưa nghe tay/thầy** cho v4c.

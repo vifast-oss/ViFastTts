@@ -10,16 +10,16 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/` (audio không commit).
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
 
-## Nguồn audio (v4b, 30/12/2026 chiều)
+## Nguồn audio (v4c, 30/12/2026 tối)
 
 | Thư mục audio | Nguồn local |
 |---|---|
-| `audio/long/{1,2,3}_{real,clean20,v4}.wav` | `demo_long3_3way/{real,clean20}/…`; v4: `v4b_final_long20/` |
-| `audio/qa/{real,clean20,v4,v4_ref141}.wav` | `demo_long3_3way/qa_*`; v4: `v4b_final_qa20/`, `v4b_final_qa20_ref141/` |
-| `audio/short/{1..5}_{clean20,v4}.wav` | `demo5_compare_final_a175/clean20/`; v4: `v4b_final_short5/` |
+| `audio/long/{1,2,3}_{real,clean20,v4}.wav` | `demo_long3_3way/{real,clean20}/…`; v4: `v4c_final_long/` |
+| `audio/qa/{real,clean20,v4,v4_ref141}.wav` | `demo_long3_3way/qa_*`; v4: `v4c_final_qa/`, `v4b_final_qa20_ref141/` |
+| `audio/short/{1..5}_{clean20,v4}.wav` | `demo5_compare_final_a175/clean20/`; v4: `v4c_final_short/` |
 
 Bản v4 = decoder v2 + postnet của clean20 + style conditioning + long-pause
-(`runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt`), gate 0,925, speed 0,8, alpha 1,5,
+(`runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt`), gate 0,925, speed 0,8, alpha 2,0 (giảng dài) / 1,5 (trả lời, câu ngắn),
 reference F0 target 124,5 Hz (giảng Pháp) / 121 Hz (trả lời) và co biên độ ngữ điệu 0,65 / 0,80
 (WORLD, `--f0-range-scale`) qua `tools/vienminh_v3_reference_synth.py` (đọc mặc định từ config).
 5 câu ngắn dùng `configs/vienminh_v2_style_short.yaml` (gate 0,99, speed 0,8).

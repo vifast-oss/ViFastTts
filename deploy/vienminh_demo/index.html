@@ -403,7 +403,7 @@
         <strong>v4</strong> mới.
       </p>
       <div class="chips">
-        <span class="chip">Rõ lời hơn clean20 (CER 0,181 vs 0,212)</span>
+        <span class="chip">Rõ lời hơn clean20 (CER 0,175 vs 0,212)</span>
         <span class="chip">Ngữ điệu F0 khớp thật</span>
         <span class="chip">3 đoạn giảng Pháp dài</span>
         <span class="chip">1 câu trả lời Phật tử</span>
@@ -583,15 +583,15 @@
           <table>
             <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>clean20</th><th class="v4col">v4</th></tr></thead>
             <tbody>
-              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,181</td></tr>
-              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,322</td></tr>
+              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,175</td></tr>
+              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,303</td></tr>
               <tr><th>CER · 5 câu ngắn (preset short)</th><td>—</td><td>0,194</td><td class="v4col">0,177</td></tr>
               <tr><th>CER · 5 câu trả lời</th><td>0,240</td><td>—</td><td class="v4col">0,164</td></tr>
               <tr><th>CER · bản v3 cũ (để so)</th><td>—</td><td>—</td><td class="v4col">0,779</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4 (decoder clean20 + style + long-pause) giảm còn 0,181 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Câu trả lời: v4 0,164 (5 clip) còn tốt hơn bản thật 0,240 (bản thật có tạp âm/echo). 5 câu ngắn dùng preset riêng: 0,177 vs clean20 0,194.</p>
+        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4 (decoder clean20 + style + long-pause + cân chỉnh ngữ điệu) giảm còn 0,175 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Câu trả lời: v4 0,164 (5 clip) còn tốt hơn bản thật 0,240 (bản thật có tạp âm/echo). 5 câu ngắn dùng preset riêng: 0,177 vs clean20 0,194.</p>
 
         <h3 style="margin-top:26px">Giảng Pháp — 20 clip dài</h3>
         <p class="sub">Thật → v4; clean20 trong cột giữa. Giá trị càng gần “Thật” càng tốt, trừ khi nghe khác.</p>
@@ -599,12 +599,12 @@
           <table>
             <thead><tr><th>Chỉ số</th><th>Thật</th><th>clean20</th><th class="v4col">v4</th></tr></thead>
             <tbody>
-              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v4col">−0,51 st (TB +0,06)</td></tr>
-              <tr><th>F0 range (st)</th><td>7,15</td><td>5,31</td><td class="v4col">7,26</td></tr>
-              <tr><th>F0 std (st)</th><td>3,11</td><td>2,15</td><td class="v4col">3,18</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v4col">491</td></tr>
-              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v4col">2,00</td></tr>
-              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v4col">499</td></tr>
+              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v4col">−0,41 st (TB +0,01)</td></tr>
+              <tr><th>F0 range (st)</th><td>7,15</td><td>5,31</td><td class="v4col">7,42</td></tr>
+              <tr><th>F0 std (st)</th><td>3,11</td><td>2,15</td><td class="v4col">3,19</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v4col">520</td></tr>
+              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v4col">2,22</td></tr>
+              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v4col">495</td></tr>
               <tr><th>HF (ratio 4k)</th><td>0,09</td><td>0,03</td><td class="v4col">0,03</td></tr>
               <tr><th>pause / clip</th><td>5,40</td><td>2,20</td><td class="v4col">5,55</td></tr>
               <tr><th>pause tổng</th><td>3,28 s</td><td>0,36 s</td><td class="v4col">3,81 s</td></tr>
@@ -614,7 +614,7 @@
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v4 dùng: decoder v2 + postnet, style giảng Pháp, gate 0,925, speed 0,8, alpha 1,5; reference F0 target 124,5 Hz và co biên độ ngữ điệu 0,65 (WORLD) → F0 trung bình lệch +0,06 st, median −0,51 st; range/std/slope khớp thật (trước khi co: 10,98 / 4,29 / 614).</p>
+        <p class="metric-note">Bản v4 dùng: decoder v2 + postnet, style giảng Pháp, gate 0,925, speed 0,8, alpha 2,0 (làm nét mel; thử alpha 1,5/1,75/2,0/2,5: CER 20 clip lần lượt 0,181 / — / 0,175 / 0,200); reference F0 target 124,5 Hz và co biên độ ngữ điệu 0,65 (WORLD) → F0 trung bình lệch +0,01 st, median −0,41 st; range/std/slope khớp thật (trước khi co: 10,98 / 4,29 / 614).</p>
 
         <h3 style="margin-top:26px">Trả lời Phật tử — 20 clip</h3>
         <p class="sub">Thật → v4 với reference target 121 Hz + co biên độ ngữ điệu 0,80; alpha 1,5; gate 0,925; speed 0,8.</p>
@@ -643,8 +643,8 @@
           <div>
             <h4>Điểm còn lệch</h4>
             <ul>
-              <li>HNR giảng dài 2,00 > thật 1,52 (sạch hơn thật một chút); centroid 499 vs 622 — còn tối hơn thật ~120 Hz; HF 0,03 vs 0,09.</li>
-              <li>pause tổng 3,81 vs 3,28 s (hơn 0,5 s); rate 2,82 vs 2,65; thời lượng 9,29 vs 9,69 s — nhịp nhanh hơn thật một chút.</li>
+              <li>HNR giảng dài 2,22 > thật 1,52 (sạch hơn thật khá rõ); centroid 495 vs 622 — còn tối hơn thật ~125 Hz; HF 0,03 vs 0,09.</li>
+              <li>|slope| 520 vs 496; pause tổng 3,81 vs 3,28 s (hơn 0,5 s); rate 2,82 vs 2,65; thời lượng 9,29 vs 9,69 s — nhịp nhanh hơn thật một chút.</li>
               <li>5 câu ngắn dùng preset riêng (gate 0,99): 1 nhịp ngắt/câu 0,75–1,35 s, thời lượng 4,3–6,0 s; chưa có bản thật để đối chiếu. Trên 60 mảnh câu ngắn: rate 4,34 vs thật 3,83, pause 0,22/clip vs 0,70.</li>
               <li>Reference F0 + co biên độ ngữ điệu vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4 còn kém bản thật khoảng 0,03.</li>
             </ul>
@@ -652,10 +652,10 @@
           <div>
             <h4>Điểm đã sửa so với v3 cũ</h4>
             <ul>
-              <li>Rõ lời: CER 0,779 → 0,181 (20 clip dài), tốt hơn clean20 0,212.</li>
-              <li>Ngữ điệu khớp thật: F0 range 7,26 vs 7,15 st; std 3,18 vs 3,11; |slope| 491 vs 496 (trước khi co: 10,98 / 4,29 / 614).</li>
-              <li>F0 giảng dài khớp (lệch −0,51 st median, +0,06 st trung bình; clean20 +1,29 st).</li>
-              <li>Có pause thật (5,55/clip, tổng 3,81 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs 2,65; HNR 2,00 vs thật 1,52 (v3 cũ 0,54; clean20 0,14).</li>
+              <li>Rõ lời: CER 0,779 → 0,175 (20 clip dài), tốt hơn clean20 0,212; WER 0,303 vs clean20 0,336.</li>
+              <li>Ngữ điệu khớp thật: F0 range 7,42 vs 7,15 st; std 3,19 vs 3,11; |slope| 520 vs 496 (trước khi co: 10,98 / 4,29 / 614).</li>
+              <li>F0 giảng dài khớp (lệch −0,41 st median, +0,01 st trung bình; clean20 +1,29 st).</li>
+              <li>Có pause thật (5,55/clip, tổng 3,81 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs 2,65; HNR 2,22 vs thật 1,52 (v3 cũ 0,54; clean20 0,14).</li>
               <li>Trả lời: F0 125,2 vs 126,1 Hz; range 9,00 vs 8,79; slope 526 vs 509; HNR 1,80 vs 1,84; rate 2,97 vs 2,90; pause 6,15 vs 6,00.</li>
               <li>5 câu ngắn có preset riêng: 1 nhịp ngắt/câu thay vì 6–7 nhịp như khi dùng chung preset dài; CER 0,177 vs clean20 0,194.</li>
             </ul>
@@ -680,8 +680,22 @@
           Sau đó cân chỉnh thêm <strong>biên độ ngữ điệu F0</strong> bằng WORLD (co 0,65 giảng / 0,80
           trả lời) vì bản v4 ban đầu lên xuống F0 rộng gấp ~1,6 lần bản thật (range 10,98 vs 7,15 st;
           slope 614 vs 496) — co lại thì range/std/slope khớp thật mà vẫn rõ lời.
+          Bản giảng dài dùng alpha làm nét mel 2,0 (CER 0,175; alpha 1,5: 0,181; 2,5: 0,200); trả lời
+          và câu ngắn giữ alpha 1,5 (CER tốt hơn ở 2 bộ này).
           Checkpoint đang dùng: <code>runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt</code>.
           Preset câu ngắn: <code>configs/vienminh_v2_style_short.yaml</code> (gate 0,99, speed 0,8).
+        </p>
+      </details>
+      <details>
+        <summary>Đã thử gì thêm để tăng độ rõ?</summary>
+        <p>
+          (1) <strong>Style có ích cho độ rõ:</strong> tắt style (đặt vector style về 0) thì CER tăng
+          0,181 → 0,196 ⇒ giữ style conditioning. (2) <strong>Khoá vào chữ:</strong> thử thêm loss
+          coda/onset + mel_sharp 3,0 (run clarity, ckpt 500): mel L1 val tốt hơn nhưng CER xấu đi
+          0,196 ⇒ không dùng. (3) <strong>Alpha làm nét mel:</strong> quét 0,5–2,5; alpha 2,0 tốt nhất
+          cho giảng dài (0,175). (4) <strong>Trần vocoder:</strong> copy-synth mel thật → vocoder cho
+          CER 0,155–0,165 (bản thật 0,150), nên muốn rõ hơn nữa phải fine-tune vocoder hoặc cải thiện
+          acoustic model ở phần mel — không còn dư địa lớn từ tham số suy luận.
         </p>
       </details>
       <details>
