@@ -884,3 +884,41 @@ alpha 2,0 giảng dài, CER 20 clip 0,1745; CER 10 clip đầu 0,1584). Mọi h�
   trang `https://tts.vifast.org/vienminh-demo/` cập nhật v4f. **Chưa có tai thầy xác nhận.**
 - **Còn lệch:** centroid 507 vs 622, HF 0,04 vs 0,09 (vẫn tối hơn thật); F0 median lệch −0,46 st;
   QA range 7,87 vs 8,79, slope 578 vs 509; pause tổng 3,84 vs 3,28 s; pause position F1 ~0,5.
+
+### 9.12 Vòng 7: quét quanh v4f — HF5, HF 2×, alpha và WORLD đều âm tính, v4f là đỉnh cục bộ
+
+Tất cả so trên **cùng 10 clip holdout dài** (bản v4f 10 clip: CER 0,1385, WER 0,2450,
+centroid 551,76 Hz, HF 0,05, |slope| 520,21, range 7,36 st, HNR 1,45, F0 126,77 Hz; thật 10 clip:
+centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
+
+- **HF weight 5,0** (`configs/vienminh_vocoder_denoise_hf5.yaml`, 500 bước, LR 8e-6, từ
+  `runs/vocoder_vienminh_denoise_hf/ckpt_500.pt`): centroid 557,34, HF 0,05, slope 449,35,
+  range 7,29, HNR 1,45 nhưng **CER 0,1641** (xấu hơn 0,1385), WER 0,2815. Lỗi nặng thêm ở clip
+  `0004` (0,18→0,36) và `0008` (0,089→0,20) ⇒ áp HF quá tay hại độ rõ, không chọn.
+- **HF weight 3,0 thêm 500 bước** (`configs/vienminh_vocoder_denoise_hf3_2x.yaml`, LR 6e-6,
+  tổng 1000 bước HF): centroid 554,75, HF 0,05, HNR 1,42, range 7,21, CER 0,1393 / WER 0,2463
+  gần như y nguyên, nhưng **|slope| 706,55** (tệ hơn hẳn 520,21) ⇒ không chọn.
+- **Alpha làm nét mel** với vocoder v4f: alpha 1,75 → CER 0,1701 / WER 0,2954, centroid 546,98,
+  slope 666,05; alpha 2,25 → CER 0,1703 / WER 0,3074, centroid 565,14 (sáng hơn 13 Hz), slope
+  618,87. Cả hai chiều đều hại CER ⇒ alpha 2,0 vẫn là điểm tối ưu với vocoder mới.
+- **WORLD retune có làm tối không?** Sinh v4f **raw chưa retune** (`--no-ref-shift`): F0 147,66 Hz
+  (median +3,27 st), range 7,60, slope 443,98, HNR 0,89, centroid 517,38, HF 0,04. Sau retune
+  target 124,5 Hz k=1,0: F0 126,77, range 7,36, slope 520,21, HNR 1,45, centroid 551,76, HF 0,05.
+  ⇒ WORLD còn **tăng** centroid +34 Hz và HNR +0,56, không phải nguồn gây tối; khoảng cách
+  centroid/HF so thật là giới hạn của vocoder/acoustic + một phần khác biệt phòng thu.
+- **Kết luận:** các trục HF weight, số bước HF, alpha đều hẹp và dốc; v4f (HF 3,0 × 500, alpha 2,0,
+  k=1,0/1,1) giữ nguyên là bản tốt nhất. Không đổi audio/trang. Hướng còn lại hợp lý hơn là cải
+  thiện Vocos denoise nền (thêm bước) hoặc tín hiệu pause/prosody, không phải ép HF thêm.
+
+### 9.13 Vòng 7 (tiếp): Vocos denoise thêm 500 bước trước HF — âm tính nhẹ
+
+- **Thử:** tiếp tục Vocos denoise từ `runs/vocoder_vienminh_denoise/ckpt_2000.pt` thêm 500 bước
+  (LR 1e-5, disc 5e-5, blur kernel 9; `configs/vienminh_vocoder_denoise_more.yaml`), rồi train HF
+  3,0 × 500 như v4f (`configs/vienminh_vocoder_denoise_hf.yaml`, LR 1e-5) ⇒
+  `runs/vocoder_vienminh_denoise_more_hf/ckpt_500.pt`. Probe 100 bước ổn định (0,60 s/bước).
+- **10 clip holdout dài (so v4f 10 clip):** CER **0,1424** vs 0,1385; WER 0,2607 vs 0,2450;
+  centroid 556,63 vs 551,76; HF 0,05 như nhau; |slope| 819,40 vs 520,21; range 7,39 vs 7,36;
+  HNR 1,44 vs 1,45; F0 126,75 vs 126,77. Không có lợi ích rõ, slope xấu hơn ⇒ không chọn.
+- **Chốt vòng 7:** v4f (Vocos denoise 2000 → HF 3,0 × 500, alpha 2,0, k=1,0/1,1) vẫn là bản tốt
+  nhất trên mọi thử nghiệm; audio/trang không đổi (đang là v4f). Các cấu hình thử nghiệm được
+  lưu kèm docs để tái lập. **Chưa có tai thầy xác nhận** — cần thầy nghe v4f để quyết định vòng sau.
