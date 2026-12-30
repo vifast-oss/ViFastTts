@@ -16,7 +16,7 @@ if str(_ROOT / "tools") not in sys.path:
 pyworld = pytest.importorskip("pyworld")
 soundfile = pytest.importorskip("soundfile")
 
-from vienminh_v3_ref_shift import mean_log_f0, retune_world
+from vienminh_v3_ref_shift import _smooth_log_runs, mean_log_f0, retune_world
 
 SR = 24000
 
@@ -52,3 +52,18 @@ def test_retune_world_ve_target_va_co_bien_do(tmp_path):
     assert range1 > 3.0  # tone gốc 110→150 Hz ≈ 5,4 st
     assert range_half < 0.7 * range1  # co 0,5 ⇒ biên độ còn ~nửa
     assert mean_log_f0(out_half)[0] == pytest.approx(target, abs=0.02)
+
+
+def test_smooth_log_runs_giam_doc_giu_bien_do():
+    """Làm mượt trong đoạn hữu thanh: giảm tổng |Δ| nhưng giữ std; frame lặng không đổi."""
+    rng = np.random.default_rng(0)
+    log_values = rng.normal(size=80)
+    voiced = np.ones(80, dtype=bool)
+    voiced[30:35] = False
+    original = log_values.copy()
+    smoothed = _smooth_log_runs(log_values, voiced, 7)
+    assert np.array_equal(smoothed[~voiced], original[~voiced])
+    assert float(smoothed[voiced].std()) == pytest.approx(float(original[voiced].std()), rel=0.05)
+    before = float(np.abs(np.diff(original[:30])).sum())
+    after = float(np.abs(np.diff(smoothed[:30])).sum())
+    assert after < 0.6 * before

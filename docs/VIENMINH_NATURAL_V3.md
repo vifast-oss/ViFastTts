@@ -841,3 +841,46 @@ alpha 2,0 giảng dài, CER 20 clip 0,1745; CER 10 clip đầu 0,1584). Mọi h�
   501 vs 622, HF 0,04 vs 0,09), slope cao (602 vs 496), pause tổng 3,84 vs 3,28 s; Vocos denoise
   nén F0 (đã bù k). Hướng tiếp: giảm slope (smooth contour sau WORLD) nếu tai thầy thấy gồ ghề,
   hoặc tăng dữ liệu denoise; không quay lại v4c.
+
+### 9.11 Vòng 6: Vocos denoise + HF loss — v4f (CER 0,153; slope khớp thật 475 vs 496)
+
+- **Ý tưởng:** sau v4e (Vocos denoise, CER 20 clip 0,1606) mel vẫn tối (centroid 501 vs 622, HF
+  0,04 vs 0,09) và |slope| vẫn 602 vs 496. Thêm trọng số tần số cao cho **mel loss của Vocos**
+  (cùng `mel_bin_weights`, mặc định tắt): 3 khóa `vocoder_training.mel_loss_hf_weight`,
+  `mel_loss_hf_start_bin`, `mel_loss_hf_ramp_bins`; áp lên `mel_diff` trong vòng train vocoder.
+  Fine-tune nhẹ từ `runs/vocoder_vienminh_denoise/ckpt_2000.pt` (500 bước, LR 1e-5, disc LR
+  5e-5, warmup 50, batch 8, crop 64; `configs/vienminh_vocoder_denoise_hf.yaml`), probe 100 bước
+  ổn định (0,6 s/bước MPS). Checkpoint `runs/vocoder_vienminh_denoise_hf/ckpt_500.pt`.
+- **Kết quả 20 clip giảng dài (cùng acoustic ckpt_1500, k=1,0):**
+
+  | Chỉ số | Thật | v4c | v4e | **v4f** |
+  |---|---:|---:|---:|---:|
+  | CER 20 clip | 0,1497 | 0,1745 | 0,1606 | **0,1531** |
+  | WER 20 clip | 0,2386 | 0,3026 | 0,2804 | **0,2707** |
+  | F0 median (Hz) | 128,43 | 128,11 | 126,77 | 126,86 |
+  | F0 lệch median (st) | — | −0,41 | −0,33 | −0,46 (TB −0,17) |
+  | F0 range / std (st) | 7,15 / 3,11 | 7,42 / 3,19 | 6,93 / 3,32 | 6,95 / 3,24 |
+  | \|slope\| (cents/s) | 496 | 520 | 602 | **475** |
+  | HNR | 1,52 | 2,22 | 1,76 | **1,71** |
+  | centroid / HF 4k | 622 / 0,09 | 495 / 0,03 | 501 / 0,04 | **507** / 0,04 |
+  | pause/clip · tổng · TB | 5,40 · 3,28 s · 0,65 | 5,55 · 3,81 s · 0,70 | 5,60 · 3,84 s · 0,70 | 5,60 · 3,84 s · 0,70 |
+  | rate · thời lượng | 2,65 · 9,69 s | 2,82 · 9,29 s | 2,82 · 9,29 s | 2,82 · 9,29 s |
+  ⇒ CER 10 clip test nhanh: v4f **0,1385** vs v4e 0,1443 (cùng 10 clip). HF loss trong Vocos
+  cải thiện cả độ rõ lẫn độ sáng/slope, khác với HF loss ở acoustic (không chọn, §9.9).
+- **Trả lời Phật tử (20 clip, k=1,10):** CER 10 clip **0,1150** (v4e 0,1195; v4c 0,1502; bản
+  thật 10 clip 0,1967), WER 0,2188. F0 123,44 vs 126,06 Hz (median +0,05 st; TB −0,34), range
+  7,87 vs 8,79, std 3,57 vs 3,59, slope **578,19** vs 508,92 (v4e 617), HNR 1,62 vs 1,84,
+  centroid 447,22 vs 392,46, pause 6,15/3,84 s vs 6,00/3,07 s. Bản ref141,6 Hz: F0 143,80 Hz
+  (+2,64 st), range 7,92, slope **504,01** gần thật 509, HNR 2,83, centroid 442,92.
+- **Câu ngắn (preset short, k=1,0):** CER 5 clip **0,1279** (v4e 0,1445; v4c 0,1773), WER
+  0,2882 (v4e 0,3216).
+- **Thử thêm (chưa chọn):** làm mượt contour F0 trong `retune_world` (`f0_smooth_frames`, mặc
+  định 0, giữ std từng đoạn hữu thanh) — w=5: range 7,13, slope 580, HNR 1,98; w=7: range 7,18,
+  slope 525, HNR 2,01, median −0,47 st; w=9: range 7,12, slope 626, HNR 2,03. Slope không đơn
+  điệu theo w, HNR tăng và median lệch thêm ⇒ chưa dùng; giữ contour gốc + k=1,0/1,1.
+- **Config/trang:** `vienminh_v2_style_longpause.yaml` và `vienminh_v2_style_short.yaml` đặt
+  `inference.vocoder_checkpoint: runs/vocoder_vienminh_denoise_hf/ckpt_500.pt`; audio cuối
+  `v4f_final_long20/`, `v4f_final_qa20/`, `v4f_final_qa20_ref141/`, `v4f_final_short5/`;
+  trang `https://tts.vifast.org/vienminh-demo/` cập nhật v4f. **Chưa có tai thầy xác nhận.**
+- **Còn lệch:** centroid 507 vs 622, HF 0,04 vs 0,09 (vẫn tối hơn thật); F0 median lệch −0,46 st;
+  QA range 7,87 vs 8,79, slope 578 vs 509; pause tổng 3,84 vs 3,28 s; pause position F1 ~0,5.

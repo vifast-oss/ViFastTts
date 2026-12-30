@@ -155,9 +155,9 @@ inference:
   style: giang_phap
   gate_threshold: 0.925
   speed: 0.8
-  # v4e: Vocos denoise (blur-mel kernel 9, 2000 bước) nén contour F0; k=1.0 giảng dài
-  # (range 6.93 vs thật 7.15), k=1.1 trả lời (range 7.88 vs 8.79).
-  vocoder_checkpoint: runs/vocoder_vienminh_denoise/ckpt_2000.pt
+  # v4f: Vocos denoise + HF loss (blur-mel kernel 9; 500 bước từ denoise ckpt 2000) —
+  # k=1.0 giảng dài (range 6.95 vs thật 7.15, slope 475 vs 496), k=1.1 trả lời (range 7.87).
+  vocoder_checkpoint: runs/vocoder_vienminh_denoise_hf/ckpt_500.pt
   reference_target_hz_by_style:
     giang_phap: 124.5
     tra_loi: 121.0

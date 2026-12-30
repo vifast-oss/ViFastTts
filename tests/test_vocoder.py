@@ -321,3 +321,20 @@ def test_multi_resolution_stft_loss_low_band_weight():
     on_high = float(multi_resolution_stft_loss(high_err[None], base[None], res, low_hz=1000.0, low_weight=3.0))
     assert on_low > off_low                                  # lỗi trầm bị phạt nặng hơn
     assert (on_low / on_high) > (off_low / off_high)         # và nặng hơn TƯƠNG ĐỐI so lỗi cao
+
+
+def test_vocoder_training_hf_loss_smoke(tmp_path: Path):
+    """Bật trọng số tần số cao cho loss mel Vocos vẫn train 1 bước bình thường."""
+    manifest = _manifest(tmp_path)
+    config = {
+        **VOC_CONFIG,
+        "vocoder_training": {
+            **VOC_CONFIG["vocoder_training"],
+            "mel_loss_hf_weight": 3.0,
+            "mel_loss_hf_start_bin": 10,
+            "mel_loss_hf_ramp_bins": 4,
+        },
+    }
+    out = tmp_path / "vocoder_hf"
+    train_vocoder_reference(config, str(manifest), str(out), max_steps=1)
+    assert (out / "last.pt").exists()

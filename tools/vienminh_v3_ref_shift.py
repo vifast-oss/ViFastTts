@@ -39,8 +39,43 @@ def mean_log_f0(path: Path) -> tuple[float, int, int]:
     return float(torch.log(f0[mask].clamp_min(1e-3)).mean()), int(mask.sum()), sample_rate
 
 
+def _smooth_log_runs(log_values: np.ndarray, voiced: np.ndarray,
+                     window: int) -> np.ndarray:
+    """Làm mượt log-F0 trong từng đoạn hữu thanh (binomial, giữ std của đoạn)."""
+    size = int(window)
+    if size <= 1:
+        return log_values
+    if size % 2 == 0:
+        size += 1
+    kernel = np.array([math.comb(size - 1, index) for index in range(size)],
+                      dtype=np.float64)
+    kernel /= kernel.sum()
+    pad = size // 2
+    output = log_values.copy()
+    indices = np.flatnonzero(voiced)
+    if len(indices) == 0:
+        return output
+    breaks = np.flatnonzero(np.diff(indices) != 1)
+    starts = np.concatenate(([0], breaks + 1))
+    ends = np.concatenate((breaks + 1, [len(indices)]))
+    for begin, end in zip(starts, ends):
+        run = log_values[indices[begin:end]]
+        if len(run) < size:
+            continue
+        smoothed = np.convolve(np.pad(run, (pad, pad), mode="reflect"), kernel,
+                               mode="valid")[: len(run)]
+        sd = float(run.std())
+        if sd <= 1e-9 or float(smoothed.std()) <= 1e-9:
+            continue
+        else:
+            smoothed = run.mean() + (smoothed - smoothed.mean()) * sd / smoothed.std()
+        output[indices[begin:end]] = smoothed
+    return output
+
+
 def retune_world(path: Path, out_path: Path, target_log: float,
-                 range_scale: float = 1.0) -> tuple[float, float]:
+                 range_scale: float = 1.0,
+                 f0_smooth_frames: int = 0) -> tuple[float, float]:
     """Đưa F0 về `target_log` và co/giãn biên độ ngữ điệu `range_scale` (WORLD, giữ formant).
 
     Trả `(log_f0_src, log_f0_shifted)` (trung bình frame hữu thanh). `range_scale` < 1 làm
@@ -62,8 +97,19 @@ def retune_world(path: Path, out_path: Path, target_log: float,
     if int(src.sum()) == 0:
         raise ValueError(f"không có F0 để shift: {path}")
     src_log = float(np.log(f0[src]).mean())
+    if int(f0_smooth_frames) > 1:
+        # v4f: giảm gồ ghề cục bộ của contour F0 nhưng giữ std từng đoạn hữu thanh
+        # (sau đó `range_scale` vẫn điều khiển range tổng như cũ).
+        log_f0 = np.zeros_like(f0)
+        log_f0[src] = np.log(f0[src])
+        log_f0 = _smooth_log_runs(log_f0, src, int(f0_smooth_frames))
+        center = float(log_f0[src].mean())
+        scaled_log = log_f0[src]
+    else:
+        center = src_log
+        scaled_log = np.log(f0[src])
     shifted = f0.copy()
-    shifted[src] = np.exp(target_log + float(range_scale) * (np.log(f0[src]) - src_log))
+    shifted[src] = np.exp(target_log + float(range_scale) * (scaled_log - center))
     y = pw.synthesize(shifted, sp, ap, sample_rate, frame_period=frame_period)
     n = min(len(y), len(audio))
     out_path.parent.mkdir(parents=True, exist_ok=True)

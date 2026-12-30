@@ -645,7 +645,21 @@ def train_vocoder_reference(
                     mel_target = generator.denormalize(mel_real) if hasattr(generator, "denormalize") else mel_real
                     mel_fake, _ = extract_mel_energy_batched(fake_crop, mel_cfg_loss)
                     frames = min(mel_fake.size(1), mel_target.size(1))
-                    g_mel = (mel_fake[:, :frames] - mel_target[:, :frames]).abs().mean()
+                    mel_diff = (mel_fake[:, :frames] - mel_target[:, :frames]).abs()
+                    g_mel = mel_diff.mean()
+                    hf_weight = float(vt.get("mel_loss_hf_weight", 1.0))
+                    if hf_weight != 1.0:
+                        # Vocoder HF (v4f): nhấn bin cao trong loss mel để Vocos giữ phổ cao;
+                        # mặc định tắt (hf_weight=1) ⇒ hành vi cũ y nguyên.
+                        from vifasttts.models.v2_losses import mel_bin_weights
+
+                        bin_weights = mel_bin_weights(
+                            mel_diff.size(-1), hf_weight=hf_weight,
+                            hf_start_bin=int(vt.get("mel_loss_hf_start_bin", 0)),
+                            hf_ramp_bins=int(vt.get("mel_loss_hf_ramp_bins", 0)),
+                            device=mel_diff.device, dtype=mel_diff.dtype,
+                        )
+                        g_mel = (mel_diff * bin_weights).mean()
                     g_stft = torch.zeros((), device=fake_crop.device)
                     if stft_weight > 0:
                         g_stft = multi_resolution_stft_loss(

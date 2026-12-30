@@ -1,4 +1,4 @@
-# Trang nghe thử Viên Minh v4e (rõ lời, Vocos denoise)
+# Trang nghe thử Viên Minh v4f (rõ lời, Vocos denoise-HF)
 
 Trang tĩnh để thầy nghe A/B/C qua internet: **https://tts.vifast.org/vienminh-demo/**
 
@@ -10,18 +10,19 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/` (audio không commit).
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
 
-## Nguồn audio (v4e, 30/12/2026 khuya)
+## Nguồn audio (v4f, 30/12/2026 khuya)
 
 | Thư mục audio | Nguồn local |
 |---|---|
-| `audio/long/{1,2,3}_{real,clean20,v4}.wav` | `demo_long3_3way/{real,clean20}/…`; v4e: `v4e_final_long20/` |
-| `audio/qa/{real,clean20,v4,v4_ref141}.wav` | `demo_long3_3way/qa_*`; v4e: `v4e_final_qa20/`, `v4e_final_qa20_ref141/` |
-| `audio/short/{1..5}_{clean20,v4}.wav` | `demo5_compare_final_a175/clean20/`; v4e: `v4e_final_short5/` |
+| `audio/long/{1,2,3}_{real,clean20,v4}.wav` | `demo_long3_3way/{real,clean20}/…`; v4f: `v4f_final_long20/` |
+| `audio/qa/{real,clean20,v4,v4_ref141}.wav` | `demo_long3_3way/qa_*`; v4f: `v4f_final_qa20/`, `v4f_final_qa20_ref141/` |
+| `audio/short/{1..5}_{clean20,v4}.wav` | `demo5_compare_final_a175/clean20/`; v4f: `v4f_final_short5/` |
 
-Bản v4e = decoder v2 + postnet của clean20 + style conditioning + long-pause
-(`runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt`) + **Vocos denoise**
-(`runs/vocoder_vienminh_denoise/ckpt_2000.pt`, fine-tune 2000 bước: input mel làm mượt
-binomial kernel 9, target mel sạch), gate 0,925, speed 0,8, alpha 2,0 (giảng dài) /
+Bản v4f = decoder v2 + postnet của clean20 + style conditioning + long-pause
+(`runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt`) + **Vocos denoise-HF**
+(`runs/vocoder_vienminh_denoise_hf/ckpt_500.pt`, khởi từ `runs/vocoder_vienminh_denoise/ckpt_2000.pt`:
+denoise 2000 bước với input mel làm mượt kernel 9, target mel sạch, rồi fine-tune 500 bước nhấn
+loss mel bin ≥60 ×3), gate 0,925, speed 0,8, alpha 2,0 (giảng dài) /
 1,5 (trả lời, câu ngắn), reference F0 target 124,5 Hz (giảng Pháp) / 121 Hz (trả lời)
 và cân ngữ điệu k=1,0 / 1,10 (WORLD, `--f0-range-scale`).
 Config `configs/vienminh_v2_style_longpause.yaml` / `vienminh_v2_style_short.yaml` đọc

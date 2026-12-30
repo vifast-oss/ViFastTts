@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Nghe thử giọng đọc Viên Minh v4e (rõ lời, ngữ điệu khớp thật, Vocos denoise) cho Giảng Pháp và Trả lời Phật tử, có bản gốc thật để so sánh.">
-  <meta property="og:title" content="Nghe thử giọng Viên Minh v4e — Giảng Pháp &amp; Trả lời Phật tử">
-  <meta property="og:description" content="A/B/C: bản gốc thật của thầy, clean20 và v4e (rõ lời hơn). Mời thầy nghe và góp ý.">
+  <meta name="description" content="Nghe thử giọng đọc Viên Minh v4f (rõ lời, ngữ điệu khớp thật, Vocos denoise-HF) cho Giảng Pháp và Trả lời Phật tử, có bản gốc thật để so sánh.">
+  <meta property="og:title" content="Nghe thử giọng Viên Minh v4f — Giảng Pháp &amp; Trả lời Phật tử">
+  <meta property="og:description" content="A/B/C: bản gốc thật của thầy, clean20 và v4f (rõ lời hơn). Mời thầy nghe và góp ý.">
   <meta property="og:type" content="website">
   <base href="/vienminh-demo/">
-  <title>Nghe thử giọng Viên Minh v4e — Giảng Pháp &amp; Trả lời Phật tử</title>
+  <title>Nghe thử giọng Viên Minh v4f — Giảng Pháp &amp; Trả lời Phật tử</title>
   <style>
     :root {
       --paper: #f6f1e7;
@@ -392,20 +392,20 @@
   <header class="hero">
     <div class="wrap">
       <p class="eyebrow">Viên Minh · Nghe thử giọng đọc</p>
-      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v4e · rõ lời, đúng ngữ điệu</em></h1>
+      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v4f · rõ lời, đúng ngữ điệu</em></h1>
       <p class="lede">
         Kính thưa thầy, bản v3 trước đó nghe không rõ lời. Con đã đo lại bằng máy nhận dạng
-        giọng nói và làm lại kiến trúc: <strong>bản v4e</strong> giữ phần đọc rõ của bản
+        giọng nói và làm lại kiến trúc: <strong>bản v4f</strong> giữ phần đọc rõ của bản
         clean20 rồi thêm <strong>style giảng Pháp / trả lời</strong>, <strong>nhịp ngắt
-        tự nhiên</strong>, <strong>Vocos denoise</strong> (vocoder chuyên giọng thầy, khôi phục
+        tự nhiên</strong>, <strong>Vocos denoise-HF</strong> (vocoder chuyên giọng thầy, khôi phục
         chi tiết tần số cao) và <strong>cân chỉnh ngữ điệu F0</strong> cho khớp giọng thầy.
         Mời thầy nghe và so trực tiếp: mỗi đoạn đều có
         <strong>bản gốc thật của thầy</strong>, bản <strong>clean20</strong> (bản cũ) và bản
-        <strong>v4e</strong> mới.
+        <strong>v4f</strong> mới.
       </p>
       <div class="chips">
-        <span class="chip">Rõ lời hơn clean20 (CER 0,161 vs 0,212)</span>
-        <span class="chip">Vocos denoise + ngữ điệu khớp thật</span>
+        <span class="chip">Rõ lời hơn clean20 (CER 0,153 vs 0,212)</span>
+        <span class="chip">Vocos denoise-HF + ngữ điệu khớp thật</span>
         <span class="chip">3 đoạn giảng Pháp dài</span>
         <span class="chip">1 câu trả lời Phật tử</span>
         <span class="chip">5 câu ngắn</span>
@@ -428,8 +428,8 @@
       <div class="legend">
         <div class="legend-item"><strong><span class="dot real"></span>A · Bản gốc thật</strong><small>Giọng thật của thầy, giữ nguyên.</small></div>
         <div class="legend-item"><strong><span class="dot clean"></span>B · clean20</strong><small>Bản cũ đang dùng (v2 ckpt_20000, alpha 1,5) — đọc nhanh, ít ngắt.</small></div>
-        <div class="legend-item"><strong><span class="dot v4"></span>C · v4e</strong><small>Bản mới: decoder rõ lời + style + long-pause + Vocos denoise + cân chỉnh ngữ điệu, ckpt_1500.</small></div>
-        <div class="legend-item"><strong><span class="dot alt"></span>C2 · v4e (reference khác)</strong><small>Chỉ ở câu trả lời: cùng bản v4e nhưng reference F0 cao hơn (141,6 Hz).</small></div>
+        <div class="legend-item"><strong><span class="dot v4"></span>C · v4f</strong><small>Bản mới: decoder rõ lời + style + long-pause + Vocos denoise-HF + cân chỉnh ngữ điệu, ckpt_1500.</small></div>
+        <div class="legend-item"><strong><span class="dot alt"></span>C2 · v4f (reference khác)</strong><small>Chỉ ở câu trả lời: cùng bản v4f nhưng reference F0 cao hơn (141,6 Hz).</small></div>
       </div>
       <p class="hint">Mẹo: thầy có thể nghe trên điện thoại; nếu âm thanh chưa phát, thử bấm play lần nữa hoặc mở bằng Chrome/Safari.</p>
     </section>
@@ -438,7 +438,7 @@
       <div class="sec-head">
         <p class="kicker">Phần 1</p>
         <h2 id="long-title">Ba đoạn giảng Pháp dài</h2>
-        <p>Ba đoạn liên tiếp trong cùng một buổi giảng. Bản v4e dùng kiến trúc decoder gốc của clean20 (đọc rõ), thêm style giảng Pháp, học nhịp ngắt dài từ dữ liệu thật và Vocos denoise (vocoder chuyên giọng thầy).</p>
+        <p>Ba đoạn liên tiếp trong cùng một buổi giảng. Bản v4f dùng kiến trúc decoder gốc của clean20 (đọc rõ), thêm style giảng Pháp, học nhịp ngắt dài từ dữ liệu thật và Vocos denoise-HF (vocoder chuyên giọng thầy, có nhấn tần số cao).</p>
       </div>
 
       <article class="clip">
@@ -449,7 +449,7 @@
         <div class="players">
           <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy</span></div><audio controls preload="metadata" src="audio/long/1_real.wav"></audio></div>
           <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/1_clean20.wav"></audio></div>
-          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/1_v4.wav"></audio></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/1_v4.wav"></audio></div>
         </div>
       </article>
 
@@ -461,7 +461,7 @@
         <div class="players">
           <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy</span></div><audio controls preload="metadata" src="audio/long/2_real.wav"></audio></div>
           <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/2_clean20.wav"></audio></div>
-          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/2_v4.wav"></audio></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/2_v4.wav"></audio></div>
         </div>
       </article>
 
@@ -473,7 +473,7 @@
         <div class="players">
           <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy</span></div><audio controls preload="metadata" src="audio/long/3_real.wav"></audio></div>
           <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/3_clean20.wav"></audio></div>
-          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/3_v4.wav"></audio></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/long/3_v4.wav"></audio></div>
         </div>
       </article>
     </section>
@@ -482,7 +482,7 @@
       <div class="sec-head">
         <p class="kicker">Phần 2</p>
         <h2 id="qa-title">Trả lời Phật tử</h2>
-        <p>Style trả lời, alpha 1,5, Vocos denoise. Bản v4e dùng reference F0 đã hạ để khớp cao độ bản thật (123,2 Hz vs 126,1 Hz, median −0,12 st) và cân ngữ điệu k=1,10 (range 7,88 vs 8,79 st; slope 617 vs 509). C2 là cùng bản v4e nhưng reference cao hơn (141,6 Hz) — thầy nghe thử xem cao độ nào tự nhiên hơn.</p>
+        <p>Style trả lời, alpha 1,5, Vocos denoise-HF. Bản v4f dùng reference F0 đã hạ để khớp cao độ bản thật (123,4 Hz vs 126,1 Hz, median +0,05 st) và cân ngữ điệu k=1,10 (range 7,87 vs 8,79 st; slope 578 vs 509). C2 là cùng bản v4f nhưng reference cao hơn (141,6 Hz) — thầy nghe thử xem cao độ nào tự nhiên hơn.</p>
       </div>
 
       <article class="clip">
@@ -502,14 +502,14 @@
             <p class="note">v2 clean20 ckpt_20000, alpha 1,5.</p>
           </div>
           <div class="player p-v4">
-            <div class="player-top"><span class="badge">C</span><strong>v4e · reference 121 Hz</strong><span class="meta">F0 123,2 Hz · HNR 1,62</span></div>
+            <div class="player-top"><span class="badge">C</span><strong>v4f · reference 121 Hz</strong><span class="meta">F0 123,4 Hz · HNR 1,62</span></div>
             <audio controls preload="metadata" src="audio/qa/v4.wav"></audio>
-            <p class="note">F0 khớp bản thật (123,2 vs 126,1 Hz, median −0,12 st), HNR 1,62 (thật 1,84), centroid 443 (thật 392), rate 2,98 (thật 2,90), pause 6,15/clip (thật 6,00).</p>
+            <p class="note">F0 khớp bản thật (123,4 vs 126,1 Hz, median +0,05 st), HNR 1,62 (thật 1,84), centroid 447 (thật 392), slope 578 (thật 509), rate 2,98 (thật 2,90), pause 6,15/clip (thật 6,00).</p>
           </div>
           <div class="player p-alt">
-            <div class="player-top"><span class="badge">C2</span><strong>v4e · reference 141,6 Hz</strong><span class="meta">F0 143,4 Hz · HNR 2,82</span></div>
+            <div class="player-top"><span class="badge">C2</span><strong>v4f · reference 141,6 Hz</strong><span class="meta">F0 143,8 Hz · HNR 2,83</span></div>
             <audio controls preload="metadata" src="audio/qa/v4_ref141.wav"></audio>
-            <p class="note">Cùng bản v4e nhưng reference giữ 141,6 Hz: HNR cao hơn (2,82), slope 586, nhưng F0 cao hơn bản thật +2,54 st.</p>
+            <p class="note">Cùng bản v4f nhưng reference giữ 141,6 Hz: HNR cao hơn (2,83), slope 504, nhưng F0 cao hơn bản thật +2,64 st.</p>
           </div>
         </div>
         <p class="note">Đây là đánh đổi F0 ↔ HNR: reference thấp cho cao độ khớp thật hơn; reference cao cho giọng “sạch” hơn. Bản chính (C) chọn reference thấp để khớp giọng thầy.</p>
@@ -523,7 +523,7 @@
         <p>4 câu giảng ngắn + 1 câu trả lời. Bản clean20 và v4; không có bản thật cho 5 câu này.</p>
       </div>
       <div class="callout">
-        <strong>Đã có preset riêng cho câu ngắn:</strong> 5 câu này dùng <strong>preset short</strong> (gate 0,99, speed 0,8) — mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s, thay vì 6–7 nhịp như khi dùng chung preset giảng dài. Bản v4e đọc rõ hơn clean20 trên 5 câu này (CER 0,145 vs 0,194; WER 0,322 vs 0,380).
+        <strong>Đã có preset riêng cho câu ngắn:</strong> 5 câu này dùng <strong>preset short</strong> (gate 0,99, speed 0,8) — mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s, thay vì 6–7 nhịp như khi dùng chung preset giảng dài. Bản v4f đọc rõ hơn clean20 trên 5 câu này (CER 0,128 vs 0,194; WER 0,288 vs 0,380).
       </div>
       <div style="height:14px"></div>
 
@@ -533,7 +533,7 @@
           <p class="stext">“Kính thưa đại chúng, hôm nay chúng ta cùng nhau tìm hiểu về sự tu tập và chuyển hóa khổ đau.”</p>
           <div class="players">
             <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/1_clean20.wav"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/1_v4.wav"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/1_v4.wav"></audio></div>
           </div>
         </article>
         <article class="short-card">
@@ -541,7 +541,7 @@
           <p class="stext">“Khi tâm được tĩnh lặng, chúng ta mới có thể thấy rõ những gì đang diễn ra trong mình.”</p>
           <div class="players">
             <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/2_clean20.wav"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/2_v4.wav"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/2_v4.wav"></audio></div>
           </div>
         </article>
         <article class="short-card">
@@ -549,7 +549,7 @@
           <p class="stext">“Chúng ta hãy kiên nhẫn quan sát hơi thở, để cho mọi ý niệm lắng xuống một cách tự nhiên.”</p>
           <div class="players">
             <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/3_clean20.wav"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/3_v4.wav"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/3_v4.wav"></audio></div>
           </div>
         </article>
         <article class="short-card">
@@ -557,7 +557,7 @@
           <p class="stext">“Mỗi người đều có những nỗi khổ riêng, nhưng khổ đau nào cũng có thể được nhìn thấy và chuyển hóa.”</p>
           <div class="players">
             <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/4_clean20.wav"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/4_v4.wav"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/4_v4.wav"></audio></div>
           </div>
         </article>
         <article class="short-card">
@@ -565,7 +565,7 @@
           <p class="stext">“Dạ thầy ơi, con có một câu hỏi muốn được thầy chỉ dạy cho con.”</p>
           <div class="players">
             <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>clean20</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/5_clean20.wav"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4e</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/5_v4.wav"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v4f</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/5_v4.wav"></audio></div>
           </div>
         </article>
       </div>
@@ -582,30 +582,30 @@
         <p class="sub">CER = tỷ lệ ký tự sai khi nghe lại rồi so với câu chữ gốc; càng thấp càng rõ. Đây là thước đo đúng cho lỗi “không nghe rõ”.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>clean20</th><th class="v4col">v4e</th></tr></thead>
+            <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>clean20</th><th class="v4col">v4f</th></tr></thead>
             <tbody>
-              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,161</td></tr>
-              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,280</td></tr>
-              <tr><th>CER · 5 câu ngắn (preset short)</th><td>—</td><td>0,194</td><td class="v4col">0,145</td></tr>
-              <tr><th>CER · 5 câu trả lời</th><td>0,240</td><td>—</td><td class="v4col">0,130</td></tr>
+              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,212</td><td class="v4col">0,153</td></tr>
+              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,336</td><td class="v4col">0,271</td></tr>
+              <tr><th>CER · 5 câu ngắn (preset short)</th><td>—</td><td>0,194</td><td class="v4col">0,128</td></tr>
+              <tr><th>CER · 10 clip trả lời</th><td>0,197</td><td>—</td><td class="v4col">0,115</td></tr>
               <tr><th>CER · bản v3 cũ (để so)</th><td>—</td><td>—</td><td class="v4col">0,779</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4e (decoder clean20 + style + long-pause + Vocos denoise + cân chỉnh ngữ điệu) giảm còn 0,161 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Trên 10 clip trả lời: v4e 0,120 vs v4c cũ 0,150. 5 câu ngắn dùng preset riêng: 0,145 vs clean20 0,194.</p>
+        <p class="metric-note">Bản v3 cũ (decoder CFM) có CER 0,779 trên 10 clip dài — nghe không rõ là đúng lỗi thật; v4f (decoder clean20 + style + long-pause + Vocos denoise-HF + cân chỉnh ngữ điệu) giảm còn 0,153 trên 20 clip, sát bản thật 0,150 và tốt hơn clean20 0,212. Trên 10 clip trả lời: v4f 0,115 vs bản thật 0,197 (v4c cũ 0,150). 5 câu ngắn dùng preset riêng: 0,128 vs clean20 0,194.</p>
 
         <h3 style="margin-top:26px">Giảng Pháp — 20 clip dài</h3>
-        <p class="sub">Thật → v4e; clean20 trong cột giữa. Giá trị càng gần “Thật” càng tốt, trừ khi nghe khác.</p>
+        <p class="sub">Thật → v4f; clean20 trong cột giữa. Giá trị càng gần “Thật” càng tốt, trừ khi nghe khác.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Chỉ số</th><th>Thật</th><th>clean20</th><th class="v4col">v4e</th></tr></thead>
+            <thead><tr><th>Chỉ số</th><th>Thật</th><th>clean20</th><th class="v4col">v4f</th></tr></thead>
             <tbody>
-              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v4col">−0,33 st (TB −0,18)</td></tr>
-              <tr><th>F0 range (st)</th><td>7,15</td><td>5,31</td><td class="v4col">6,93</td></tr>
-              <tr><th>F0 std (st)</th><td>3,11</td><td>2,15</td><td class="v4col">3,32</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v4col">602</td></tr>
-              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v4col">1,76</td></tr>
-              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v4col">501</td></tr>
+              <tr><th>F0 lệch</th><td>—</td><td>+1,29 st</td><td class="v4col">−0,46 st (TB −0,17)</td></tr>
+              <tr><th>F0 range (st)</th><td>7,15</td><td>5,31</td><td class="v4col">6,95</td></tr>
+              <tr><th>F0 std (st)</th><td>3,11</td><td>2,15</td><td class="v4col">3,24</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>496</td><td>170</td><td class="v4col">475</td></tr>
+              <tr><th>HNR</th><td>1,52</td><td>0,14</td><td class="v4col">1,71</td></tr>
+              <tr><th>Centroid (Hz)</th><td>622</td><td>367</td><td class="v4col">507</td></tr>
               <tr><th>HF (ratio 4k)</th><td>0,09</td><td>0,03</td><td class="v4col">0,04</td></tr>
               <tr><th>pause / clip</th><td>5,40</td><td>2,20</td><td class="v4col">5,60</td></tr>
               <tr><th>pause tổng</th><td>3,28 s</td><td>0,36 s</td><td class="v4col">3,84 s</td></tr>
@@ -615,21 +615,21 @@
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Bản v4e dùng: decoder v2 + postnet (ckpt_1500), style giảng Pháp, gate 0,925, speed 0,8, alpha 2,0, <strong>Vocos denoise</strong> (fine-tune 2000 bước trên giọng thầy: input mel làm mượt kernel 9, target mel sạch) và reference F0 target 124,5 Hz + cân ngữ điệu k=1,0 (WORLD). Denoise làm rõ lời hơn (CER 0,161 vs 0,1745 của v4c) nhưng nén contour F0, nên k tăng 0,65→1,0 để range về 6,93 st (thật 7,15).</p>
+        <p class="metric-note">Bản v4f dùng: decoder v2 + postnet (ckpt_1500), style giảng Pháp, gate 0,925, speed 0,8, alpha 2,0, <strong>Vocos denoise-HF</strong> (denoise 2000 bước từ Vocos pretrained: input mel làm mượt kernel 9, target mel sạch; rồi fine-tune thêm 500 bước với loss mel nhấn bin ≥60 ×3) và reference F0 target 124,5 Hz + cân ngữ điệu k=1,0 (WORLD). So v4c: CER 0,1745 → 0,153, |slope| 520 → 475, HNR 2,22 → 1,71, centroid 495 → 507; denoise nén contour F0 nên k tăng 0,65 → 1,0 để range về 6,95 st (thật 7,15).</p>
 
         <h3 style="margin-top:26px">Trả lời Phật tử — 20 clip</h3>
-        <p class="sub">Thật → v4e với reference target 121 Hz + cân ngữ điệu k=1,10; alpha 1,5; gate 0,925; speed 0,8; Vocos denoise.</p>
+        <p class="sub">Thật → v4f với reference target 121 Hz + cân ngữ điệu k=1,10; alpha 1,5; gate 0,925; speed 0,8; Vocos denoise-HF.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Chỉ số</th><th>Thật</th><th class="v4col">v4e (ref 121)</th><th>v4e (ref 141,6)</th></tr></thead>
+            <thead><tr><th>Chỉ số</th><th>Thật</th><th class="v4col">v4f (ref 121)</th><th>v4f (ref 141,6)</th></tr></thead>
             <tbody>
-              <tr><th>F0</th><td>126,1 Hz</td><td class="v4col">123,2 Hz</td><td>143,4 Hz</td></tr>
-              <tr><th>F0 lệch</th><td>—</td><td class="v4col">−0,12 st (TB −0,36)</td><td>+2,54 st</td></tr>
-              <tr><th>F0 range (st)</th><td>8,79</td><td class="v4col">7,88</td><td>7,78</td></tr>
-              <tr><th>F0 std (st)</th><td>3,59</td><td class="v4col">3,56</td><td>3,50</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>509</td><td class="v4col">617</td><td>586</td></tr>
-              <tr><th>HNR</th><td>1,84</td><td class="v4col">1,62</td><td>2,82</td></tr>
-              <tr><th>Centroid (Hz)</th><td>392</td><td class="v4col">443</td><td>440</td></tr>
+              <tr><th>F0</th><td>126,1 Hz</td><td class="v4col">123,4 Hz</td><td>143,8 Hz</td></tr>
+              <tr><th>F0 lệch</th><td>—</td><td class="v4col">+0,05 st (TB −0,34)</td><td>+2,64 st</td></tr>
+              <tr><th>F0 range (st)</th><td>8,79</td><td class="v4col">7,87</td><td>7,92</td></tr>
+              <tr><th>F0 std (st)</th><td>3,59</td><td class="v4col">3,57</td><td>3,62</td></tr>
+              <tr><th>|slope| (cents/s)</th><td>509</td><td class="v4col">578</td><td>504</td></tr>
+              <tr><th>HNR</th><td>1,84</td><td class="v4col">1,62</td><td>2,83</td></tr>
+              <tr><th>Centroid (Hz)</th><td>392</td><td class="v4col">447</td><td>443</td></tr>
               <tr><th>pause / clip</th><td>6,00</td><td class="v4col">6,15</td><td>6,15</td></tr>
               <tr><th>pause tổng</th><td>3,07 s</td><td class="v4col">3,84 s</td><td>3,84 s</td></tr>
               <tr><th>pause TB</th><td>0,56 s</td><td class="v4col">0,65 s</td><td>0,65 s</td></tr>
@@ -638,27 +638,27 @@
             </tbody>
           </table>
         </div>
-        <p class="metric-note">Reference F0 + cân ngữ điệu bằng WORLD: F0 đích thấp hơn trung bình reference để median khớp giọng thật; k=1,0 (giảng) / 1,10 (trả lời) sau khi Vocos denoise nén contour. Đây vẫn là bước hậu xử lý ngoài model; denoise giúp rõ lời nhưng còn làm range F0 của v4e hẹp hơn thật một chút.</p>
+        <p class="metric-note">Reference F0 + cân ngữ điệu bằng WORLD: F0 đích thấp hơn trung bình reference để median khớp giọng thật; k=1,0 (giảng) / 1,10 (trả lời) sau khi Vocos denoise-HF nén contour. Đây vẫn là bước hậu xử lý ngoài model; denoise giúp rõ lời nhưng còn làm range F0 của v4f hẹp hơn thật một chút.</p>
 
         <div class="two-col" style="margin-top:24px">
           <div>
             <h4>Điểm còn lệch</h4>
             <ul>
-              <li>HNR giảng dài 1,76 vs thật 1,52 (đã gần hơn v4c 2,22); centroid 501 vs 622 — còn tối hơn ~120 Hz; HF 0,04 vs 0,09.</li>
-              <li>Vocos denoise nén biên độ F0, phải nâng k lên 1,0 (giảng) / 1,10 (trả lời); |slope| 602 vs 496 (v4c 520); pause tổng 3,84 vs 3,28 s; rate 2,82 vs 2,65; thời lượng 9,29 vs 9,69 s.</li>
+              <li>HNR giảng dài 1,71 vs thật 1,52 (v4c 2,22); centroid 507 vs 622 — còn tối hơn ~115 Hz; HF 0,04 vs 0,09.</li>
+              <li>Vocos denoise-HF nén biên độ F0, phải nâng k lên 1,0 (giảng) / 1,10 (trả lời); F0 median lệch −0,46 st; pause tổng 3,84 vs 3,28 s; rate 2,82 vs 2,65; thời lượng 9,29 vs 9,69 s; trả lời range 7,87 vs 8,79, slope 578 vs 509.</li>
               <li>5 câu ngắn dùng preset riêng (gate 0,99): 1 nhịp ngắt/câu 0,75–1,35 s, thời lượng 4,3–6,0 s; chưa có bản thật để đối chiếu. Trên 60 mảnh câu ngắn: rate 4,34 vs thật 3,83, pause 0,22/clip vs 0,70.</li>
-              <li>Reference F0 + cân ngữ điệu vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4e kém bản thật khoảng 0,011 (0,161 vs 0,150).</li>
+              <li>Reference F0 + cân ngữ điệu vẫn là bước WORLD bên ngoài, chưa phải reference encoder nội tại; CER v4f còn kém bản thật 0,003 (0,153 vs 0,150) trên 20 clip dài.</li>
             </ul>
           </div>
           <div>
             <h4>Điểm đã sửa so với v3 cũ</h4>
             <ul>
-              <li>Rõ lời: CER 0,779 → 0,161 (20 clip dài), tốt hơn v4c 0,175 và clean20 0,212; WER 0,280 vs clean20 0,336.</li>
-              <li>Vocos denoise: copy-synth mel thật 0,1646 → 0,1564; v4e trả lời 10 clip 0,120 vs v4c 0,150; câu ngắn 0,145 vs clean20 0,194.</li>
-              <li>F0 giảng dài: lệch −0,33 st median (TB −0,18); range 6,93 vs 7,15 st (v4c 7,42); clean20 +1,29 st.</li>
-              <li>Có pause thật (5,60/clip, tổng 3,84 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs 2,65; HNR 1,76 vs thật 1,52 (v3 cũ 0,54; clean20 0,14).</li>
-              <li>Trả lời: F0 123,2 vs 126,1 Hz (median −0,12 st); range 7,88 vs 8,79; slope 617 vs 509; HNR 1,62 vs 1,84; rate 2,98 vs 2,90; pause 6,15 vs 6,00.</li>
-              <li>5 câu ngắn có preset riêng: 1 nhịp ngắt/câu thay vì 6–7 nhịp như khi dùng chung preset dài; CER 0,145 vs clean20 0,194.</li>
+              <li>Rõ lời: CER 0,779 → 0,153 (20 clip dài), tốt hơn v4c 0,175 và clean20 0,212; WER 0,271 vs clean20 0,336.</li>
+              <li>Vocos denoise (2000 bước) rồi thêm HF loss (500 bước): v4e 0,161 → v4f 0,153 trên 20 clip dài; trả lời 10 clip 0,115 vs bản thật 0,197 (v4c 0,150); câu ngắn 0,128 vs clean20 0,194.</li>
+              <li>Ngữ điệu giảng dài: F0 range 6,95 vs 7,15 st; |slope| 475 vs 496 (v4c 520; v4e 602); lệch −0,46 st median; clean20 +1,29 st.</li>
+              <li>Có pause thật (5,60/clip, tổng 3,84 s vs thật 5,40/clip, 3,28 s); rate 2,82 vs 2,65; HNR 1,71 vs thật 1,52 (v3 cũ 0,54; clean20 0,14).</li>
+              <li>Trả lời: F0 123,4 vs 126,1 Hz (median +0,05 st); range 7,87 vs 8,79; slope 578 vs 509; HNR 1,62 vs 1,84; rate 2,98 vs 2,90; pause 6,15 vs 6,00.</li>
+              <li>5 câu ngắn có preset riêng: 1 nhịp ngắt/câu thay vì 6–7 nhịp như khi dùng chung preset dài; CER 0,128 vs clean20 0,194.</li>
             </ul>
           </div>
         </div>
@@ -671,21 +671,23 @@
         <h2 id="notes-title">Thông tin kỹ thuật &amp; phạm vi</h2>
       </div>
       <details open>
-        <summary>Bản v4e là gì?</summary>
+        <summary>Bản v4f là gì?</summary>
         <p>
           Sau khi nghe thử thấy bản v3 (decoder CFM flow-matching) <strong>không rõ lời</strong>, con đo bằng ASR:
           CER 0,779 trên 10 clip dài. Con bỏ decoder CFM, quay lại <strong>decoder v2 + postnet</strong> của
           clean20 (vốn đọc rõ, CER 0,212), rồi bổ sung: <strong>style conditioning</strong> (giảng Pháp / trả lời),
           <strong>long-pause training</strong> (pause_gate_min_frames=10, pause_pos_weight=3,8, pause_gap=1,0)
           để có nhịp ngắt như thật, và <strong>reference F0</strong> để đưa cao độ về vùng giọng thầy.
-          Ở vòng 5, con thêm <strong>Vocos denoise</strong>: fine-tune Vocos 2000 bước trên giọng thầy với
-          input mel làm mượt (binomial kernel 9) và target mel sạch, để vocoder khôi phục chi tiết tần số
-          cao cho mel v4c. Vocoder mới kéo CER giảng dài 0,175 → 0,161, trả lời 0,164 → 0,130 (5 clip;
-          10 clip 0,120), câu ngắn 0,177 → 0,145. Denoise làm nén biên độ F0 nên con nâng cân ngữ điệu
+          Ở vòng 5–6, con thêm <strong>Vocos denoise-HF</strong>: fine-tune Vocos 2000 bước trên giọng thầy với
+          input mel làm mượt (binomial kernel 9) và target mel sạch, rồi fine-tune thêm 500 bước với
+          loss mel nhấn bin ≥60 (≈3,3 kHz) ×3. Vocoder mới kéo CER giảng dài 0,175 → 0,153, trả lời
+          10 clip 0,150 → 0,115, câu ngắn 0,177 → 0,128; đồng thời |slope| 520 → 475 gần thật 496,
+          centroid 495 → 507, HNR 2,22 → 1,71. Denoise làm nén biên độ F0 nên con nâng cân ngữ điệu
           WORLD lên k=1,0 (giảng dài) / 1,10 (trả lời) thay vì 0,65/0,80.
           Bản giảng dài vẫn alpha làm nét mel 2,0; trả lời và câu ngắn giữ alpha 1,5.
           Checkpoint acoustic: <code>runs/acoustic_vienminh_v2_style_longpause/ckpt_1500.pt</code>;
-          Vocos denoise: <code>runs/vocoder_vienminh_denoise/ckpt_2000.pt</code>.
+          Vocos denoise-HF: <code>runs/vocoder_vienminh_denoise_hf/ckpt_500.pt</code>
+          (khởi từ <code>runs/vocoder_vienminh_denoise/ckpt_2000.pt</code>).
           Preset câu ngắn: <code>configs/vienminh_v2_style_short.yaml</code> (gate 0,99, speed 0,8).
         </p>
       </details>
@@ -699,15 +701,18 @@
           cho giảng dài. (4) <strong>Vocos:</strong> copy-synth mel thật cho CER 0,155–0,165 (bản thật 0,150).
           Fine-tune Vocos trên mel thật giúp copy-synth 0,1646 → 0,1564 nhưng ghép v4c lại xấu
           (0,174–0,184) vì lệch phân bố; ngược lại, <strong>làm mượt input mel khi train (denoise,
-          target sạch)</strong> giúp v4c rõ lên rõ rệt (20 clip dài 0,175 → 0,161). (5) Loss trọng số
-          tần số cao, checkpoint soup, high-shelf EQ, speed 0,75/0,775: đều không hơn v4c ⇒ giữ v4e.
+          target sạch)</strong> giúp v4c rõ lên rõ rệt (20 clip dài 0,175 → 0,161). (5) <strong>HF loss
+          trong Vocos</strong> (500 bước từ denoise 2000): 0,161 → 0,153, |slope| 602 → 475. (6) Làm mượt
+          contour F0 (5/7/9 frame, giữ std): w=7 giảm slope còn 525 nhưng HNR tăng 2,01, median −0,47,
+          CER không tốt hơn ⇒ không dùng. (7) Loss trọng số tần số cao cho acoustic, checkpoint soup,
+          high-shelf EQ, speed 0,75/0,775: đều không hơn v4c ⇒ giữ v4f.
         </p>
       </details>
       <details>
         <summary>Vì sao bỏ bản v3 CFM?</summary>
         <p>
           Trên 10 clip dài, bản v3 đọc sai gần hết câu (CER 0,779; có clip ASR không nhận ra chữ nào).
-          Các chỉ số “tự nhiên” như slope/HNR đạt nhưng tai nghe lại thấy không rõ lời. Bản v4e giữ
+          Các chỉ số “tự nhiên” như slope/HNR đạt nhưng tai nghe lại thấy không rõ lời. Bản v4f giữ
           phần nghe rõ trước, rồi mới thêm style/pause/reference — đúng thứ tự ưu tiên “rõ ràng mạch lạc nhất”.
         </p>
       </details>
@@ -716,10 +721,10 @@
         <p>v2 clean20, checkpoint <code>ckpt_20000.pt</code>, alpha 1,5, không long-pause, không reference F0 (bản cũ đã gửi thầy trước đây).</p>
       </details>
       <details>
-        <summary>Tại sao câu trả lời có 2 bản v4e?</summary>
+        <summary>Tại sao câu trả lời có 2 bản v4f?</summary>
         <p>
-          Cùng một checkpoint acoustic + Vocos denoise, khác reference F0: 121 Hz (F0 khớp bản thật
-          123,2 vs 126,1 Hz, HNR 1,62) và 141,6 Hz (HNR 2,82, slope 586, nhưng F0 cao +2,54 st).
+          Cùng một checkpoint acoustic + Vocos denoise-HF, khác reference F0: 121 Hz (F0 khớp bản thật
+          123,4 vs 126,1 Hz, HNR 1,62) và 141,6 Hz (HNR 2,83, slope 504, nhưng F0 cao +2,64 st).
           Đây là đánh đổi F0 ↔ HNR; cần tai thầy chọn.
         </p>
       </details>
@@ -728,7 +733,7 @@
         <p>
           5 câu này dùng <strong>preset short</strong> riêng (gate 0,99, speed 0,8, cùng checkpoint ckpt_1500):
           mỗi câu chỉ ngắt 1 nhịp ở dấu phẩy (0,75–1,35 s), thời lượng 4,3–6,0 s; đọc rõ hơn clean20
-          (CER 0,145 vs 0,194; WER 0,322 vs 0,380). Nếu dùng chung preset giảng dài (gate 0,925) thì mỗi câu
+          (CER 0,128 vs 0,194; WER 0,288 vs 0,380). Nếu dùng chung preset giảng dài (gate 0,925) thì mỗi câu
           bị ngắt 6–7 nhịp, dài 7,5–9,0 s — nên đã tách preset riêng.
         </p>
       </details>
@@ -744,7 +749,7 @@
 
   <footer>
     <div class="wrap fwrap">
-      <span>Viên Minh TTS · nghe thử bản v4e (rõ lời, Vocos denoise) · 30/12/2026</span>
+      <span>Viên Minh TTS · nghe thử bản v4f (rõ lời, Vocos denoise-HF) · 30/12/2026</span>
       <span>Nghe trên máy tính hoặc điện thoại · nhờ thầy góp ý giúp</span>
     </div>
   </footer>
