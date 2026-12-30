@@ -67,3 +67,55 @@ def test_smooth_log_runs_giam_doc_giu_bien_do():
     before = float(np.abs(np.diff(original[:30])).sum())
     after = float(np.abs(np.diff(smoothed[:30])).sum())
     assert after < 0.6 * before
+
+
+def _energy_range_db(path: Path) -> float:
+    """Dải năng lượng p90−p10 (dB) trên frame có tiếng (cùng ngưỡng audit)."""
+    x, _ = soundfile.read(str(path), dtype="float64")
+    frame = 256
+    count = len(x) // frame
+    frames = x[: count * frame].reshape(count, frame)
+    db = 10.0 * np.log10((frames ** 2).mean(axis=1) + 1e-12)
+    p90 = np.percentile(db, 90)
+    speech = db > p90 - 30.0
+    return float(np.percentile(db[speech], 90) - np.percentile(db[speech], 10))
+
+
+def test_retune_world_gian_energy_range(tmp_path):
+    """energy_range_scale > 1 giãn động năng lượng frame có tiếng, F0 vẫn đúng target."""
+    t = np.arange(int(SR * 2)) / SR
+    amplitude = np.where(t < 1.0, 1.0, 0.35)
+    phase = 2 * np.pi * 120.0 * t
+    x = amplitude * sum(np.sin(k * phase) / k for k in range(1, 12))
+    x = (0.3 * x / np.abs(x).max()).astype(np.float32)
+    src = tmp_path / "modulated.wav"
+    soundfile.write(str(src), x, SR)
+    out_base = tmp_path / "base.wav"
+    out_wide = tmp_path / "wide.wav"
+    retune_world(src, out_base, math.log(120.0), 1.0)
+    _src_log, dst_log = retune_world(src, out_wide, math.log(120.0), 1.0,
+                                     energy_range_scale=1.3)
+    assert dst_log == pytest.approx(math.log(120.0), abs=0.01)
+    assert _energy_range_db(out_wide) > _energy_range_db(out_base) + 1.0
+    wide, _ = soundfile.read(str(out_wide), dtype="float64")
+    assert float(np.abs(wide).max()) <= 0.995  # không cắt đỉnh PCM_16
+
+
+def test_retune_world_boost_only_khong_ha_frame_nho(tmp_path):
+    """Chế độ chỉ nâng frame to vẫn mở rộng dải năng lượng và giữ F0 target."""
+    t = np.arange(int(SR * 2)) / SR
+    amplitude = np.where(t < 1.0, 1.0, 0.35)
+    phase = 2 * np.pi * 120.0 * t
+    x = amplitude * sum(np.sin(k * phase) / k for k in range(1, 12))
+    x = (0.3 * x / np.abs(x).max()).astype(np.float32)
+    src = tmp_path / "modulated2.wav"
+    soundfile.write(str(src), x, SR)
+    out_base = tmp_path / "base2.wav"
+    out_boost = tmp_path / "boost2.wav"
+    retune_world(src, out_base, math.log(120.0), 1.0)
+    _src_log, dst_log = retune_world(src, out_boost, math.log(120.0), 1.0,
+                                     energy_range_scale=1.8, energy_boost_only=True)
+    assert dst_log == pytest.approx(math.log(120.0), abs=0.01)
+    assert _energy_range_db(out_boost) > _energy_range_db(out_base) + 0.5
+    boost, _ = soundfile.read(str(out_boost), dtype="float64")
+    assert float(np.abs(boost).max()) <= 0.995

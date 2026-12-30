@@ -922,3 +922,38 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
 - **Chốt vòng 7:** v4f (Vocos denoise 2000 → HF 3,0 × 500, alpha 2,0, k=1,0/1,1) vẫn là bản tốt
   nhất trên mọi thử nghiệm; audio/trang không đổi (đang là v4f). Các cấu hình thử nghiệm được
   lưu kèm docs để tái lập. **Chưa có tai thầy xác nhận** — cần thầy nghe v4f để quyết định vòng sau.
+
+### 9.14 Vòng 8: chẩn đoán pause head và giãn năng lượng — đều không dùng, v4f giữ nguyên
+
+- **Công cụ mới:** `tools/vienminh_pause_probe.py` — chạy model trên manifest, lấy
+  `pause_gate`/`pause_log_gap` so với gap thật (≥10 frame, bỏ pause đuôi), tính F1/AP theo
+  ngưỡng, best-F1, tương quan số pause, top-k oracle. Probe 100 bước trước đó không liên quan.
+  Số trên **holdout 20 clip** (v4f acoustic ckpt_1500, style giảng Pháp): 495 vị trí mid, 150
+  dương (30,3%), AP 0,594; F1 tại gate 0,925 = **0,490** (P 0,577 / R 0,427), best F1 **0,558
+  @ 0,84**, top-k oracle (cùng số pause thật) **0,547**; count corr model-real 0,345,
+  model-n_syl 0,444, MAE 2,15. Train 100 clip: F1 0,633 @ 0,91 (AP 0,699); val 60 clip: F1
+  0,516 @ 0,95 (AP 0,541) ⇒ head hơi overfit nhưng trần xếp hạng chỉ ~0,55–0,56; đổi ngưỡng
+  không nâng được F1 mà còn làm lệch số pause (0,925 → 5,55 pause/clip; 0,90 → 6,85; thật
+  7,5 theo gap≥10 frame). Trên audio energy-based: v4f 5,60 pause/clip · 3,84 s vs thật
+  5,40 · 3,28 s; tương quan số pause từng clip r≈0,03; clip 0004 v4f 4,76 s / 2 pause vs thật
+  8,05 s / 5 pause. ⇒ Nút cổ chai là **thứ hạng pause head/ngữ nghĩa không có dấu câu**, không
+  phải ngưỡng gate; chưa sửa được trong kiến trúc hiện tại.
+- **Giãn động năng lượng (WORLD, tùy chọn mới):** thêm `energy_range_scale` +
+  `energy_boost_only` vào `retune_world` (mặc định 1.0/False = tắt, có test) để kéo dải năng
+  lượng v4f 19,8 dB (std 7,66) về gần thật 23,5 dB (8,78), kỳ vọng nhấn nhá hơn. Kết quả
+  **10 clip holdout dài** (v4f gốc: energy range 19,77, std 7,66, centroid 551,76, HNR 1,45,
+  slope 520,21, **CER 0,1385**, WER 0,2450; thật: 23,51 / 8,78 / 632,56 / 1,22 / 475,10):
+
+  | Biến thể | energy range / std | centroid | HNR | \|slope\| | CER | WER |
+  |---|---:|---:|---:|---:|---:|---:|
+  | đối xứng 1,22 | 20,89 / 8,06 | 558,51 | 1,36 | 497,58 | 0,1486 | 0,2601 |
+  | đối xứng 1,50 | 22,38 / 8,53 | 572,14 | 1,27 | 631,65 | 0,1551 | 0,2827 |
+  | đối xứng 1,70 | 22,82 / 8,62 | 577,29 | 1,25 | 484,85 | 0,1749 | 0,3002 |
+  | boost-only 1,80 | 22,68 / 8,62 | 562,75 | 1,32 | 472,00 | 0,1586 | 0,2763 |
+  | boost-only 2,30 | 22,51 / 8,64 | 565,23 | 1,33 | 494,16 | 0,1662 | 0,2868 |
+
+  ⇒ Giãn năng lượng làm tự nhiên hơn trên nhiều chỉ số (dải năng lượng, centroid, HNR, slope)
+  nhưng **CER tăng đơn điệu**; chỉ nâng frame to cũng hại độ rõ. Ưu tiên “rõ lời” ⇒ **không
+  dùng**; giữ v4f. Đây là bài học giống HF weight: chỉ số tự nhiên đẹp mà ASR xấu đi thì bỏ.
+- **Chốt vòng 8:** không đổi config/audio/trang (vẫn v4f: CER 20 clip 0,1531; QA 10 clip
+  0,1150; short 0,1279). Mục tiêu còn mở chờ tai thầy.

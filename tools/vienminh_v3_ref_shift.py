@@ -75,11 +75,16 @@ def _smooth_log_runs(log_values: np.ndarray, voiced: np.ndarray,
 
 def retune_world(path: Path, out_path: Path, target_log: float,
                  range_scale: float = 1.0,
-                 f0_smooth_frames: int = 0) -> tuple[float, float]:
+                 f0_smooth_frames: int = 0,
+                 energy_range_scale: float = 1.0,
+                 energy_boost_only: bool = False) -> tuple[float, float]:
     """Đưa F0 về `target_log` và co/giãn biên độ ngữ điệu `range_scale` (WORLD, giữ formant).
 
     Trả `(log_f0_src, log_f0_shifted)` (trung bình frame hữu thanh). `range_scale` < 1 làm
     phẳng bớt lên/xuống của F0 quanh trung bình (mạch lạc hơn); 1.0 = chỉ dịch cao độ.
+    `energy_range_scale` > 1 giãn động năng lượng theo frame quanh trung bình (nhấn nhá
+    gần giọng thật hơn); mặc định 1.0 = không đổi. Chỉ tác động frame có tiếng.
+    `energy_boost_only=True` chỉ nâng frame to hơn trung bình, không hạ frame nhỏ.
     """
     import pyworld as pw
 
@@ -93,6 +98,21 @@ def retune_world(path: Path, out_path: Path, target_log: float,
     f0 = pw.stonemask(x, f0, times, sample_rate)
     sp = pw.cheaptrick(x, f0, times, sample_rate)
     ap = pw.d4c(x, f0, times, sample_rate)
+    if float(energy_range_scale) != 1.0:
+        # Năng lượng frame lấy từ bao phổ (sp là công suất). Giãn sai lệch dB quanh trung
+        # bình các frame có tiếng; frame lặng giữ nguyên để không khuếch đại nền.
+        frame_db = 10.0 * np.log10(sp.sum(axis=1) + 1e-12)
+        p90 = float(np.percentile(frame_db, 90))
+        speech = frame_db > p90 - 30.0
+        if bool(speech.any()):
+            center = float(frame_db[speech].mean())
+            gain_db = np.zeros_like(frame_db)
+            deviation = frame_db[speech] - center
+            if energy_boost_only:
+                deviation = np.maximum(deviation, 0.0)
+            gain_db[speech] = (float(energy_range_scale) - 1.0) * deviation
+            gain_db = np.clip(gain_db, -6.0, 6.0)
+            sp = sp * (10.0 ** (gain_db / 10.0))[:, None]
     src = f0 > 0
     if int(src.sum()) == 0:
         raise ValueError(f"không có F0 để shift: {path}")
@@ -113,7 +133,11 @@ def retune_world(path: Path, out_path: Path, target_log: float,
     y = pw.synthesize(shifted, sp, ap, sample_rate, frame_period=frame_period)
     n = min(len(y), len(audio))
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(out_path), np.ascontiguousarray(y[:n]).astype(np.float32), sample_rate)
+    y = np.ascontiguousarray(y[:n]).astype(np.float32)
+    peak = float(np.abs(y).max()) if y.size else 0.0
+    if peak > 0.99:
+        y = y * (0.99 / peak)  # PCM_16: tránh cắt đỉnh sau khi giãn năng lượng
+    sf.write(str(out_path), y, sample_rate)
     dst = shifted > 0
     dst_log = float(np.log(shifted[dst]).mean())
     return src_log, dst_log
