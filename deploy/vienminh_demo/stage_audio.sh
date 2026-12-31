@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v6.7 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.6 (giảng dài v6.4, trả lời QA v6.4, câu ngắn v6.0) · E v6.7 OmniVoice (thử nghiệm).
+# Bản v6.8 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.8 (D v6.6 + 11 clip E OmniVoice qua cổng: 7 giảng dài, 4 trả lời; câu ngắn giữ v6.0) · E v6.7 OmniVoice (thử nghiệm).
 #   E: giảng dài/QA/câu ngắn dùng OmniVoice 775M fine-tune tiếng Việt (ref long0027 / QA0020, 64 bước, guidance 1,5,
 #   duration theo bản thật nếu có); demo dùng seed tốt nhất trong 100–400 cho 6 clip long/QA. Dataset Dolly-Audio
 #   CC-BY-NC-SA-4.0: chỉ thử nghiệm/phi thương mại.
-#   Long: demo 0017/0025/0032 (v6.4; 0017 đổi seed400, 0025 đổi seed300 high1 có cổng bảo vệ);
-#   QA: demo 0066 (giữ v6.2), 0068 (giữ v6.3) và demo mới 0072 (QA v6.4, temp0.7 seed0, nhịp thật 4/5);
+#   D v6.8: 7 clip giảng dài (0004, 0006, 0014, 0017, 0024, 0029, 0033) + 4 clip QA (0120, 0141, 0152, 0158)
+#   đổi sang OmniVoice E đã qua cổng bảo vệ so D v6.6; 29/40 clip còn lại giữ D v6.6 ZeroTTS.
+#   Long demo 0017/0025/0032: 0017 giờ là E ref0005 (qua cổng v6.8), 0025/0032 vẫn ZeroTTS v6.4;
+#   QA demo 0066 (giữ v6.2), 0068 (giữ v6.3), 0072 (QA v6.4) đều không đổi;
 #   short: 5 câu giữ bản v6.0 (C = F5 v5.1, D = ZeroTTS).
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
@@ -33,8 +35,8 @@ O_LONG="$O/v67_demo_long_selected"
 O_QA="$O/v67_demo_qa_selected"
 O_SHORT="$O/short5_g15_s64_refqa_0020"
 Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0066/0068/0072 cắt đúng frame_range
-Z_LONG="$Z/v64_long20_selected"
-Z_QA="$Z/v64_qa20_final"
+Z_LONG="$Z/v68_long20_selected"
+Z_QA="$Z/v68_qa20_selected"
 Z_SHORT="$Z/v6_short5_A"
 
 rm -rf "$SITE/audio"
