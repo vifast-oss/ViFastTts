@@ -1280,3 +1280,95 @@ không bắt được lỗi này, nên đo thêm **DNSMOS** (speechmos, 20 clip 
 - **Trạng thái:** v5 F5 đang phát tại https://tts.vifast.org/vienminh-demo/; chờ thầy nghe xác nhận.
   Điểm còn lệch đã ghi rõ trên trang: F0 thấp ~1,0–1,4 st, pause ít hơn thật, centroid sáng hơn,
   SV thấp hơn v4f cũ/ZeroTTS một chút, QA CER còn nhỉnh v4f cũ (nhưng WER tốt hơn).
+
+### 9.25 v5.1 (31/12/2026 khuya): cắt im lặng đầu file, giãn nhịp nghỉ, reference QA0044
+
+**Phát hiện lỗi v5:** F5 chèn im lặng dài ở **đầu/cuối file**. Đo trên audio v5:
+0004 lead 2,01 s; 0005 1,71 s; QA0016 **3,27 s**; trung bình lead **1,50 s/clip** long20
+và **1,18 s** QA20 trước khi cắt. Vì vậy thời lượng v5 “khớp thật” là ảo (phần lớn là khoảng
+lặng), giọng thực tế vẫn nói nhanh. `speed`/`--target-rate` **không đáng tin**: QA0016 speed 1,0
+và 0,74 sau khi cắt đều cho phần nói ~3,07 s; F5 bù độ dài bằng im lặng. ⇒ Production dùng
+`--speed 1.0`, cắt biên file rồi **giãn nhịp nghỉ tự nhiên**; `--target-rate` chỉ giữ mức thử nghiệm
+(với `--passes 2`, cần `--initial-speed`).
+
+**Thay đổi `tools/vienminh_f5tts_synth.py`:**
+- `_trim_silence`: mặc định bật, ngưỡng −50 dB, giữ 50 ms mỗi biên, fade 10 ms; thêm
+  `--no-trim`, `--trim-threshold-db`, `--keep-silence-ms`; `--initial-speed`, `--passes`,
+  `--min-speed` (mặc định 0,45). Summary/item ghi `trim_silence`, `lead_s`, `tail_s`,
+  `speed_history`, `pause_policy`, `pause_added_s`, `pause_gaps`.
+- `_expand_pauses`: chỉ chèn thêm silence vào **các gap đã có ≥ 50 ms** trong phần nói (đo RMS
+  frame như `vienminh_naturalness_audit.py`), không chèn giữa chữ, không đổi nội dung.
+  Policy B (giảng dài): `max(g,0.20)+0.30 s`; D (QA, nhẹ): `max(g,0.10)+0.05 s`;
+  A (câu ngắn): `max(g,0.15)+0.20 s`; C: `max(g,0.18)+0.25 s`.
+- Test `tests/test_vienminh_f5tts_synth.py`: 7 test (trim, pause expand, next_speed, help),
+  ruff 2 file sửa sạch; full pytest **3041 passed, 24 skipped**; `ruff check .` còn 40 lỗi
+  cũ ngoài phạm vi (không file nào trong 6 file v5.1 bị báo).
+- Tool tạm đánh giá: `/tmp/eval_f5_dirs.py` (audit+UTMOS+SV nhiều dir), `/tmp/pause_expand.py`
+  (giãn pause A/B/C/D cho một dir); kết quả thô trong `artifacts/f5tts_2026_12_31/`.
+
+**Thử reference & nâng F0 (long, 5 clip holdout; base pB F0 119,3 / CER 0,073):**
+
+| Biến thể | F0 (Hz) | centroid | UTMOS | SV | CER | Kết luận |
+|---|---|---|---|---|---|---|
+| 4 ref mới: `uQwwFG71TBM_0009`, `TafMviV7UYE_0061`, `5evCniNWWgw_0038`, `2PggheInBQM_0012` | 125,8–135,4 | 352–448 (riêng 2Pgghe 889) | 1,59–2,23 | 0,844–0,917 | chưa chọn | centroid quá tối, UTMOS/SV/pause kém; 2Pgghe ít pause 0,8 nhịp/clip |
+| reference 0005 dịch **+1,0 st** (WORLD) | 126,2 | 684 | 2,14 (20 clip) | 0,910 (20 clip) | **0,113** / WER 0,161 | loại: CER tăng mạnh |
+| reference 0005 dịch +1,25 st (5 clip) | 131,1 | 810 | 2,23 | 0,892 | chưa chọn | loại |
+| nâng F0 sau sinh WORLD +1,30 st (`long20_pB_ws130`) | 128,5 | — | 1,90 | 0,902 | 0,0849 / WER 0,136 | loại: slope 918,9 (thật 496), UTMOS/SV giảm |
+
+⇒ **Giảng dài giữ reference 0005 gốc + pause B**: dù F0 còn thấp, độ rõ và timbre tốt nhất.
+
+**Reference QA:** quét 180 clip train theo YIN F0 + centroid; chọn `7kWUC2GnBeM_0044`
+(`refs_v2/7kWUC2GnBeM_0044.wav`, F0 YIN 126,4 Hz, centroid 379,7 — sát thật 126,1/392,5),
+sinh `qa20_q0044_trim` (pause none) rồi giãn **pause D** → `qa20_q0044_trim_D/`.
+So 4 reference QA khác (0044/0042/B8cUraifjIM_0034/0049) trên 5 clip: 0044 có F0 130,0,
+SV 0,920, centroid 537 và UTMOS 2,03; 0042 centroid 412/UTMOS 2,11 nhưng pause 5,28 s;
+0049 SV 0,913 nhưng UTMOS 1,92, ít pause. Chọn 0044. Pause A cho QA quá dài (11,37 s) nên dùng D.
+
+**Bộ cuối (artifact, chưa đưa hết lên trang):**
+- **Long — `long20_trim_pB/`** (từ `long20_rate265` cắt biên + pause B; ref 0005):
+  CER20 **0,0733** (median 0,0552) / WER **0,1178** (0,0997); UTMOS **2,112**; SV **0,9169**;
+  DNSMOS **3,362 / 3,969 / 3,052 / 3,422**; audit F0 **118,96** vs 128,43 (median −1,40 st,
+  mean −1,29), range 6,41, slope **461,71** vs 496,14, rate 2,93 vs 2,65, duration **9,39**
+  vs 9,69, pause **4,20/3,49 s/0,97** vs 5,40/3,28/0,65, centroid 727,52 vs 622,05, HF 0,09,
+  HNR 1,59, energy 21,18.
+- **QA — `qa20_q0044_trim_D/`** (ref QA0044 + pause D):
+  CER10 **0,1482** / WER **0,1764**; UTMOS **2,061**; SV **0,9415**; DNSMOS
+  **3,505 / 4,142 / 3,256 / 3,378**; audit F0 **127,04** vs 126,06 (median +0,09 st, mean +0,15),
+  range 8,34 vs 8,79, slope **724,98** vs 508,92, rate 2,77 vs 2,90, duration **10,39** vs 9,55,
+  pause **5,70/3,75/0,77** vs 6,00/3,07/0,56, centroid **543,75** vs 392,46, HF 0,06, HNR 2,16,
+  energy 21,45. So base pB: CER 0,1206/WER 0,1534, UTMOS 2,007, SV 0,9311, F0 118,43,
+  centroid 727,07, duration 9,85, pause 4,65 — q0044 khớp giọng hơn nhưng CER kém hơn (đánh đổi).
+  Pause A: CER 0,1384/WER 0,1562, F0 127,39, duration 11,37 s ⇒ quá dài, dùng D.
+- **Short — `short5_trim_pA/`** (ref 0005 + pause A): CER **0,0044** / WER **0,0095**
+  (4/5 câu CER=0; câu 1 sai nhẹ), UTMOS **2,148**; thời lượng 7,19/5,61/6,36/6,31/4,74,
+  TB **6,04 s** (v4f cũ 5,19 s). Loại `short5_final` (ref 0005 dịch +1,0 st + pause A):
+  CER 0,0427, duration TB 7,74 s ⇒ tệ.
+
+**Demo v5.1 (A thật · B v4f cũ · C v5.1):**
+- Long: **0006, 0019, 0032** (thay cho 0004–0006 của v5; 0004 quá ngắn 4,22 s).
+  Bản thật cắt đúng `frame_range` lưu `demo_v51_long_real/` (9,06 / 9,39 / 9,45 s).
+  C = `long20_trim_pB/`. Số C vs thật: 0006 duration 9,98 vs 9,06, CER 0,0094, UTMOS 2,26,
+  SV 0,939, F0 109,3 vs 116,8, pause 3/3,52 vs 6/2,02; 0019 9,09 vs 9,39, CER 0,0444,
+  UTMOS 2,02, SV 0,949, F0 126,5 vs 140,0, pause 7/4,12 vs 4/2,90; 0032 9,56 vs 9,45,
+  CER 0,0265, UTMOS 2,22, SV 0,891, F0 116,7 vs 132,6, pause 4/3,33 vs 7/3,38.
+  v4f cũ CER 0006/0019/0032 = 0,0755 / 0,2222 / 0,2212.
+- QA: **0053** (thay QA0016). Bản thật cắt `frame_range [0,755)` = 8,05 s lưu
+  `demo_v51_qa_real/`; C = `qa20_q0044_trim_D/7kWUC2GnBeM_0053.wav`: 8,01 vs 8,05 s,
+  CER 0,1456 / WER 0,16, UTMOS 2,15, SV 0,937, F0 140,0 vs 135,8, pause 3/2,39 vs 4/2,04;
+  v4f cũ CER 0,2524 / WER 0,32.
+- Short: B `v4f_clean_short5/text_0..4.wav`; C `short5_trim_pA/text_0..4.wav`.
+
+**Trang & deploy:** `deploy/vienminh_demo/index.html` viết lại v5.1 (3 đoạn giảng dài, 1 QA,
+5 câu ngắn; 22 audio `?v=51`; giữ CSS/JS self-contained, audio tự dừng khi phát bản khác).
+`stage_audio.sh` trỏ nguồn demo v5.1; `README.md` cập nhật. Stage: 22 WAV + index + robots =
+**24 file**, 7,8 MB; cân RMS đích 0,050, **peak tối đa 0,5867, 0 mẫu cắt đỉnh**.
+Deploy jp: backup `/tmp/vienminh-demo-before-20261231-205002.tgz` (4,5 MB); container
+`vienminh-demo` healthy. Kiểm chứng HTTPS: `/healthz` = `ok`; title v5.1; `X-Robots-Tag:
+noindex, nofollow`; **22/22 audio trả 200 `audio/wav`**; md5 24/24 file local–remote khớp.
+**Đang phát v5.1 tại https://tts.vifast.org/vienminh-demo/?v=51**, chờ thầy nghe A/B/C.
+
+**Điểm còn lệch (ghi rõ trên trang):** long F0 vẫn −1,4 st, centroid sáng hơn, ít nhịp pause hơn
+(4,2 vs 5,4) dù tổng thời gian pause tương đương; QA centroid sáng hơn (544 vs 392), rate hơi
+chậm (duration 10,39 vs 9,55), CER QA nhỉnh hơn v4f cũ (0,148 vs 0,124; WER tốt hơn 0,176 vs
+0,231); short có thể hơi chậm (6,04 s). Các cách nâng F0 đã thử đều hại độ rõ ⇒ chưa đưa vào bản
+này. ZeroTTS vẫn là dự phòng (UTMOS/SV/DNSMOS cao nhưng nói nhanh, thiếu pause).
