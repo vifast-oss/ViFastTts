@@ -1168,3 +1168,115 @@ centroid 632,56, HF 0,09, slope 475,10, range 6,97, HNR 1,22, F0 122,39).
   9,62 s.
 - **Trạng thái:** v4f sạch + pause head mới cho giảng dài đang phát; QA/short v4f gốc. Chưa có tai
   thầy xác nhận; lỗi “thỉnh thoảng hơi méo” chưa được giải quyết triệt để (HF2/UTMOS chỉ chỉnh nhẹ).
+
+### 9.21 Vòng 15 (31/12/2026 tối): chẩn đoán gốc rè/méo — DNSMOS, copy-synth, trộn vocoder
+
+Thầy nghe bản v4f và báo **vẫn hơi rè, méo, chưa tối ưu**. Các thước đo cũ (CER, UTMOS, slope, HNR)
+không bắt được lỗi này, nên đo thêm **DNSMOS** (speechmos, 20 clip holdout, frame 9,01 s) và
+**copy-synth mel thật** qua từng vocoder.
+
+- **DNSMOS 20 clip giảng dài** (SIG / BAK / OVR / P808): thật **3,265 / 4,020 / 2,998 / 3,412**;
+  v4f sạch **2,742 / 4,023 / 2,527 / 3,473**; v4e 2,709 / – / 2,489 / –; v4c 2,828 / – / 2,591 / –;
+  v4f pause mới (pswap50) **2,732 / 4,021 / 2,517 / 3,460**.
+  ⇒ BAK ~4,0 giống thật, nhưng **SIG/OVR tụt 0,47–0,52 so với thật**; lỗi nằm ở tín hiệu tiếng nói
+  chứ không phải nền.
+- **v4f raw chưa qua WORLD** (cùng acoustic): SIG 2,086 / OVR 1,924 ⇒ WORLD cải thiện (+0,66/+0,60)
+  nhưng không phải nguồn chính; vocoder fine-tune và acoustic cũ mới là gốc.
+- **Copy-synth mel thật qua 3 vocoder** (20 clip, cùng mel thật):
+
+  | Vocoder | SIG | BAK | OVR |
+  |---|---|---|---|
+  | Thật (gốc) | 3,265 | 4,020 | 2,998 |
+  | Vocos pretrained (gốc) | **3,257** | 4,046 | **3,003** |
+  | Denoise 2000 (ft) | 3,016 | 3,632 | 2,640 |
+  | Denoise-HF 500 (ft) | 3,022 | 3,652 | 2,655 |
+
+  ⇒ **Vocos gốc gần như trong suốt trên mel thật**; fine-tune denoise/HF làm tụt chất lượng tín hiệu
+  ngay cả khi mel đầu vào là thật. Acoustic hiện tại còn tụt thêm (v4f 2,742/2,527). Đây là bằng chứng
+  trực tiếp cho việc **bỏ cả acoustic cũ lẫn Vocos fine-tune**.
+- **Trộn Vocos pretrained ↔ denoise2000** (25/50/75%) trên acoustic ckpt1500 (10 clip):
+  v4f_cur 2,788/2,577; vocpre 2,870/2,628; mix25 2,857/2,628; mix50 **2,867/2,644**; mix75 2,788/2,574;
+  denoise2000 2,777/2,566. CER10: v4f_cur **0,1439**; vocpre 0,1887; mix25 0,1621; mix50 0,1591;
+  mix75 0,1618; denoise2000 **0,1421**. ⇒ trộn chỉ nhích DNSMOS ~+0,07 và hại CER ⇒ **loại**;
+  xoá `runs/vocoder_vienminh_mix25/50/75`; giữ artifacts `v4p_*_long10` + JSON.
+
+### 9.22 ZeroTTS (zero-shot, CPU ONNX) — đã chạy đủ bộ
+
+- Cài venv riêng `/Users/mps/dvchd/.venvs/zerotts`, model `zeroweight-ai/ZeroTTS` (202M, MIT),
+  clone 10–30 s, output 48 kHz; không có tham số `speed`; seed bằng `np.random.seed`.
+  Voice `thay_vienminh` ghép từ 2 clip thật holdout 0005 (8,41 s) + 0006 (9,06 s) + gap 0,25 s = 17,72 s.
+  Tool `tools/vienminh_zerotts_synth.py` (resample 48k → 24k PCM_16, seed=seed+index, summary JSON).
+- **Long20** (seed 0–19): CER **0,0906 / WER 0,1364** (v4f cũ 0,1542/0,2777; thật ~0,150/0,239);
+  UTMOS **2,617** (thật 1,822; v4f 1,585–1,619); DNSMOS **3,561 / 4,097 / 3,284 / 3,669**;
+  WavLM-SV **0,9320** (real-next 0,9172); F0 118,69 Hz vs thật 128,43 (median −1,21 st, mean −1,36);
+  range 6,73; slope 394,5; duration **7,24 s** vs 9,69; pause **2,15 nhịp/0,59 s** vs 5,40/3,28;
+  centroid 621,8 (khớp thật 622,1); HNR 2,48 (thật 1,52); HF 0,09 (khớp).
+  ⇒ Chất lượng tín hiệu rất cao, hết rè/méo, nhưng **nói nhanh, thiếu pause**; ba clip demo 0004–0006
+  có F0 khớp tốt hơn trung bình 20 clip.
+- **QA**: CER10 **0,1729 / 0,2291**; UTMOS QA20 2,39; SV 0,931; F0 121,82 Hz (thật 126,06);
+  duration 7,30 s vs thật 9,55; pause 1,40 nhịp/0,38 s vs 6,00/3,07; centroid 534,9 vs 392,5; HNR 2,71.
+  Lỗi QA chủ yếu do bỏ từ lặp/filler (“cái cái cái”, “có có”) và một vài từ đọc lệch.
+- **Short5**: CER **0,0335 / WER 0,0877**; UTMOS 2,61; F0 123,4; duration TB 4,9 s.
+- Seed tests: QA0016 seed2 CER 0,0 (UTMOS 3,15, SV 0,951, 2,88 s); seed0 CER 0,25. Long0004 seed 0–4
+  CER 0,06–0,14. Thử `audio_repetition_penalty` 1,0–1,1 / temperature 0,8–1,0 / dấu câu / clone QA
+  riêng (`thay_vienminh_qa` từ 0018+0014, 19,75 s) — không ổn định; QA ref F0 thấp 101–110 Hz, UTMOS
+  2,57–2,77, SV 0,935–0,947 ⇒ giữ ref giảng dạy `jsJx1mHbDS0_0005+0006`.
+
+### 9.23 F5-TTS ViVoice 6000h — engine mới (v5)
+
+- Cài venv riêng `/Users/mps/dvchd/.venvs/f5tts` (torch 2.16.0, torchaudio 2.11.1, torchcodec 1.0.0,
+  numpy 2.5.5, pyarrow 27, transformers 5.24.1). Checkpoint
+  `artifacts/f5tts_2026_12_31/model/model_last_6000h.pt` (1,35 GB) + vocab `config_6000h.json`.
+  **Phải dùng code Space** `artifacts/f5tts_2026_12_31/space` (clone `hynt/F5-TTS-Vietnamese-100h`),
+  chèn path trước khi import `f5_tts`; code repo gốc cho output rác với model 6000h.
+  Tool `tools/vienminh_f5tts_synth.py` (MPS ~12–20 s/clip, 24 kHz, seed=seed+index,
+  `--target-rate` tự tính `speed` theo byte UTF-8 để đạt tốc độ âm tiết mục tiêu, `--speed` cố định).
+  Reference: `jsJx1mHbDS0_0005.wav` + text thật; Vocos gốc (`charactr/vocos-mel-24khz`).
+- **Long20** (target-rate 2,65; seed 0–19; speed 1,01–1,27): CER **0,0819 / WER 0,1302**
+  (median 0,0698 / 0,1396; v4f cũ 0,1542/0,2777; ZeroTTS 0,0906/0,1364);
+  UTMOS **2,176** (v4f 1,585–1,619; ZeroTTS 2,617); DNSMOS **3,438 / 4,079 / 3,170 / 3,411**
+  (vượt thật về SIG/OVR); WavLM-SV **0,9206** (v4f cũ 0,9278; ZeroTTS 0,9320);
+  F0 119,39 Hz vs thật 128,43 (median −1,41 st, mean −1,23); range 6,41; std 3,04; slope 637,15
+  (thật 496,14); HNR 1,59 (thật 1,52); HF 0,09 (khớp); centroid 724,45 (thật 622,05);
+  duration **9,77 s** vs 9,69; pause **2,70 nhịp/1,97 s** vs 5,40/3,28; rate 3,48 vs 2,65.
+- **QA** (target-rate 2,90): CER10 **0,1486 / WER 0,1833** (v4f cũ 0,1239/0,2308; ZeroTTS
+  0,1729/0,2291; thật 0,1967/0,2991) — WER tốt nhất; UTMOS QA20 **2,076** (v4f 1,574; ZeroTTS 2,39);
+  SV 0,924 (v4f 0,925; ZeroTTS 0,931); F0 118,72 Hz vs 126,06 (median −0,98 st); range 5,90 vs 8,79;
+  slope 389,23 vs 508,92; HNR 1,55 vs 1,84; centroid 726,12 vs 392,46; duration 9,62 vs 9,55;
+  pause 2,70/1,83 s vs 6,00/3,07; rate 3,56 vs 2,90.
+- **Short5** (target-rate 3,70): CER **0,0067 / WER 0,019** (v4f 0,1436/0,2978; ZeroTTS 0,0335/0,0877);
+  UTMOS 2,226 (v4f 1,428; ZeroTTS 2,61); F0 120,7; duration TB 6,45 s (v4f 5,19; ZeroTTS 4,9).
+- **Biến thể & chọn demo**: dấu câu thêm có lợi ở một số clip, hại ở clip khác:
+  0004 raw speed1.0 CER 0,10 (4,93–5,06 s); p1/p2 speed1.0 CER 0,22/0,26; raw speed 0,70/0,65 CER
+  0,34/0,24; **p1 speed 0,75 CER 0,000, 7,06 s**. 0005 raw CER 0,081 (8,11 s); **p1 CER 0,041,
+  8,34 s**. 0006 raw CER 0,038; **p1 speed1.0 CER 0,000, 11,44 s**; p1 speed 1,1/1,2/1,3 CER
+  0,028/0,038/0,009, duration 10,31/9,44/8,70 s ⇒ chọn p1 speed1,3 (CER 0,009, 8,70 s).
+  QA0016 speed 0,80 seed0: CER **0,000**, 6,72 s (thật cắt 7,21 s), UTMOS 2,30, SV 0,921.
+  Ba clip demo dài chọn biến thể: 0004 p1 speed0,75, 0005 p1 speed1,0, 0006 p1 speed1,3.
+  **Bảng 20 clip là seed0 chạy hàng loạt, không chọn lọc**; demo chỉ để nghe thử.
+- **Quyết định engine:** chuyển hẳn sang **F5-TTS ViVoice** (v5): độ rõ tốt nhất cả 3 phần, DNSMOS
+  vượt thật ⇒ hết rè/méo; chỉnh speed bám nhịp tổng sát thật. ZeroTTS nhỉnh hơn về DNSMOS/UTMOS/SV/
+  short, và F0 demo tốt, nhưng nói nhanh thiếu pause hơn nhiều; giữ ZeroTTS làm **phương án dự phòng**,
+  không đưa lên trang (trang gọn A/B/C).
+- **Giấy phép:** F5-TTS ViVoice **CC-BY-NC-SA-4.0** (nghiên cứu/phi thương mại); F5 gốc MIT;
+  ZeroTTS MIT. Chưa dùng cho sản phẩm thương mại.
+
+### 9.24 Trang v5 và deploy 31/12/2026 tối
+
+- `deploy/vienminh_demo/index.html` viết lại cho v5: **A thật · B v4f cũ · C v5 F5** (bỏ clean20 và
+  v4f ref141 khỏi trang); 3 đoạn giảng dài, 1 câu trả lời, 5 câu ngắn; bảng CER/WER/UTMOS, DNSMOS/SV,
+  audit long20/QA20, điểm còn lệch/đã sửa, chi tiết kỹ thuật. Bản thật QA A cắt `frame_range [3,679)`
+  = 7,21 s (file gốc 9,36 s).
+- `stage_audio.sh` trỏ nguồn mới: long real `demo_long3_3way/real`, old `v4l_pswap50_long20`,
+  v5 `artifacts/f5tts_2026_12_31/demo_long3`; QA real `demo_qa1_real`, old `v4f_clean_qa20`,
+  v5 `demo_qa1`; short old `v4f_clean_short5`, v5 `short5_rate37`.
+- Stage 22 audio + index + robots = **24 file**, 7,1 MB; cân RMS đích 0,050, **peak tối đa 0,7563,
+  0 mẫu cắt đỉnh**. `index.html` mới 50.268 bytes.
+- Deploy: backup jp `/tmp/vienminh-demo-before-20261231-192749.tgz` (4,4 MB); rsync site; container
+  `vienminh-demo` đang chạy. Kiểm chứng HTTPS: `/healthz` → `ok`; trang có title v5/F5-TTS; audio
+  `audio/long/{1,2,3}_v5.wav`, `audio/qa/v5.wav`, `audio/qa/real.wav`, short… trả 200 `audio/wav`;
+  `audio/long/1_clean20.wav` cũ trả 404; **md5 khớp local–remote cho cả 24 file**; header
+  `X-Robots-Tag: noindex, nofollow`.
+- **Trạng thái:** v5 F5 đang phát tại https://tts.vifast.org/vienminh-demo/; chờ thầy nghe xác nhận.
+  Điểm còn lệch đã ghi rõ trên trang: F0 thấp ~1,0–1,4 st, pause ít hơn thật, centroid sáng hơn,
+  SV thấp hơn v4f cũ/ZeroTTS một chút, QA CER còn nhỉnh v4f cũ (nhưng WER tốt hơn).
