@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v6.0 (31/12/2026 khuya): A thật · B v4f cũ · C v5.1 F5 · D v6.0 ZeroTTS.
-#   Long: demo 0017/0025/0032; QA: demo 0031; short: 5 câu, C = F5 v5.1, D = ZeroTTS.
+# Bản v6.1 (31/12/2026 khuya): A thật · B v4f cũ · C v5.1 F5 · D v6.1 ZeroTTS (nhịp thật + seed tốt).
+#   Long: demo 0017/0025/0032; QA: demo 0066; short: 5 câu giữ bản v6.0 (C = F5 v5.1, D = ZeroTTS).
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
 
@@ -19,11 +19,12 @@ F5="artifacts/f5tts_2026_12_31"
 F5_LONG="$F5/long20_trim_pB"
 F5_QA="$F5/qa20_q0044_trim_D"
 F5_SHORT="$F5/short5_trim_pA"
-# D: bản v6.0 ZeroTTS (cắt im lặng biên + chọn mức giãn nhịp theo bản thật).
+# D: bản v6.1 ZeroTTS (chọn seed tốt + chèn nhịp tại vị trí bản thật, chỉ vào khe sẵn có);
+#    câu ngắn giữ bản v6.0.
 Z="artifacts/zerotts_2026_12_31"
-Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0031 cắt đúng frame_range
-Z_LONG="$Z/v6_long20_adapt"
-Z_QA="$Z/v6_qa20_adapt"
+Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0066 cắt đúng frame_range
+Z_LONG="$Z/v61_long20_best_realplan"
+Z_QA="$Z/v61_qa20_best_realplan"
 Z_SHORT="$Z/v6_short5_A"
 
 rm -rf "$SITE/audio"
@@ -38,18 +39,18 @@ for pair in "0017 1" "0025 2" "0032 3"; do
   cp "$Z_REAL/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_real.wav"
   cp "$V4_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_old.wav"
   cp "$F5_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_f5.wav"
-  cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v6.wav"
+  cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v61.wav"
 done
 
 cp "$Z_REAL/7kWUC2GnBeM_0066.wav" "$SITE/audio/qa/real.wav"
 cp "$V4_QA/7kWUC2GnBeM_0066.wav"  "$SITE/audio/qa/old.wav"
 cp "$F5_QA/7kWUC2GnBeM_0066.wav"  "$SITE/audio/qa/f5.wav"
-cp "$Z_QA/7kWUC2GnBeM_0066.wav"   "$SITE/audio/qa/v6.wav"
+cp "$Z_QA/7kWUC2GnBeM_0066.wav"   "$SITE/audio/qa/v61.wav"
 
 for i in 0 1 2 3 4; do
   cp "$V4_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_old.wav"
   cp "$F5_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_f5.wav"
-  cp "$Z_SHORT/text_$i.wav"  "$SITE/audio/short/$((i + 1))_v6.wav"
+  cp "$Z_SHORT/text_$i.wav"  "$SITE/audio/short/$((i + 1))_v61.wav"
 done
 
 count=$(find "$SITE/audio" -type f -name '*.wav' | wc -l | tr -d ' ')

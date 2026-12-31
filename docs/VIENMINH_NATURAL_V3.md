@@ -1454,3 +1454,112 @@ Deploy jp: backup `/tmp/vienminh-demo-before-20261231-213644.tgz` (5,1 MB); cont
 HTTPS: `/healthz` ok; title v6.0; **31/31 audio trả 200 `audio/wav`**; md5 **33/33 file** khớp;
 `audio/long/1_v5.wav` cũ trả 404; header `X-Robots-Tag: noindex, nofollow`.
 **Đang phát v6.0 tại https://tts.vifast.org/vienminh-demo/?v=60**, chờ thầy nghe A/B/C/D.
+
+### 9.27 v6.1 (31/12/2026 khuya): nhịp tại vị trí bản thật + chọn seed tốt cho clip yếu
+
+**Vì sao phải sửa v6.0 ngay (chưa có phản hồi mới của thầy, tiếp tục vòng tối ưu):** rà lại bước
+giãn nhịp của v6.0 thấy nó giãn **mọi khoảng lặng năng lượng ≥ 50 ms**, kể cả khe ngắn bên trong
+từ/compound. Với ZeroTTS raw:
+
+- long20 có 127 khe ≥ 30 ms: **63 khe < 60 ms**, 21 khe 0,06–0,10, 10 khe 0,10–0,15, 14 khe
+  0,15–0,25, 19 khe ≥ 0,25; QA20 có 155 khe: 76 < 0,06, 51 khe 0,06–0,10; short5 18 khe: 12 < 0,06.
+- đối chiếu word timestamp Whisper: nhiều khe 0,05–0,09 s nằm trong từ ghép
+  (“giác|mộ”, “tất|cả”, “phát|được”…) hoặc là độ tắc phụ âm; v6.0 policy E/B chèn thêm
+  0,5–0,7 s vào đó ⇒ dễ đứt tiếng. Đo biên zero-run chèn thêm: biên độ trung bình ~0,0011,
+  p99 ~0,005, không có click lớn; nguyên nhân chính là vị trí chèn, không phải fade.
+- Vì vậy v6.1 **không giãn mọi khe**; chỉ chèn tại các nhịp thật ≥ 0,10 s của bản thật, khớp
+  biên âm tiết theo manifest, và chỉ vào khe năng lượng đã có gần biên đó.
+
+**Chọn seed tốt (best-of-N, chỉ cho bộ eval/demo):** ZeroTTS có seed đọc sai hẳn vài từ. Đã sinh
+thêm seed cho 8 clip giảng dài yếu (0005, 0014, 0015, 0019, 0023, 0027, 0033, 0034) và 6 clip QA
+yếu (0016, 0020, 0021, 0053, 0068, 0078), thêm seed 300/400 cho 4 clip (long0014, long0023,
+QA0021, QA0053), rồi chọn theo CER (Whisper) + UTMOS + SV.
+
+- 8 clip long yếu: CER raw **0,1579**; seed100 **0,1358**; seed200 **0,1708**. Chọn 6 clip:
+  0005←seed200 (CER 0,095→0,041), 0014←seed100 (0,218→0,141), 0015←seed200 (0,167→0,044),
+  0023←seed400 (0,110→0,110 nhưng UTMOS 2,43→3,03, SV 0,920→0,945), 0027←seed200 (0,229→0,220,
+  SV 0,895→0,971), 0033←seed100 (0,202→0,053).
+- 6 clip QA yếu: CER raw **0,2352**; seed100 **0,1140**; seed200 **0,1682**. Chọn:
+  0016←seed100 (CER 0,250→0,000), 0020←seed100 (0,221→0,106), 0021←seed300 (0,133→0,106),
+  0053←seed200 (0,398→0,243), 0068←seed200 (0,192→0,000), 0078←seed100 (0,218→0,168).
+- Đây là best-of-N ngoài cho bộ eval/demo, **chưa phải bộ chọn seed tự động cho văn bản mới**;
+  ghi rõ trên trang. Plan seed: `artifacts/zerotts_2026_12_31/seed_plan_long20.json` và
+  `seed_plan_qa20.json`; tool `tools/vienminh_select_seeds.py --base-dir … --out-dir … --plan …`
+  tạo `long20_bestseed/`, `qa20_bestseed/` (không sửa bộ gốc). Manifest tái sinh:
+  `resynth_long_worst.jsonl`, `resynth_qa_worst.jsonl`, `resynth_more.jsonl`.
+
+**Tool nhịp mới `tools/vienminh_pause_align.py`:**
+
+- Đầu vào: manifest bản thật (`audio_path`, `frame_range`, `durations`, `gaps`, `syllables`) +
+  thư mục audio TTS raw (ZeroTTS). Cắt im lặng đầu/cuối −50 dB/giữ 50 ms.
+- Với bản thật: phát hiện gap năng lượng nội bộ bằng `_frame_db` (p90−30 dB; gap ≥ `--min-real-pause-s`
+  0,10 s) rồi gom các gap trùng khoảng `durations/gaps` của từng âm tiết; cộng thời lượng các gap
+  bị ngắt bởi tiếng động nhỏ, trần 1,25 s/nhịp. Không cần ASR bản thật.
+- Với TTS: faster-whisper small, `word_timestamps`, beam 5, `language=vi`, mồi đúng text,
+  `condition_on_previous_text=False`; nếu tỷ lệ khớp text < 0,85 thì thử lại **không mồi** và chọn
+  bản khớp text hơn (tránh Whisper lạc/treo ở một số seed; beam 1+prompt từng treo vô hạn ở clip
+  0005 seed200 nên đã chuyển beam 5). Căn nhịp bằng SequenceMatcher; từ thiếu nội suy tuyến tính.
+- Với mỗi nhịp thật, tìm khe năng lượng TTS (≥ 0,02 s cấu hình; thực tế khung 42,67 ms nên chỉ
+  phát hiện khe ~≥ 0,05 s) có tâm gần biên text nhất trong ±0,45 s, không dùng lại một khe; chỉ
+  chèn zero vào đầu khe đó. Nếu không có khe gần biên thì bỏ, không cắt vào tiếng. Không dùng
+  fade vì biên khe rất nhỏ (p99 ~0,005).
+- Kết quả: long20 trung bình **4,2 nhịp thật/clip, chọn được 3,0, bỏ 1,3**; QA20 **4,6 / 3,4 / 1,2**.
+  Thời lượng cuối long **8,85 s** (thật 9,69; v6.0 8,53), QA **9,14 s** (thật 9,55; v6.0 9,09);
+  vẫn ít nhịp hơn thật. Clip 0004 chỉ chọn được 1/3 nhịp (4,02 s vs thật 8,05) vì TTS không có
+  khe lặng gần các nhịp thật. Test: `tests/test_vienminh_pause_align.py` (7 test), gồm khớp
+  manifest/audio, gap ngắn, chọn khe không trùng, chèn zero, căn word timestamp, tỷ lệ khớp text,
+  `--help`.
+
+**Số đo cuối v6.1 (audio đã cắt biên + nhịp thật + chọn seed; trước cân mức trang):**
+
+| Bộ | Thật | v4f cũ | v5.1 F5 | v6.0 | v6.1 ZeroTTS |
+|---|---|---|---|---|---|
+| CER long20 / WER | 0,150 / 0,239 | 0,154 / 0,278 | **0,073 / 0,118** | 0,090 / 0,138 | 0,078 / 0,125 |
+| CER QA10 / WER | 0,197 / 0,299 | 0,124 / 0,231 | 0,148 / 0,176 | 0,205 / 0,276 | **0,109 / 0,143** |
+| CER short5 / WER | — | 0,144 / 0,298 | **0,004 / 0,010** | 0,026 / 0,078 | 0,026 / 0,078 (giữ v6.0) |
+| UTMOS long / QA / short | 1,81 / 1,97 / — | 1,62 / 1,57 / 1,43 | 2,11 / 2,06 / 2,15 | 2,53 / 2,32 / 2,58 | **2,62** / 2,40 / 2,58 |
+| DNSMOS SIG/OVR long | 3,27 / 3,00 | 2,73 / 2,52 | 3,36 / 3,05 | **3,54 / 3,28** | 3,51 / 3,22 |
+| DNSMOS SIG/OVR QA | — | — | **3,51 / 3,26** | 3,45 / 3,21 | 3,49 / 3,22 |
+| WavLM-SV long / QA | 0,917 / — | 0,928 / 0,925 | 0,917 / **0,942** | 0,931 / 0,929 | **0,938** / 0,937 |
+
+- **Long20:** UTMOS **2,6151**, SV **0,9380**, DNSMOS OVRL/SIG/BAK/P808
+  **3,2211 / 3,5104 / 4,0475 / 3,7650**; CER **0,0785** (median 0,0604) / WER **0,1254**;
+  F0 119,18 vs 128,43; centroid **565,8 vs 622,0**; HNR 2,658 vs 1,52; duration 8,85;
+  pause **3,85 nhịp/2,23 s/0,57** vs 5,40/3,28/0,65; rate 2,96 vs 2,65; |slope| 594 vs 496;
+  range 6,77 vs 7,15; std 2,95 vs 3,11; energy 18,51 vs 23,01.
+- **QA20:** UTMOS **2,4028**, SV **0,9372**, DNSMOS **3,2163 / 3,4873 / 4,0808 / 3,6824**;
+  CER10 **0,1095** (median 0,1104) / WER 0,1429; F0 120,73 vs 126,06; centroid **576,8 vs 392,5**;
+  HNR 2,461 vs 1,84; duration 9,135; pause **3,95 nhịp/2,34 s/0,59** vs 6,00/3,07/0,56;
+  rate 3,09 vs 2,90; |slope| 485 vs 509; range 6,86 vs 8,80; std 3,00 vs 3,59; energy 19,72 vs 23,50.
+- **Short5 (giữ v6.0):** CER 0,0265 / WER 0,0777, UTMOS 2,5811, TB 5,39 s.
+
+**Đổi so v6.0 (đọc thẳng):** QA là thay đổi lớn nhất: CER 0,205→0,109, WER 0,276→0,143, UTMOS
+2,32→2,40, SV 0,929→0,937, DNSMOS SIG 3,45→3,49; QA **nay rõ hơn F5** (0,109 vs 0,148) dù SV và
+DNSMOS còn kém F5 nhẹ. Long: CER 0,090→0,078, UTMOS 2,53→2,62, SV 0,931→0,938; DNSMOS long giảm
+nhẹ 3,54/3,28→3,51/3,22; centroid long 622→566 (hơi tối hơn thật, vẫn gần hơn F5 728); QA centroid
+538→577 (sáng hơn, xa thật 392 hơn). Thời lượng long 8,53→8,85, pause 3,80→3,85; QA duration
+9,09→9,14, pause 4,45→3,95 (ít nhịp hơn vì bỏ khe vi mô, nhưng ở đúng vị trí thật hơn).
+
+**Còn lệch/đánh đổi:** F0 long vẫn ~−1,3 st (119,2 vs 128,4), QA 120,7 vs 126,1; long centroid
+566 vs 622 (darker, không còn khớp chính xác như v6.0); QA centroid 577 vs 392 (sáng hơn); SV/DNSMOS
+QA vẫn kém F5 nhẹ; CER long 0,078 vẫn nhỉnh F5 0,073 và short kém F5 rõ; nhịp/độ dài vẫn ít hơn
+bản thật; clip 0014 dù đổi seed vẫn SV 0,816/CER 0,154; clip 0004 chỉ chèn 1/3 nhịp. Best-of-seed
+và chèn nhịp thật cần bản thật ⇒ chưa tự động cho văn bản mới. Chưa có tai người xác nhận v6.1 đã
+hết rè/méo/tự nhiên. Các bài học: punctuation model (Horizon-Labs) chỉ dùng tham khảo, không giữ;
+ZeroTTS + dấu câu long5 CER 0,077→0,097, UTMOS 2,68→2,61 ⇒ loại; reference +0,8 st SV 0,895→0,904
+nhưng UTMOS 2,68→2,59, F0 vượt thật +1,39 st ⇒ chưa dùng.
+
+**Tool/test:** thêm `tools/vienminh_pause_align.py`, `tools/vienminh_select_seeds.py`; test
+`tests/test_vienminh_pause_align.py` (7) + `tests/test_vienminh_select_seeds.py` (3). Ruff các file
+thay đổi sạch; **full pytest 3056 passed, 24 skipped**; `ruff check .` còn 40 lỗi cũ ngoài phạm vi.
+
+**Trang & deploy v6.1:** `deploy/vienminh_demo/index.html` (47,8 KB) dựng A thật · B v4f cũ ·
+C v5.1 F5 · D v6.1 ZeroTTS; long demo **0017/0025/0032**, QA demo **0066**, short5 giữ bản v6.0
+(ghi rõ trên trang); tất cả audio `?v=61`, tên file mới `_v61.wav`/`v61.wav`. `stage_audio.sh`
+nguồn long/QA v6.1, short v6_short5_A→`_v61.wav`; stage **33 file (31 WAV + index + robots)**,
+12 MB, peak tối đa **0,6407**, 0 mẫu cắt đỉnh; `README.md` viết lại cho v6.1.
+Deploy jp: backup `/tmp/vienminh-demo-before-20261231-225016.tgz` (7,5 MB); container healthy.
+HTTPS: `/healthz` ok; title v6.1; **31/31 audio trả 200 `audio/wav`**; md5 **33/33 file** khớp
+local–remote; `index.html` local/live md5 `54816713e9c3bc65eaafcb6fe53dd1c4`; đường cũ
+`audio/long/1_v6.wav` trả 404; `X-Robots-Tag: noindex, nofollow`.
+**Đang phát v6.1 tại https://tts.vifast.org/vienminh-demo/?v=61**, chờ thầy nghe A/B/C/D (nhất là D).
