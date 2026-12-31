@@ -1701,3 +1701,109 @@ D QA, so với A và C).
 **Kiểm tra:** vòng này chỉ sửa trang/README/docs/stage (không đổi code Python). `bash -n
 deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; `ruff check .` còn 40 lỗi cũ
 ngoài phạm vi, không lỗi mới ở file vienminh; **full pytest 3056 passed, 24 skipped**.
+
+### 9.29 v6.3 (01/01/2027): giảng dài chọn per-clip giữa ba reference, F0 khớp bản thật
+
+**Vì sao sửa giảng dài:** v6.2 đã tốt cho QA nhưng giảng dài vẫn giữ v6.1: F0 **119,18 vs thật
+128,43 Hz** (~−1,36 st), |slope| **594 vs 496 cents/s**, centroid 565,8 vs 622 Hz, CER 0,0785 /
+WER 0,1254. Trong vòng 5 đã sinh sẵn long20 raw seed 0 với hai reference F0 cao: **high1**
+(`ref_long_high_0025_0032.wav`, ghép long 0025 + 0032, F0 mean 135,2 Hz) và **high2**
+(`ref_long_high_0026_0031.wav`, ghép long 0026 + 0031, F0 mean 143,9 Hz). Vòng này đưa chúng vào
+so sánh sau khi chèn nhịp thật và chọn per-clip.
+
+**Chèn nhịp cho high1/high2:** high1 đủ 20 clip → `v63_long20_high1_align/`; high2 9 clip có khả
+năng thắng (0006, 0008, 0014, 0019, 0024, 0026, 0027, 0028, 0031; manifest
+`long20_high2_subset.jsonl`) → `v63_long20_high2_align/`. Dùng `tools/vienminh_pause_align.py` với
+`--whisper-model base` và `--max-new-tokens 128`; v6.1 vẫn dùng small.
+
+**Sự cố Whisper và sửa tool:** khi chạy small beam 5 cho high1 clip 0006, Whisper bị lặp/hallucinate
+(“Hãy subscribe cho kênh La La School…”) và mất >4 phút; sample stack cho thấy kẹt trong
+`WhisperWrapper::generate`. Đã thêm tham số `--max-new-tokens` (mặc định 128) vào
+`tools/vienminh_pause_align.py` và test `_whisper_words` truyền trần token. Với base, clip 0006
+chạy ~15 s (so small ~84 s với trần 32 token), ra đúng text; đổi sang base cho high1/high2 để tiết
+kiệm thời gian (v6.1 vẫn dùng small). Cache base nằm ở
+`pause_align_word_cache_long20_high1_base.json` / `..._high2_base.json`.
+
+**Kết quả các ứng viên (20 clip; high2 chỉ chấm 9 clip nên không so trực tiếp 20):**
+
+| Ứng viên | CER / WER | UTMOS | SV | F0 out / thật | \|F0−thật\| TB | Centroid out / thật | log-centroid | Duration / thật |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v6.1 (20) | 0,0785 / 0,1254 | 2,6151 | 0,9380 | 119,18 / 128,43 | 1,66 st | 565,8 / 622,1 | 0,433 | 8,85 / 9,69 |
+| high1 align (20) | 0,0793 / 0,1412 | 2,5745 | 0,9338 | 128,77 / 128,43 | 1,32 st | 601,1 / 622,1 | 0,293 | 8,25 / 9,69 |
+| high2 align (9 clip) | 0,0680 / 0,1082 | 2,641 | 0,931 | 138,38 / 130,08 | +1,085 st | 503,7 / 644,2 | — | 8,23 / 9,79 |
+
+Raw high1 seed0 (20) có UTMOS 2,6212 / SV 0,9341 / CER 0,0882 / F0 128,67 / centroid 599,8; raw
+high2 seed0 (20) có UTMOS 2,5795 / SV 0,9319 / CER 0,0679 / F0 138,65 / centroid 563,0. Chèn nhịp
+làm UTMOS high1 giảm nhẹ 2,621→2,575 nhưng đưa thời lượng/pause gần thật hơn và CER 0,0882→0,0793.
+
+**Luật chọn per-clip:** với mỗi clip, xếp hạng 3 ứng viên (chỉ 2 ứng viên với clip ngoài 9 high2)
+theo 6 tiêu chí: CER thấp, UTMOS cao, SV cao, |F0−thật| thấp, |log2(centroid/thật)| thấp,
+|duration−thật| thấp; cộng hạng **bằng nhau**, tie-break UTMOS rồi CER. Các luật so sánh (20 clip):
+
+| Luật | CER / WER | UTMOS | SV | F0 out / thật | \|F0−thật\| | centroid / thật | log-centroid | duration / thật | \|dur−thật\| |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **rank_unweighted (chọn)** | **0,0644 / 0,1041** | **2,6407** | **0,9438** | **128,26 / 128,43** | **1,38 st** | **565 / 622** | **0,330** | **8,72 / 9,69** | **1,29** |
+| rank_weighted | 0,0599 / 0,0970 | 2,6058 | 0,9435 | 126,50 / 128,43 | 1,24 st | 564 / 622 | 0,344 | 8,75 / 9,69 | 1,26 |
+| utmos_first | 0,0572 / 0,0938 | 2,6672 | 0,9377 | 126,30 / 128,43 | 1,70 st | 551 / 622 | 0,350 | 8,47 / 9,69 | 1,57 |
+| cer_first | 0,0520 / 0,0892 | 2,6196 | 0,9382 | 123,96 / 128,43 | 1,59 st | 568 / 622 | 0,357 | 8,51 / 9,69 | 1,49 |
+
+Chọn **rank_unweighted** vì cải thiện đồng thời CER/WER, UTMOS, SV, F0 trung bình, khoảng cách
+F0/centroid/thời lượng từng clip so v6.1; rank_weighted/cer_first hạ CER thêm nhưng UTMOS thấp hơn
+và F0 toàn cục thấp hơn. Kết quả nguồn: **10 clip high1, 5 clip high2, 5 clip v6.1**:
+
+- high1: 0004, 0005, 0006, 0015, 0017, 0020, 0025, 0031, 0032, 0034.
+- high2: 0014, 0024, 0026, 0027, 0028.
+- v6.1: 0008, 0019, 0023, 0029, 0033.
+
+Plan `long63_seed_plan.json`; trộn bằng `tools/vienminh_select_seeds.py` (base v6.1) →
+`v63_long20_selected/`; `pause_align_summary.json` của bản cuối là bản gộp 3 nguồn, thêm trường
+`source`. Chọn per-clip dùng chính các tiêu chí cần thật/F0/centroid/duration, nên có thể đổi
+CER lấy giọng giống thật hơn: ví dụ 0020 lấy high1 CER 0,007 / F0 117,8 Hz (v6.1 CER 0,021 /
+F0 105,1 / UTMOS 2,75; high1 UTMOS 2,54), hay 0014 lấy high2 CER 0,026 / UTMOS 2,90 dù SV 0,823
+và F0 151 vs thật 130,5 Hz.
+
+**Số đo cuối long v6.3 (`v63_long20_selected`, 20 clip, trước cân mức trang):**
+
+- UTMOS **2,6407**, SV **0,9438**; DNSMOS OVRL/SIG/BAK/P808
+  **3,1985 / 3,4890 / 4,0394 / 3,7749** (v6.1: 3,2211 / 3,5104 / 4,0475 / 3,7650).
+- CER **0,0644** (median 0,0557) / WER **0,1041** (median 0,0896) — v6.1 0,0785/0,1254; **đã tốt
+  hơn F5** (0,073/0,118), UTMOS 2,64 vs F5 2,11, SV 0,9438 vs 0,917.
+- Audit: duration **8,722** vs thật 9,692 (v6.1 8,847); rate 2,972 vs 2,65; pause **3,55 nhịp /
+  2,360 s / 0,751** vs thật 5,40/3,275/0,650 (v6.1 3,85/2,228/0,569); **F0 128,262 vs 128,428**
+  (v6.1 119,184); F0 range 7,146 vs 7,151; std 3,054 vs 3,108; **|slope| 501,43 vs 496,14** (v6.1
+  593,72); HNR 2,79 vs 1,52; **centroid 565,1 vs 622,1** (v6.1 565,8 — toàn cục không cải thiện,
+  khoảng cách log-centroid từng clip 0,433→0,330); HF>4k 0,096 vs 0,087; biên độ NL 17,807 vs
+  23,009.
+- Demo (cả ba nguồn high1): 0017 11,12 s / CER 0,067 / UTMOS 2,36 / F0 118,3 vs thật 118,6 /
+  centroid 589 vs 588 / pause 5/5; 0025 11,42 s / CER 0,031 / UTMOS 2,51 / F0 121,3 vs 132,3 /
+  centroid 519 vs 507 / pause 4/4; 0032 8,96 s / CER 0,035 / UTMOS 2,81 / F0 132,6 vs 132,6 /
+  centroid 671 vs 666 / pause 6/6.
+
+**Đánh đổi/giới hạn:** F0 và |slope| giảng dài đã gần trùng bản thật; CER/WER tốt hơn F5. Nhưng
+centroid vẫn tối ~57 Hz so với thật và không cải thiện toàn cục; HNR cao hơn thật (2,79 vs 1,52);
+DNSMOS OVR/SIG giảm nhẹ ~0,02; nhịp vẫn ít hơn thật (3,55/2,36 s vs 5,40/3,28 s) và thời lượng
+ngắn hơn ~1 s. Clip cá biệt: 0004 5,01 vs thật 8,05 s; 0031 6,27 vs 9,69 s; 0027 CER 0,211;
+0014 SV 0,823 / F0 151 vs 130,5 Hz. **Reference đều ghép từ clip trong long20**: v6.1 0005+0006,
+high1 0025+0032, high2 0026+0031; một số clip được dùng chính giọng thật của nó làm reference
+(0025/0032 trong high1), nên đây là best-of-N cho demo/eval, cần minh bạch khi diễn giải. Với
+văn bản mới cần reference cố định/đại diện và policy nhịp mặc định; chưa có pipeline tự động.
+Chưa có tai người xác nhận v6.3 “không còn rè/méo”.
+
+**Kiểm tra:** `tools/vienminh_pause_align.py` thêm `--max-new-tokens` (mặc định 128), cache key giữ
+nguyên; test mới `test_whisper_words_truyen_tran_token_giai_ma` + cập nhật `--help` → 8 test trong
+`tests/test_vienminh_pause_align.py`. Ruff các file thay đổi sạch; **full pytest 3057 passed, 24
+skipped**. `bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch.
+
+**Trang & deploy v6.3:** `deploy/vienminh_demo/index.html` (56,1 KB) dựng A thật · B v4f cũ ·
+C v5.1 F5 · D: giảng dài **v6.3**, trả lời **v6.2**, câu ngắn **v6.0**; long demo
+0017/0025/0032, QA demo 0066, short5 giữ v6.0. Tất cả audio dùng `?v=63`; long đổi file
+`audio/long/{n}_v63.wav`, QA giữ `audio/qa/v62.wav`, short giữ `_v61.wav`. `stage_audio.sh` nguồn
+`v63_long20_selected/…` → `audio/long/{n}_v63.wav`; stage **33 file (31 WAV + index + robots)**,
+12 MB, tất cả WAV 24 kHz mono, peak tối đa **0,5855**, 0 mẫu cắt đỉnh.
+Deploy jp (01/01/2027 01:19 JST): backup `/tmp/vienminh-demo-before-20270101-011913.tgz` (7,5 MB);
+container healthy; HTTPS `/healthz` ok; title v6.3; **31/31 audio trả 200 `audio/wav`**; md5 **33/33
+file** khớp local–remote; `index.html` local/live md5 `b6d721503db3387606e4624de58d25a0`; đường cũ
+`audio/long/1_v61.wav`, `audio/qa/v61.wav`, `audio/long/1_v6.wav` đều 404; `audio/qa/v62.wav` 200;
+`X-Robots-Tag: noindex, nofollow`.
+**Đang phát v6.3 tại https://tts.vifast.org/vienminh-demo/?v=63**, chờ thầy nghe A/B/C/D (nhất là
+D giảng dài và QA, so với A và C).

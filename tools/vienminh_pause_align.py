@@ -270,6 +270,7 @@ def _audio_digest(path: str | Path) -> str:
 
 def _whisper_words(
     audio: np.ndarray, sample_rate: int, text: str, model_name: str, model,
+    max_new_tokens: int = 128,
 ) -> list[dict]:
     import librosa
 
@@ -282,6 +283,7 @@ def _whisper_words(
         segments, _info = model.transcribe(
             mono, word_timestamps=True, beam_size=5, language="vi",
             initial_prompt=initial_prompt, condition_on_previous_text=False,
+            max_new_tokens=max_new_tokens,
         )
         words: list[dict] = []
         for segment in segments:
@@ -312,6 +314,8 @@ def main() -> None:
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--clips", type=int, default=None)
     parser.add_argument("--whisper-model", default="small")
+    parser.add_argument("--max-new-tokens", type=int, default=128,
+                        help="trần token giải mã mỗi lượt Whisper (tránh kẹt do lặp vô hạn; mặc định 128)")
     parser.add_argument("--cache", default=None, help="JSON cache word timestamps theo wav id")
     parser.add_argument("--min-real-pause-s", type=float, default=0.10,
                         help="chỉ lấy nhịp thật ≥ ngưỡng này (mặc định 0,10 s như audit)")
@@ -380,7 +384,10 @@ def main() -> None:
                 from faster_whisper import WhisperModel
 
                 whisper = WhisperModel(args.whisper_model, device="cpu", compute_type="int8")
-            cache[key] = _whisper_words(mono, sample_rate, str(row["text"]), args.whisper_model, whisper)
+            cache[key] = _whisper_words(
+                mono, sample_rate, str(row["text"]), args.whisper_model, whisper,
+                max_new_tokens=args.max_new_tokens,
+            )
             if cache_path is not None:
                 cache_path.parent.mkdir(parents=True, exist_ok=True)
                 cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")

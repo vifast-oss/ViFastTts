@@ -4,6 +4,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import soundfile as sf
@@ -16,6 +17,7 @@ from vienminh_pause_align import (
     _real_pause_plan,
     _select_insertions,
     _text_match_ratio,
+    _whisper_words,
 )
 
 
@@ -138,3 +140,23 @@ def test_cli_help_khong_can_load_whisper():
     assert res.returncode == 0, res.stderr
     assert "--max-pause-s" in res.stdout
     assert "--min-real-pause-s" in res.stdout
+    assert "--max-new-tokens" in res.stdout
+
+
+def test_whisper_words_truyen_tran_token_giai_ma():
+    calls: list[dict] = []
+
+    class FakeModel:
+        def transcribe(self, audio, **kwargs):
+            calls.append(kwargs)
+            segment = SimpleNamespace(words=[SimpleNamespace(start=0.0, end=0.5, word="a")])
+            return [segment], None
+
+    words = _whisper_words(
+        np.zeros(16000, dtype=np.float32), 16000, "a", "small", FakeModel(),
+        max_new_tokens=96,
+    )
+    assert words == [{"start": 0.0, "end": 0.5, "word": "a"}]
+    assert calls[0]["max_new_tokens"] == 96
+    assert calls[0]["beam_size"] == 5
+    assert calls[0]["language"] == "vi"
