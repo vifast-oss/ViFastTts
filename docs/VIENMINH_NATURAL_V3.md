@@ -1807,3 +1807,127 @@ file** khớp local–remote; `index.html` local/live md5 `b6d721503db3387606e46
 `X-Robots-Tag: noindex, nofollow`.
 **Đang phát v6.3 tại https://tts.vifast.org/vienminh-demo/?v=63**, chờ thầy nghe A/B/C/D (nhất là
 D giảng dài và QA, so với A và C).
+### 9.30 v6.4 (01/01/2027): seed nâng cấp có cổng bảo vệ cho giảng dài — đổi 0017, 0025
+
+**Mục tiêu:** sau v6.3, giảng dài đã khớp F0 (128,3 vs thật 128,4 Hz) và CER/WER tốt hơn F5, nhưng
+vẫn còn clip demo chưa tốt: 0017 UTMOS 2,36 / CER 0,067 / centroid 589 (đúng thật) nhưng chất lượng
+tự nhiên thấp hơn phần còn lại; 0025 UTMOS 2,51 / F0 121,3 vs thật 132,3 Hz (thiếu ~1,5 st). Vòng
+này chỉ thử **thêm seed cho các clip đang chọn high1/high2**, không tạo reference mới, không đụng QA
+v6.2 và câu ngắn v6.0. Con muốn tìm seed tốt hơn mà **không đánh đổi tự nhiên, giống giọng, độ rõ,
+âm sắc hay nhịp** — nên đặt ra cổng bảo vệ trước khi xếp hạng.
+
+**Ứng viên:** sinh thêm 54 bản bằng ZeroTTS, giữ nguyên reference và voice name:
+
+- **seed 100/200 cho 15 clip đang chọn high1/high2** (`long63_refine_h1.jsonl` 10 clip,
+  `long63_refine_h2.jsonl` 5 clip; seed 100 rồi 200): 30 bản.
+- **seed 300/400/500 cho 8 clip trọng điểm** (`long64_refine8_h1.jsonl` gồm 0005, 0017, 0025,
+  0031, 0034; `long64_refine8_h2.jsonl` gồm 0014, 0026, 0027): 24 bản.
+
+Tất cả cắt biên + chèn nhịp thật bằng `tools/vienminh_pause_align.py` với **Whisper base**,
+`--max-new-tokens 128`; chấm CER/WER bằng `tools/vienminh_clarity_audit.py` (Whisper small beam 1),
+UTMOS + WavLM-SV + audit (F0/centroid/duration/pause). Kết quả trung bình các nhóm seed đều không
+vượt hẳn v6.3 (ví dụ 5 clip high1 s300/s400/s500 UTMOS 2,51/2,46/2,45; 3 clip high2 s300–500
+2,45/2,64/2,46), nên **không thể chọn theo trung bình nhóm**; phải xét từng clip.
+
+**Luật chọn — `tools/vienminh_select_guarded.py`:** mỗi ứng viên chỉ được vào bảng xếp hạng nếu
+không xấu hơn bản đang chọn quá ngưỡng:
+
+| Thước đo | Ngưỡng cho phép xấu hơn bản đang chọn |
+|---|---:|
+| UTMOS | 0,05 |
+| WavLM-SV | 0,02 |
+| CER | 0,02 |
+| lỗi \|F0 − thật\| (st) | 0,5 |
+| lỗi log2 \|centroid − thật\| | 0,20 |
+| lỗi \|thời lượng − thật\| (s) | 0,5 |
+
+Các bản qua cổng (và incumbent) được xếp hạng trung bình bằng nhau trên 6 tiêu chí: CER thấp,
+UTMOS cao, SV cao, lỗi F0 thấp, lỗi log-centroid thấp, lỗi thời lượng thấp; đồng hạng lấy thứ hạng
+trung bình; hòa điểm ưu tiên UTMOS rồi CER. Tool nhận `v64_guard_input.json` (metrics của incumbent
+và 54 ứng viên), xuất `long64_selected_plan.json` (chỉ clip đổi) và
+`v64_guarded_selection_report.json`; test `tests/test_vienminh_select_guarded.py` 12 test (chọn ứng
+viên tốt hơn, chặn từng cổng, cho phép đúng ngưỡng, giữ incumbent khi qua cổng nhưng xếp hạng thấp,
+đồng điểm, plan chỉ ghi clip đổi, trùng tên báo lỗi). Trước khi promote, một bản nháp từng tính dấu
+“wins” sai hướng cho UTMOS/SV; đã phát hiện vì báo cáo mâu thuẫn số gốc, sửa, rồi mới dùng để chọn
+và viết test.
+
+**Kết quả:** 54 ứng viên, **chỉ 0017 và 0025** vừa qua cổng vừa xếp hạng thắng; 18 clip còn lại giữ
+v6.3.
+
+| Clip | Bản | CER / WER | UTMOS | SV | F0 (Hz) | centroid (Hz) | thời lượng (s) | nhịp chọn |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 0017 | v6.3 high1 s0 | 0,067 / 0,129 | 2,36 | 0,986 | 118,3 | 589 | 11,12 | 5/5 |
+| 0017 | **v6.4 high1 s400** | **0,025 / 0,065** | **2,53** | 0,977 | 118,3 | 615 | 10,31 | 4/5 |
+| 0025 | v6.3 high1 s0 | 0,031 / 0,065 | 2,51 | 0,950 | 121,3 | 519 | 11,42 | 4/4 |
+| 0025 | **v6.4 high1 s300** | **0,000 / 0,000** | **2,73** | 0,950 | 134,2 | 488 | 11,93 | 4/4 |
+
+(Thật: 0017 10,64 s / F0 118,6 / centroid 588; 0025 11,72 s / F0 132,3 / centroid 507.)
+
+**Vì sao các seed khác không được chọn (ví dụ):**
+
+- 0025 seed 200 có UTMOS 2,91 / CER 0,023 / SV 0,963 nhưng F0 140,2, centroid 443 (thật 507),
+  WER 0,097; seed 300 thắng ở CER 0, F0, centroid và thời lượng nên được chọn dù UTMOS thấp hơn.
+- 0024 seed 200 UTMOS 2,65 so incumbent 3,04 (vượt cổng UTMOS); 0028 seed 200 UTMOS 2,44 so 2,68
+  (vượt cổng); 0014 seed 200 UTMOS 3,08 nhưng CER 0,090 vs 0,026 và F0 166,2 (vượt cổng CER/F0);
+  0005 seed 200 WER 0,316 / UTMOS 2,48 (vượt cổng UTMOS/CER).
+- 0026 seed 100 có CER 0,040 / UTMOS 2,36 / centroid 614 (đúng thật) nhưng thời lượng 10,62 vs
+  12,11 (lỗi +1,25 s so incumbent 0,24 s, vượt cổng thời lượng), nên giữ incumbent h2 seed 0.
+- 0017 seed 400 thắng nhờ CER/WER giảm mạnh, UTMOS tăng, F0 giữ đúng, centroid lệch 27 Hz (615
+  vs 588), nhịp giảm 5/5→4/5 nhưng thời lượng 10,31 s gần thật 10,64 hơn 11,12 s.
+
+**Số đo cuối 20 clip giảng dài v6.4** (trước khi cân mức trang):
+
+- UTMOS **2,6605**, SV **0,9433**; CER **0,0608** (median 0,0463) / WER **0,0976** (median 0,0826).
+  So v6.3: UTMOS 2,6407, SV 0,9438, CER 0,0644 (median 0,0557) / WER 0,1041 (median 0,0896);
+  so v6.1: 2,6151 / 0,9380 / 0,0785 / 0,1254; so F5: 0,073 / 0,118, UTMOS 2,11, SV 0,917.
+- DNSMOS OVRL/SIG/BAK/P808 **3,2018 / 3,4927 / 4,0411 / 3,7731** (v6.3 3,1985 / 3,4890 / 4,0394 /
+  3,7749; v6.1 3,51 / 3,22 cho OVR/SIG) — thay đổi không đáng kể.
+- Audit: duration **8,707** vs thật 9,692 (v6.3 8,722); rate 2,977 vs 2,650; pause **3,55 nhịp /
+  2,371 s / 0,754** vs thật 5,40/3,275/0,651 (v6.3 3,55/2,360/0,751); **F0 128,905 vs 128,428**
+  (v6.3 128,262); F0 range 7,045 vs 7,151; std 3,053 vs 3,108; **|slope| 525,63 vs 496,14** (v6.3
+  501,43; tăng nhẹ vì 0025 seed 300 có |slope| 1073 so thật 858); HNR 2,78 vs 1,52; **centroid
+  564,8 vs 622,1** (v6.3 565,1 — vẫn tối hơn thật ~57 Hz); HF>4k 0,098 vs 0,087; biên độ NL 17,412
+  vs 23,009.
+- Ba clip demo (nguồn high1): 0017 seed 400 10,31 s / CER 0,025 / UTMOS 2,53 / SV 0,977 / F0 118,3
+  vs 118,6 / centroid 615 vs 588 / nhịp chọn 4/5; 0025 seed 300 11,93 s / CER 0,000 / UTMOS 2,73 /
+  SV 0,950 / F0 134,2 vs 132,3 / centroid 488 vs 507 / nhịp 4/4; 0032 giữ seed 0 (8,96 s / CER
+  0,035 / UTMOS 2,81 / SV 0,969 / F0 132,6 vs 132,6 / centroid 671 vs 666 / nhịp 6/6).
+
+**Đánh đổi/giới hạn:** UTMOS tăng nhẹ 0,02, CER/WER giảm 0,0036/0,0065, SV gần như không đổi
+(−0,0005); DNSMOS giữ nguyên; F0 sát thật hơn 0,14 Hz trung bình. Nhưng |slope| tăng nhẹ (+24
+cents/s, vẫn chênh thật +29,5) do 0025 seed 300; centroid toàn cục không cải thiện; nhịp vẫn ít hơn
+thật 1,85 nhịp/clip; 18/20 clip không đổi; clip yếu còn lại (0004, 0031, 0027, 0014) chưa được sửa
+trong vòng này. Reference vẫn ghép từ clip trong long20 (v6.1 0005+0006, high1 0025+0032, high2
+0026+0031), nên vẫn là best-of-N cho demo/eval, không phải kiểm định tổng quát. QA v6.2 và câu ngắn
+v6.0 giữ nguyên hoàn toàn. Chưa có tai người xác nhận v6.4 “hết rè/méo”; 0017/0025 mới chỉ được
+chấm bằng máy và con chưa nghe trực tiếp.
+
+**Trang & deploy v6.4:** `deploy/vienminh_demo/index.html` (58,4 KB) dựng A thật · B v4f cũ · C
+v5.1 F5 · D: giảng dài **v6.4**, trả lời **v6.2**, câu ngắn **v6.0**; long demo 0017/0025/0032,
+QA demo 0066, short5 giữ v6.0. Tất cả audio dùng `?v=64`; long đổi file
+`audio/long/{n}_v64.wav`, QA giữ `audio/qa/v62.wav`, short giữ `_v61.wav`. `stage_audio.sh` nguồn
+`v64_long20_selected/…` → `audio/long/{n}_v64.wav`; stage **33 file (31 WAV + index + robots)**,
+12 MB, tất cả WAV 24 kHz mono, peak tối đa **0,5855**, 0 mẫu cắt đỉnh.
+Deploy jp (01/01/2027 02:02 JST): backup `/tmp/vienminh-demo-before-20270101-020213.tgz` (7,4 MB);
+container `vienminh-demo` healthy; HTTPS `/healthz` ok; title v6.4; **31/31 audio trả 200
+`audio/wav`**; md5 **33/33 file** khớp local–remote; `index.html` local/live md5
+`44e4b5068967fe1629dd3d4477711809`; đường cũ `audio/long/1_v63.wav`, `audio/long/2_v63.wav`,
+`audio/qa/v61.wav`, `audio/long/1_v6.wav` đều 404; `audio/qa/v62.wav` 200; `X-Robots-Tag: noindex,
+nofollow`. **Đang phát v6.4 tại https://tts.vifast.org/vienminh-demo/?v=64**, chờ thầy nghe
+A/B/C/D (nhất là 0017, 0025 mới, rồi QA0066).
+
+**Artifact chính:** `long63_refine_h1/h2.jsonl`, `long64_refine8_h1/h2.jsonl` và `long64_refine8.jsonl`,
+`v64_high1_seed{100,200}/` + `_align/`, `v64_high2_seed{100,200}/` + `_align/`,
+`v64_high1_seed{300,400,500}/` + `_align/`, `v64_high2_seed{300,400,500}/` + `_align/`,
+`eval_v64_high1_seed{100,200}.json`, `eval_v64_high2_seed{100,200}.json`,
+`eval_v64_seed300_500.json`, `clarity_v64_high1_seed{100,200}.json`,
+`clarity_v64_high2_seed{100,200}.json`, `clarity_v64_seed300_500.json`, `v64_guard_input.json`,
+`long64_selected_plan.json`, `v64_guarded_selection_report.json`, `long64_full_plan.json`,
+`v64_long20_selected/` (+ `pause_align_summary.json`), `v64_long_metrics.json`,
+`v64_long_dnsmos.json`, `v64_long_audit.json`, `v64_long_clarity20.json`. Nền v6.3 giữ nguyên:
+`long63_seed_plan.json`, `v63_long20_selected/`, các seed/eval v6.3.
+
+**Kiểm tra:** thêm `tools/vienminh_select_guarded.py` (+ 12 test) và cập nhật README/stage/page/docs.
+Ruff các file Python thay đổi sạch; toàn repo còn 40 lỗi cũ ngoài phạm vi, không lỗi mới ở file
+vienminh; `bash -n deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch; **full pytest
+3069 passed, 24 skipped**.

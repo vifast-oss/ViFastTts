@@ -1,0 +1,110 @@
+"""Test cho luật chọn seed có cổng bảo vệ của giảng dài Viên Minh."""
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from vienminh_select_guarded import (
+    compute_errors,
+    guard_results,
+    select_all,
+    select_clip,
+)
+
+REAL = {"f0": 130.0, "cent": 600.0, "dur": 10.0}
+
+
+def _candidate(name: str = "cand", **overrides) -> dict:
+    row = {
+        "name": name, "path": f"/{name}.wav", "cer": 0.06, "wer": 0.10,
+        "utmos": 2.60, "sv": 0.94, "f0": 128.0, "cent": 580.0, "dur": 9.5,
+    }
+    row.update(overrides)
+    return row
+
+
+def _pair(incumbent_overrides: dict | None = None, candidate_overrides: dict | None = None):
+    inc = _candidate("INC", **(incumbent_overrides or {}))
+    cand = _candidate("new", **(candidate_overrides or {}))
+    return inc, cand
+
+
+def test_ung_vien_tot_hon_moi_mat_duoc_chon():
+    inc, cand = _pair(candidate_overrides={"cer": 0.03, "utmos": 2.8, "sv": 0.96,
+                                           "f0": 130.0, "cent": 600.0, "dur": 10.0})
+    best, inc_e, cands = select_clip(REAL, inc, [cand])
+    assert best["name"] == "new"
+    assert cands[0]["passes"] is True
+    assert inc_e["f0diff"] == pytest.approx(abs(12.0 * math.log2(128.0 / 130.0)))
+    # kiểm tra lỗi F0 của ứng viên đúng bằng 0 khi trùng F0 thật
+    assert cands[0]["f0diff"] == 0.0
+
+
+@pytest.mark.parametrize(
+    "field,value,failed_gate",
+    [
+        ("utmos", 2.54, "utmos"),        # giảm 0,06 > 0,05
+        ("sv", 0.919, "sv"),             # giảm 0,021 > 0,02
+        ("cer", 0.081, "cer"),           # tăng 0,021 > 0,02
+        ("f0", 123.0, "f0"),             # lỗi 0,97 st > bản cũ 0,27 + 0,5
+        ("cent", 720.0, "cent"),         # lỗi log2 0,263 > bản cũ 0,049 + 0,20
+        ("dur", 8.9, "dur"),             # lỗi 1,1 s > bản cũ 0,5 + 0,5
+    ],
+)
+def test_cong_chan_tung_mat_regression(field, value, failed_gate):
+    inc, cand = _pair(candidate_overrides={field: value})
+    inc_e = compute_errors(inc, REAL)
+    cand_e = compute_errors(cand, REAL)
+    gates = guard_results(cand_e, inc_e)
+    assert gates[failed_gate] is False
+
+
+def test_cong_cho_phep_dung_sat_nguong():
+    # Bản cũ: F0 128 (lỗi 0,27 st), centroid 580 (lỗi 0,049), thời lượng 9,5 (lỗi 0,5).
+    inc, cand = _pair(candidate_overrides={"utmos": 2.55, "sv": 0.92, "cer": 0.08,
+                                           "f0": 126.0, "cent": 690.0, "dur": 9.0})
+    gates = guard_results(compute_errors(cand, REAL), compute_errors(inc, REAL))
+    assert gates == {"utmos": True, "sv": True, "cer": True, "f0": True, "cent": True, "dur": True}
+
+
+def test_qua_cong_nhung_te_hon_thi_giu_incumbent():
+    inc, cand = _pair(candidate_overrides={"utmos": 2.57, "sv": 0.93, "cer": 0.07,
+                                           "f0": 125.0, "cent": 570.0, "dur": 9.0})
+    best, inc_e, cands = select_clip(REAL, inc, [cand])
+    assert cands[0]["passes"] is True
+    assert best["name"] == "INC"
+    assert inc_e["score"] == 0.0
+
+
+def test_khong_ung_vien_nao_qua_cong_thi_giu_incumbent():
+    inc, cand = _pair(candidate_overrides={"utmos": 2.2, "cer": 0.2})
+    best, _, cands = select_clip(REAL, inc, [cand])
+    assert cands[0]["passes"] is False
+    assert best["name"] == "INC"
+
+
+def test_dong_diem_giu_incumbent_va_plan_chi_ghi_clip_doi():
+    inc, cand = _pair()  # giống hệt nhau → thứ hạng bằng nhau
+    best, _, _ = select_clip(REAL, inc, [cand])
+    assert best["name"] == "INC"
+    data = {
+        "clips": [
+            {"id": "a", "real": REAL, "incumbent": _candidate("INC"),
+             "candidates": [_candidate("new", cer=0.03, utmos=2.8, sv=0.96)]},
+            {"id": "b", "real": REAL, "incumbent": _candidate("INC"),
+             "candidates": [_candidate("new", utmos=2.2, cer=0.2)]},
+        ],
+    }
+    plan, report = select_all(data)
+    assert plan == {"a": "/new.wav"}
+    assert [row["chosen"] for row in report] == ["new", "INC"]
+
+
+def test_trung_ten_ung_vien_bao_loi():
+    inc, cand = _pair()
+    with pytest.raises(ValueError, match="trùng tên"):
+        select_clip(REAL, inc, [cand, cand])

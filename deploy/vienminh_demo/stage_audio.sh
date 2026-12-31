@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v6.3 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D: giảng dài v6.3, trả lời v6.2, câu ngắn v6.0.
-#   Long: demo 0017/0025/0032 (v6.3, chọn per-clip giữa v6.1/high1/high2); QA: demo 0066 (v6.2);
+# Bản v6.4 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D: giảng dài v6.4, trả lời v6.2, câu ngắn v6.0.
+#   Long: demo 0017/0025/0032 (v6.4; 0017 đổi seed400, 0025 đổi seed300 high1 có cổng bảo vệ); QA: demo 0066 (v6.2);
 #   short: 5 câu giữ bản v6.0 (C = F5 v5.1, D = ZeroTTS).
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
@@ -20,11 +20,11 @@ F5="artifacts/f5tts_2026_12_31"
 F5_LONG="$F5/long20_trim_pB"
 F5_QA="$F5/qa20_q0044_trim_D"
 F5_SHORT="$F5/short5_trim_pA"
-# D: giảng dài v6.3 ZeroTTS (chọn per-clip giữa v6.1/high1/high2, đã chọn seed + nhịp thật);
+# D: giảng dài v6.4 ZeroTTS (nền v6.3 chọn per-clip giữa v6.1/high1/high2 + vòng seed có cổng bảo vệ);
 #    trả lời v6.2 ZeroTTS (reference QA riêng 0020+0057 + chọn seed + best-of nhịp theo CER); câu ngắn giữ v6.0.
 Z="artifacts/zerotts_2026_12_31"
 Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0066 cắt đúng frame_range
-Z_LONG="$Z/v63_long20_selected"
+Z_LONG="$Z/v64_long20_selected"
 Z_QA="$Z/v62_qa20_refmid_final"
 Z_SHORT="$Z/v6_short5_A"
 
@@ -40,7 +40,7 @@ for pair in "0017 1" "0025 2" "0032 3"; do
   cp "$Z_REAL/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_real.wav"
   cp "$V4_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_old.wav"
   cp "$F5_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_f5.wav"
-  cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v63.wav"
+  cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v64.wav"
 done
 
 cp "$Z_REAL/7kWUC2GnBeM_0066.wav" "$SITE/audio/qa/real.wav"
