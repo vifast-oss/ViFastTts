@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v5.1 (31/12/2026 khuya): A = thật, B = v4f cũ, C = F5-TTS đã cắt im lặng + giãn nhịp.
-#   Long: reference 0005 gốc, pause B; QA: reference QA0044, pause D; short: reference 0005, pause A.
+# Bản v6.0 (31/12/2026 khuya): A thật · B v4f cũ · C v5.1 F5 · D v6.0 ZeroTTS.
+#   Long: demo 0017/0025/0032; QA: demo 0031; short: 5 câu, C = F5 v5.1, D = ZeroTTS.
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
 
@@ -10,17 +10,21 @@ cd "$ROOT"
 
 BASE="artifacts/naturalness_2026_12_28"
 SITE="$BASE/web_vienminh/site"
-# B: bản v4f cũ đang phát trên trang trước (giảng dài pause head mới, QA/short v4f gốc).
+# B: bản v4f cũ thầy đã nghe trước đây.
 V4_LONG="$BASE/v4l_pswap50_long20"
 V4_QA="$BASE/v4f_clean_qa20"
 V4_SHORT="$BASE/v4f_clean_short5"
-# C: F5-TTS ViVoice 6000h (zero-shot), sinh bằng tools/vienminh_f5tts_synth.py.
+# C: bản v5.1 F5-TTS (bản thầy vừa nghe còn rè/méo).
 F5="artifacts/f5tts_2026_12_31"
-LONG_REAL="$F5/demo_v51_long_real"  # bản thật 0006/0019/0032 cắt đúng frame_range
-F5_LONG="$F5/long20_trim_pB"        # long20 cắt im lặng + pause B, ref 0005 gốc
-F5_QA="$F5/qa20_q0044_trim_D"       # QA20 ref QA0044 + pause D
-F5_QA_REAL="$F5/demo_v51_qa_real"   # bản thật QA0053 cắt frame_range [0,755) = 8,05 s
-F5_SHORT="$F5/short5_trim_pA"       # short5 ref 0005 + cắt + pause A
+F5_LONG="$F5/long20_trim_pB"
+F5_QA="$F5/qa20_q0044_trim_D"
+F5_SHORT="$F5/short5_trim_pA"
+# D: bản v6.0 ZeroTTS (cắt im lặng biên + chọn mức giãn nhịp theo bản thật).
+Z="artifacts/zerotts_2026_12_31"
+Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0031 cắt đúng frame_range
+Z_LONG="$Z/v6_long20_adapt"
+Z_QA="$Z/v6_qa20_adapt"
+Z_SHORT="$Z/v6_short5_A"
 
 rm -rf "$SITE/audio"
 mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/short"
@@ -28,24 +32,33 @@ cp deploy/vienminh_demo/index.html "$SITE/index.html"
 chmod 644 "$SITE/index.html"
 printf 'User-agent: *\nDisallow: /\n' > "$SITE/robots.txt"
 
-for pair in "0006 1" "0019 2" "0032 3"; do
+for pair in "0017 1" "0025 2" "0032 3"; do
   i=${pair% *}
   n=${pair#* }
-  cp "$LONG_REAL/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_real.wav"
-  cp "$V4_LONG/jsJx1mHbDS0_$i.wav"        "$SITE/audio/long/${n}_old.wav"
-  cp "$F5_LONG/jsJx1mHbDS0_$i.wav"        "$SITE/audio/long/${n}_v5.wav"
+  cp "$Z_REAL/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_real.wav"
+  cp "$V4_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_old.wav"
+  cp "$F5_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_f5.wav"
+  cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v6.wav"
 done
 
-cp "$F5_QA_REAL/7kWUC2GnBeM_0053.wav" "$SITE/audio/qa/real.wav"
-cp "$V4_QA/7kWUC2GnBeM_0053.wav"      "$SITE/audio/qa/old.wav"
-cp "$F5_QA/7kWUC2GnBeM_0053.wav"      "$SITE/audio/qa/v5.wav"
+cp "$Z_REAL/7kWUC2GnBeM_0066.wav" "$SITE/audio/qa/real.wav"
+cp "$V4_QA/7kWUC2GnBeM_0066.wav"  "$SITE/audio/qa/old.wav"
+cp "$F5_QA/7kWUC2GnBeM_0066.wav"  "$SITE/audio/qa/f5.wav"
+cp "$Z_QA/7kWUC2GnBeM_0066.wav"   "$SITE/audio/qa/v6.wav"
 
 for i in 0 1 2 3 4; do
   cp "$V4_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_old.wav"
-  cp "$F5_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_v5.wav"
+  cp "$F5_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_f5.wav"
+  cp "$Z_SHORT/text_$i.wav"  "$SITE/audio/short/$((i + 1))_v6.wav"
 done
 
-# Cân mức RMS (frame có tiếng) cho A/B/C cùng độ to, tránh bản synth to/nhỏ hơn.
+count=$(find "$SITE/audio" -type f -name '*.wav' | wc -l | tr -d ' ')
+if [ "$count" -ne 31 ]; then
+  echo "Thiếu audio: có $count / 31 file WAV" >&2
+  exit 1
+fi
+
+# Cân mức RMS (frame có tiếng) cho các bản cùng độ to, tránh bản synth to/nhỏ hơn.
 .venv/bin/python tools/vienminh_level_match.py --dir "$SITE/audio" --target-rms 0.05 --peak-ceiling 0.95
 chmod -R a+rX "$SITE"
 echo "site: $SITE ($(du -sh "$SITE" | cut -f1))"

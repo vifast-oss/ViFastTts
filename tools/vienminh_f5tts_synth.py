@@ -124,6 +124,8 @@ def _expand_pauses(
         "C": lambda g: max(g, 0.18) + 0.25,
         # D: nhẹ — chỉ nâng gap ngắn qua ngưỡng 100 ms và cộng 50 ms mọi gap
         "D": lambda g: max(g, 0.10) + 0.05,
+        # E: mạnh cho giảng dài — như B nhưng cộng thêm 0,20 s mỗi gap hiện có
+        "E": lambda g: max(g, 0.20) + 0.50,
     }
     if policy not in funcs:
         raise ValueError(f"pause policy không hợp lệ: {policy}")
@@ -185,7 +187,7 @@ def main() -> None:
                         help="không cắt im lặng đầu/cuối (mặc định có cắt)")
     parser.add_argument("--trim-threshold-db", type=float, default=-50.0)
     parser.add_argument("--keep-silence-ms", type=float, default=50.0)
-    parser.add_argument("--pause-policy", choices=("none", "A", "B", "C", "D"), default="B",
+    parser.add_argument("--pause-policy", choices=("none", "A", "B", "C", "D", "E"), default="B",
                         help="giãn nhịp nghỉ nội bộ sau khi cắt biên (B = khuyến nghị cho giảng dài; "
                              "D = nhẹ, chỉ cộng ~50 ms; none = tắt)")
     parser.add_argument("--nfe-step", type=int, default=32)

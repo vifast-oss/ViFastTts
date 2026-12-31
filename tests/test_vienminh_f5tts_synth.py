@@ -87,6 +87,17 @@ def test_gian_pause_none_tra_nguyen():
     assert y is x and added == 0.0 and ngaps == 0
 
 
+def test_gian_pause_E_manh_hon_B():
+    sr = 24000
+    t = np.arange(sr) // 2 / sr
+    speech = (0.3 * np.sin(2 * np.pi * 150 * t)).astype(np.float32)
+    x = np.concatenate([speech, np.zeros(int(0.15 * sr), dtype=np.float32), speech])
+    y_b, added_b, _ = _expand_pauses(x, sr, "B")
+    y_e, added_e, _ = _expand_pauses(x, sr, "E")
+    assert added_e > added_b > 0
+    assert len(y_e) > len(y_b)
+
+
 def test_help_khong_can_import_f5_tts():
     res = subprocess.run(
         [sys.executable, str(_ROOT / "tools/vienminh_f5tts_synth.py"), "--help"],

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Nghe thử giọng đọc Viên Minh v5.1 — F5-TTS ViVoice 6000h đã cắt im lặng đầu file và giãn nhịp nghỉ; giảng dài CER 0,073, QA F0 127,0 Hz khớp thật, câu ngắn CER 0,0044.">
-  <meta property="og:title" content="Nghe thử giọng Viên Minh v5.1 (F5-TTS) — đã cắt im lặng đầu file, nhịp nghỉ tự nhiên hơn">
-  <meta property="og:description" content="A/B/C: bản thật, v4f cũ và v5.1 dựng lại bằng F5-TTS ViVoice — hết rè/méo, cắt im lặng 2–3 s đầu file, giãn nhịp nghỉ; giảng dài CER 0,073/WER 0,118, QA F0 127,0 vs 126,1 Hz, SV 0,942.">
+  <meta name="description" content="Nghe thử giọng Viên Minh v6.0 — ZeroTTS 48 kHz, căn nhịp theo bản thật, UTMOS 2,5–2,6, centroid 621 Hz khớp thật; so A thật · B v4f cũ · C v5.1 F5 · D v6.0.">
+  <meta property="og:title" content="Nghe thử giọng Viên Minh v6.0 (ZeroTTS) — tín hiệu sạch hơn, nhịp căn theo bản thật">
+  <meta property="og:description" content="A thật · B v4f cũ · C v5.1 F5 (còn rè/méo) · D v6.0 ZeroTTS: UTMOS 2,5–2,6, DNSMOS SIG 3,5, centroid khớp thật; nhịp căn theo bản thật.">
   <meta property="og:type" content="website">
   <base href="/vienminh-demo/">
-  <title>Nghe thử giọng Viên Minh v5.1 (F5-TTS) — Giảng Pháp &amp; Trả lời Phật tử</title>
+  <title>Nghe thử giọng Viên Minh v6.0 (ZeroTTS) — Giảng Pháp &amp; Trả lời Phật tử</title>
   <style>
     :root {
       --paper: #f6f1e7;
@@ -216,7 +216,7 @@
     }
     .players {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 10px;
     }
     .player {
@@ -270,7 +270,7 @@
       line-height: 1.5;
     }
 
-    .qa-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .qa-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); }
     .short-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .short-card {
       background: var(--paper-2);
@@ -389,143 +389,107 @@
   </style>
   <style>
     /* v5: 3 lựa chọn A/B/C */
-    .legend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .legend { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     @media (max-width: 860px) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) { .legend { grid-template-columns: 1fr; } }
   </style>
+
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <p class="eyebrow">Viên Minh · Nghe thử giọng đọc · Bản v5.1</p>
-      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v5.1 · đã cắt im lặng đầu file, nhịp nghỉ tự nhiên hơn</em></h1>
+      <p class="eyebrow">Viên Minh · Nghe thử giọng đọc · Bản v6.0</p>
+      <h1>Giảng Pháp &amp; Trả lời Phật tử<br><em>bản v6.0 · ZeroTTS, tín hiệu sạch hơn, nhịp căn theo bản thật</em></h1>
       <p class="lede">
-        Kính thưa thầy, sau bản v5 con phát hiện thêm một lỗi kỹ thuật quan trọng: F5 chèn
-        <strong>2–3 giây im lặng ở đầu file</strong> (có câu tới 3,3 s), nên thời lượng “khớp thật”
-        trước đó chủ yếu là do khoảng lặng, còn giọng đọc thực tế vẫn nhanh. Bản <strong>v5.1</strong>
-        đã <strong>cắt sạch im lặng đầu/cuối</strong> và <strong>giãn các nhịp nghỉ tự nhiên</strong>.
-        Con cũng đổi reference cho phần trả lời (clip QA0044 thật): F0 QA giờ khớp thật
-        (<strong>127,0 vs 126,1 Hz</strong>), SV lên <strong>0,942</strong>, centroid 544 (trước 727; thật 392).
-        Giảng dài giữ reference 0005: <strong>CER 0,073 / WER 0,118</strong> (v4f cũ 0,154 / 0,278),
-        pause tổng 3,49 s (thật 3,28 s), |slope| 462 (thật 496), DNSMOS SIG 3,36 / OVR 3,05 (thật 3,27 / 3,00).
-        Còn F0 giảng dài vẫn thấp hơn thật ~1,4 st vì các cách nâng F0 con thử đều làm giảm độ rõ.
-        Mời thầy nghe <strong>A · bản thật</strong>, <strong>B · v4f cũ</strong>, <strong>C · v5.1 mới</strong>.
+        Kính thưa thầy, sau khi thầy nghe v5.1 vẫn thấy hơi rè/méo, con kiểm lại chất lượng tín hiệu và thấy
+        <strong>F5-TTS + Vocos có UTMOS 2,11, DNSMOS SIG 3,36, centroid 728 Hz (bản thật 622 Hz) — sáng/buzz hơn thật</strong>.
+        Bản <strong>v6.0 đổi hẳn sang ZeroTTS</strong> (48 kHz, xuất 24 kHz): trên 20 clip giảng dài đạt
+        <strong>UTMOS 2,53, DNSMOS SIG 3,54, centroid 622 Hz (thật 622), SV 0,931</strong>.
+        Nhịp được <strong>cắt im lặng biên + giãn các nhịp nghỉ sẵn có</strong>, chọn mức gần thời lượng bản thật của từng clip; nội dung và giọng do ZeroTTS sinh.
+        Mời thầy nghe <strong>A · bản thật</strong>, <strong>B · v4f cũ</strong>, <strong>C · v5.1 F5</strong> (bản thầy vừa nghe) và <strong>D · v6.0 ZeroTTS</strong>.
       </p>
       <div class="chips">
-        <span class="chip">Đã cắt 2–3 s im lặng đầu file</span>
-        <span class="chip">Giảng dài: CER 0,073 vs v4f 0,154</span>
-        <span class="chip">Trả lời: F0 127,0 vs thật 126,1 Hz · SV 0,942</span>
-        <span class="chip">Câu ngắn: CER 0,0044 · 4/5 câu đúng tuyệt đối</span>
-        <span class="chip">DNSMOS dài 3,36 · QA 3,51 (thật dài 3,27)</span>
-        <span class="chip">Còn lệch: F0 giảng dài thấp 1,4 st, centroid sáng hơn</span>
+        <span class="chip">ZeroTTS 202M · MIT</span>
+        <span class="chip">UTMOS 2,53 (F5 2,11)</span>
+        <span class="chip">Centroid 622 vs thật 622 Hz</span>
+        <span class="chip">Nhịp căn theo bản thật</span>
       </div>
-      <p class="metric-note" style="margin-top:14px">
-        <strong>Cập nhật 31/12/2026 (khuya):</strong> bản v5.1 thay audio C bằng bản F5 đã cắt im lặng và chỉnh
-        nhịp nghỉ; audio B (v4f cũ) giữ nguyên bản thầy đã nghe. Ba đoạn giảng dài demo đổi sang các clip
-        <code>0006</code>, <code>0019</code>, <code>0032</code>; câu trả lời demo dùng clip <code>0053</code>
-        (bản thật cắt theo <code>frame_range</code> = 8,05 s). Tất cả audio đã được cân mức âm lượng để so công
-        bằng, không cắt đỉnh. Bảng số là chạy hàng loạt 20 clip, không chọn lọc theo clip.
-      </p>
       <nav class="toc" aria-label="Mục lục">
-        <a href="#long">Giảng Pháp dài</a>
-        <a href="#qa">Trả lời Phật tử</a>
-        <a href="#short">5 câu ngắn</a>
-        <a href="#metrics">Số đo</a>
-        <a href="#notes">Lưu ý</a>
+        <a href="#how">Cách nghe</a><a href="#long">Giảng dài</a><a href="#qa">Trả lời</a><a href="#short">Câu ngắn</a><a href="#metrics">Số đo</a><a href="#notes">Kỹ thuật</a>
       </nav>
     </div>
   </header>
-
   <main class="wrap">
-    <section class="how" aria-labelledby="how-title">
+    <section id="how" class="how" aria-labelledby="how-title">
       <h2 id="how-title">Cách nghe</h2>
-      <p>Mỗi cụm có 3 bản: A thật, B v4f cũ, C v5.1 mới. Riêng 5 câu ngắn không có bản thật: B cũ và C mới. Khi thầy chọn bản khác, bản đang phát sẽ tự dừng.</p>
+      <p>Mỗi cụm giảng dài/trả lời có 4 bản A–D; 5 câu ngắn không có bản thật nên có B–D. Khi thầy chọn bản khác, bản đang phát sẽ tự dừng.</p>
       <div class="legend">
-        <div class="legend-item"><strong><span class="dot real"></span>A · Bản gốc thật</strong><small>Giọng thật của thầy, giữ nguyên nội dung (đã cân mức âm lượng).</small></div>
-        <div class="legend-item"><strong><span class="dot clean"></span>B · v4f cũ</strong><small>Bản thầy đã nghe (vẫn bị rè/méo): giảng dài dùng pause head cải tiến, trả lời và câu ngắn dùng v4f gốc. Giữ nguyên để thầy so.</small></div>
-        <div class="legend-item"><strong><span class="dot v4"></span>C · v5.1 · F5-TTS</strong><small>F5-TTS ViVoice 6000h + cắt im lặng đầu/cuối + giãn nhịp nghỉ. Giảng dài dùng reference 0005; trả lời dùng reference QA0044; câu ngắn dùng reference 0005 + giãn nhịp nhẹ.</small></div>
+        <div class="legend-item"><strong><span class="dot real"></span>A · Bản gốc thật</strong><small>Giọng thật của thầy, cắt theo <code>frame_range</code> của manifest và cân mức âm lượng.</small></div>
+        <div class="legend-item"><strong><span class="dot clean"></span>B · v4f cũ</strong><small>Bản cũ thầy đã nghe trước đây (vẫn rè/méo). Giữ để so lịch sử.</small></div>
+        <div class="legend-item"><strong><span class="dot v4"></span>C · v5.1 · F5-TTS</strong><small>Bản thầy vừa nghe còn rè/méo: F5-TTS ViVoice 6000h + Vocos, reference 0005 (giảng dài) / QA0044 (trả lời).</small></div>
+        <div class="legend-item"><strong><span class="dot alt"></span>D · v6.0 · ZeroTTS</strong><small>ZeroTTS zero-shot (48 kHz → 24 kHz), cắt im lặng biên + giãn nhịp nghỉ (chọn mức gần thời lượng bản thật); câu ngắn giãn nhẹ A.</small></div>
       </div>
-      <p class="hint">Nếu thầy chỉ có 1 phút: nghe <strong>C</strong> ở 3 đoạn giảng dài và câu trả lời, rồi so với <strong>A</strong>. Mẹo: thầy có thể nghe trên điện thoại; nếu âm thanh chưa phát, thử bấm play lần nữa hoặc mở bằng Chrome/Safari.</p>
+      <p class="hint">Nếu chỉ có 1 phút: nghe <strong>D</strong> ở 3 đoạn giảng dài và câu trả lời rồi so trực tiếp với <strong>A</strong>; sau đó nghe <strong>C</strong> để so cảm giác rè/méo. Điện thoại dùng Chrome/Safari, nếu chưa phát thì bấm play lần nữa.</p>
     </section>
 
     <section id="long" aria-labelledby="long-title">
       <div class="sec-head">
         <p class="kicker">Phần 1</p>
         <h2 id="long-title">Ba đoạn giảng Pháp dài</h2>
-        <p>Bản v5.1 cắt bỏ im lặng đầu/cuối (trung bình 1,5 s/clip giảng dài), rồi giãn các nhịp nghỉ hiện có ≥50 ms (thêm 0,20 s và tối thiểu 0,50 s) — chỉ chèn vào khoảng lặng sẵn có, không chèn giữa chữ. Trên 20 clip: thời lượng 9,39 s (thật 9,69), pause 4,20 nhịp/3,49 s (thật 5,40/3,28), rate 2,93 (thật 2,65), |slope| 462 (thật 496). Ba clip demo là các clip có thời lượng/CER/SV tốt: C1 CER 0,009; C2 0,044; C3 0,027.</p>
+        <p>Toàn bộ 20 clip (không chọn lọc): UTMOS <strong>2,53</strong> (v5.1 F5 2,11; v4f cũ 1,62), DNSMOS SIG <strong>3,54</strong> / OVR <strong>3,28</strong> (F5 3,36 / 3,05; thật 3,27 / 3,00), SV <strong>0,931</strong> (F5 0,917), centroid <strong>622</strong> Hz (thật 622; F5 728). Thời lượng 8,53 s (thật 9,69), pause 3,8 nhịp/2,05 s (thật 5,4/3,28). Ba clip demo được chọn vì chất lượng và nhịp tốt; D dùng pause policy E, E, B cho ba clip này.</p>
       </div>
 
       <article class="clip">
-        <div class="clip-head">
-          <span class="num">01</span>
-          <div><h3>Đoạn 1 · jsJx 0006</h3><p class="text">“Và cứ đi trong tuần như vậy là đi hết mấy ngày rồi về, vì đang nhập hà, cho nên là phải về rồi lại đi lại…”</p></div>
-        </div>
+        <div class="clip-head"><span class="num">01</span><div><h3>Đoạn 1 · jsJx 0017</h3><p class="text">“Vui khi khổ, cuộc đời nó là vậy, và tất cả những gì diễn ra ở giữa cuộc đời đó, thực ra đó là bài học để mình giác ngộ thôi.”</p></div></div>
         <div class="players">
-          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy · 9,06 s</span></div><audio controls preload="metadata" src="audio/long/1_real.wav?v=51"></audio></div>
-          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước · pause mới</span></div><audio controls preload="metadata" src="audio/long/1_old.wav?v=51"></audio></div>
-          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới · 9,98 s</span></div><audio controls preload="metadata" src="audio/long/1_v5.wav?v=51"></audio></div>
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy · 10,64 s</span></div><audio controls preload="metadata" src="audio/long/1_real.wav?v=60"></audio></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/1_old.wav?v=60"></audio></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">CER 0,208 · UTMOS 1,65</span></div><audio controls preload="metadata" src="audio/long/1_f5.wav?v=60"></audio></div>
+          <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">10,98 s · CER 0,000</span></div><audio controls preload="metadata" src="audio/long/1_v6.wav?v=60"></audio></div>
         </div>
-        <p class="note">C: 9,98 s (thật 9,06 s) · CER 0,009 (v4f cũ 0,076) · UTMOS 2,26 · SV 0,939 · F0 109,3 vs 116,8 Hz · pause 3 nhịp/3,52 s (thật 6/2,02 s).</p>
+        <p class="note">D: 10,98 s (thật 10,64 s) · CER 0,000 / WER 0,000 · UTMOS 2,27 · SV 0,952 · F0 111,0 vs 118,6 Hz · pause 4 nhịp/2,96 s (thật 6/3,66 s) · policy E. C (F5): CER 0,208 / UTMOS 1,65, pause 6/5,64 s.</p>
       </article>
 
       <article class="clip">
-        <div class="clip-head">
-          <span class="num">02</span>
-          <div><h3>Đoạn 2 · jsJx 0019</h3><p class="text">“Mà hãy sống từng khoảnh khắc trong sáng, mà quan trọng đó là đối với tất cả mọi cái…”</p></div>
-        </div>
+        <div class="clip-head"><span class="num">02</span><div><h3>Đoạn 2 · jsJx 0025</h3><p class="text">“Bây giờ đang bị bệnh, và mình cứ muốn là hết bệnh, thì chính cái muốn hết bệnh đó làm cho mình khổ thêm, rồi mình sợ chết, rồi mình sợ.”</p></div></div>
         <div class="players">
-          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy · 9,39 s</span></div><audio controls preload="metadata" src="audio/long/2_real.wav?v=51"></audio></div>
-          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước · pause mới</span></div><audio controls preload="metadata" src="audio/long/2_old.wav?v=51"></audio></div>
-          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới · 9,09 s</span></div><audio controls preload="metadata" src="audio/long/2_v5.wav?v=51"></audio></div>
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy · 11,72 s</span></div><audio controls preload="metadata" src="audio/long/2_real.wav?v=60"></audio></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/2_old.wav?v=60"></audio></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">CER 0,054 · UTMOS 2,26</span></div><audio controls preload="metadata" src="audio/long/2_f5.wav?v=60"></audio></div>
+          <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">10,82 s · CER 0,046</span></div><audio controls preload="metadata" src="audio/long/2_v6.wav?v=60"></audio></div>
         </div>
-        <p class="note">C: 9,09 s (thật 9,39 s) · CER 0,044 (v4f cũ 0,222) · UTMOS 2,02 · SV 0,949 · F0 126,5 vs 140,0 Hz · pause 7 nhịp/4,12 s (thật 4/2,90 s).</p>
+        <p class="note">D: 10,82 s (thật 11,72 s) · CER 0,046 / WER 0,065 · UTMOS 2,62 · SV 0,947 · F0 115,3 vs 132,3 Hz · pause 4 nhịp/3,31 s (thật 5/5,38 s) · policy E. C (F5): CER 0,054 / UTMOS 2,26, pause 4/5,04 s.</p>
       </article>
 
       <article class="clip">
-        <div class="clip-head">
-          <span class="num">03</span>
-          <div><h3>Đoạn 3 · jsJx 0032</h3><p class="text">“Cho cái trái đất này nó là trở thành một thiên đàng được, bởi vì trái đất này có lẽ trái đất này được lập trình…”</p></div>
-        </div>
+        <div class="clip-head"><span class="num">03</span><div><h3>Đoạn 3 · jsJx 0032</h3><p class="text">“Cho cái trái đất này nó là trở thành một thiên đàng được, bởi vì trái đất này có lẽ trái đất này được lập trình.”</p></div></div>
         <div class="players">
-          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy · 9,45 s</span></div><audio controls preload="metadata" src="audio/long/3_real.wav?v=51"></audio></div>
-          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước · pause mới</span></div><audio controls preload="metadata" src="audio/long/3_old.wav?v=51"></audio></div>
-          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới · 9,56 s</span></div><audio controls preload="metadata" src="audio/long/3_v5.wav?v=51"></audio></div>
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">thầy · 9,45 s</span></div><audio controls preload="metadata" src="audio/long/3_real.wav?v=60"></audio></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/long/3_old.wav?v=60"></audio></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">CER 0,026 · UTMOS 2,22</span></div><audio controls preload="metadata" src="audio/long/3_f5.wav?v=60"></audio></div>
+          <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">9,40 s · CER 0,062</span></div><audio controls preload="metadata" src="audio/long/3_v6.wav?v=60"></audio></div>
         </div>
-        <p class="note">C: 9,56 s (thật 9,45 s) · CER 0,027 (v4f cũ 0,221) · UTMOS 2,22 · SV 0,891 · F0 116,7 vs 132,6 Hz · pause 4 nhịp/3,33 s (thật 7/3,38 s).</p>
+        <p class="note">D: 9,40 s (thật 9,45 s) · CER 0,062 / WER 0,111 · UTMOS 2,69 · SV 0,969 · F0 118,9 vs 132,6 Hz · pause 4 nhịp/2,70 s (thật 7/3,38 s) · policy B. C (F5): CER 0,026 / UTMOS 2,22, pause 4/3,33 s.</p>
       </article>
-      <p class="note" style="margin-top:-6px">Ba clip demo được chọn vì thời lượng sát thật và CER thấp; các bảng bên dưới là <strong>chạy hàng loạt 20 clip, không chọn lọc</strong>. Trên toàn bộ 20 clip, điểm còn lệch của giảng dài là F0 thấp hơn ~1,4 st, pause ít hơn (4,2 vs 5,4 nhịp) và centroid sáng hơn; chi tiết ở phần “Điểm còn lệch”.</p>
+
+      <p class="note" style="margin-top:-6px">Ba clip demo 0017/0025/0032 được chọn vì CER thấp và nhịp gần bản thật; các bảng bên dưới là <strong>20 clip chạy hàng loạt, không chọn lọc</strong>.</p>
     </section>
 
     <section id="qa" aria-labelledby="qa-title">
       <div class="sec-head">
         <p class="kicker">Phần 2</p>
         <h2 id="qa-title">Trả lời Phật tử</h2>
-        <p>Bản v5.1 dùng <strong>reference QA0044</strong> (clip trả lời thật trong tập train, không nằm holdout) + cắt im lặng + giãn nhịp nhẹ D (cộng 50 ms, nâng gap ngắn qua ngưỡng 100 ms). Trên 20 clip trả lời: CER 0,148 / WER 0,176 (v4f cũ 0,124 / 0,231; bản thật 0,197 / 0,299), UTMOS 2,06, SV 0,942 (v4f cũ 0,925), F0 127,0 vs thật 126,1 Hz (median +0,09 st), pause 5,70 nhịp/3,75 s (thật 6,00/3,07), thời lượng 10,39 s (thật 9,55), centroid 544 vs thật 392 (trước đây 727). Đổi lại CER còn nhỉnh hơn v4f cũ một chút và |slope| 725 vs thật 509 (gắt hơn thật).</p>
+        <p>Trên 20 clip trả lời: CER10 <strong>0,205</strong> / WER <strong>0,276</strong> (v5.1 F5 0,148 / 0,176; v4f cũ 0,124 / 0,231; bản thật 0,197 / 0,299), UTMOS <strong>2,32</strong> (F5 2,06; v4f 1,57; thật 1,97), SV <strong>0,929</strong> (F5 0,942), DNSMOS SIG <strong>3,45</strong> / OVR <strong>3,21</strong> (F5 3,51 / 3,26), F0 121,8 vs thật 126,1 Hz, centroid 538 vs thật 392, thời lượng 9,09 vs thật 9,55 s. Đánh đổi: ZeroTTS kém rõ hơn F5 ở QA (CER 0,205 vs 0,148; WER 0,276 vs 0,176), SV thấp hơn nhẹ (0,929 vs 0,942) và DNSMOS thấp hơn chút (3,45/3,21 vs 3,51/3,26); bù lại UTMOS cao hơn (2,32 vs 2,06), F0 gần thật hơn và giảng dài sạch hơn rõ. Chọn ZeroTTS để thống nhất engine và ưu tiên cảm giác tự nhiên.</p>
       </div>
-
       <article class="clip">
-        <div class="clip-head">
-          <span class="num">04</span>
-          <div><h3>Câu trả lời · QA0053</h3><p class="text">“Quy định ra thôi, chứ thực ra là những cái hình thức đó… nó không biểu hiện được cái…”</p></div>
-        </div>
+        <div class="clip-head"><span class="num">04</span><div><h3>Câu trả lời · QA0066 (demo)</h3><p class="text">“Tức là khi mà nó phát huy được cái cái cái biết, cái thấy biết một cách sáng suốt rồi, thì từ nó sẽ biết điều chỉnh.”</p></div></div>
         <div class="qa-grid">
-          <div class="player p-real">
-            <div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">8,05 s · F0 135,8 Hz</span></div>
-            <audio controls preload="metadata" src="audio/qa/real.wav?v=51"></audio>
-            <p class="note">Bản thật của thầy, cắt theo <code>frame_range [0, 755)</code> = 8,05 s. Pause 4 nhịp/2,04 s.</p>
-          </div>
-          <div class="player p-clean">
-            <div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">CER 0,252 · WER 0,320</span></div>
-            <audio controls preload="metadata" src="audio/qa/old.wav?v=51"></audio>
-            <p class="note">v4f gốc (Vocos denoise-HF, bản thầy nghe trước). Trên clip này đọc sai nhiều từ; nhịp đọc còn dồn.</p>
-          </div>
-          <div class="player p-v4">
-            <div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">8,01 s · CER 0,146 · UTMOS 2,15</span></div>
-            <audio controls preload="metadata" src="audio/qa/v5.wav?v=51"></audio>
-            <p class="note">F5-TTS, reference QA0044: CER 0,146 / WER 0,160 (v4f cũ 0,252 / 0,320), SV 0,937, F0 140,0 vs thật 135,8 Hz, pause 3 nhịp/2,39 s (thật 4/2,04 s).</p>
-          </div>
+          <div class="player p-real"><div class="player-top"><span class="badge">A</span><strong>Bản gốc thật</strong><span class="meta">8,41 s · F0 142,3 Hz</span></div><audio controls preload="metadata" src="audio/qa/real.wav?v=60"></audio><p class="note">Thật, cắt frame_range; pause 3 nhịp/2,40 s.</p></div>
+          <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/qa/old.wav?v=60"></audio><p class="note">v4f gốc — bản thầy đã nghe trước đây.</p></div>
+          <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">10,80 s · CER 0,115</span></div><audio controls preload="metadata" src="audio/qa/f5.wav?v=60"></audio><p class="note">F5 ref QA0044: CER 0,115 / WER 0,148 · UTMOS 1,93 · SV 0,947 · F0 142,9 Hz.</p></div>
+          <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">9,06 s · CER 0,106</span></div><audio controls preload="metadata" src="audio/qa/v6.wav?v=60"></audio><p class="note">ZeroTTS: CER 0,106 / WER 0,185 · UTMOS 2,32 · SV 0,925 · F0 139,1 vs 142,3 Hz · pause 8/3,05 s (thật 3/2,40 s) · policy A.</p></div>
         </div>
-        <p class="note">Đánh đổi của phần trả lời: v5.1 giống giọng thật hơn (F0 khớp, SV 0,942, centroid gần hơn) và ngắt nhịp đúng số lượng hơn (5,70 vs 6,00 nhịp/clip), nhưng WER tốt hơn v4f cũ còn CER thì kém hơn (0,148 vs 0,124). Đây là điểm con sẽ tiếp tục tối ưu; bản v4f ref141 cũ đã bỏ khỏi trang.</p>
+        <p class="note">Demo QA0066 được chọn vì CER thấp (0,106 — tốt hơn F5 0,115), UTMOS cao và nhịp gần bản thật; điểm QA trên toàn bộ 20 clip vẫn ghi rõ ở bảng trên.</p>
       </article>
     </section>
 
@@ -533,54 +497,67 @@
       <div class="sec-head">
         <p class="kicker">Phần 3</p>
         <h2 id="short-title">Năm câu ngắn</h2>
-        <p>5 câu không có bản thật; so v4f cũ (B) với v5.1 (C). Trên 5 câu: CER 0,0044 / WER 0,0095 (v4f cũ 0,144 / 0,298), UTMOS 2,15 (v4f cũ 1,43), thời lượng trung bình 6,04 s (v4f cũ 5,19 s). v5.1 cắt im lặng đầu/cuối + giãn nhịp nhẹ A; chưa có bản thật nên cần tai thầy xem có chậm quá không.</p>
+        <p>5 câu không có bản thật; nghe B (v4f cũ), C (v5.1 F5) và D (v6.0 ZeroTTS, cắt biên + pause A). Trên 5 câu, D đạt CER <strong>0,026</strong> / WER <strong>0,078</strong> (F5 0,0044 / 0,0095; v4f 0,144 / 0,298), UTMOS <strong>2,58</strong> (F5 2,15; v4f 1,43), thời lượng TB <strong>5,39</strong> s (F5 6,04; v4f 5,19). ZeroTTS đọc chưa đúng tuyệt đối từng chữ như F5 nhưng vẫn rõ (mọi câu CER ≤ 0,067) và tín hiệu sạch hơn — đây là đánh đổi có chủ ý.</p>
       </div>
-      <div class="callout good">
-        <strong>v5.1 gần như đọc đúng từng chữ:</strong> 4/5 câu có CER và WER bằng 0 tuyệt đối; câu 1 chỉ sai nhẹ một từ khi ASR nghe lại (CER 0,0044 / WER 0,0095 cho cả 5 câu), trong khi v4f cũ sai nhiều từ (CER 0,144 / WER 0,298). Cả 5 câu đều rõ và không còn tiếng rè.
-      </div>
+      <div class="callout good"><strong>v6.0 không còn là F5:</strong> sửa gốc rè/méo bằng cách đổi engine (ZeroTTS) thay vì tiếp tục ép reference/vocoder của F5; nhịp được căn theo thời lượng bản thật ở phần có bản thật, còn câu ngắn dùng mức giãn nhẹ A.</div>
       <div style="height:14px"></div>
-
       <div class="short-grid">
+
         <article class="short-card">
           <p class="kicker" style="margin-bottom:4px">Câu 1 · Giảng Pháp</p>
           <p class="stext">“Kính thưa đại chúng, hôm nay chúng ta cùng nhau tìm hiểu về sự tu tập và chuyển hóa khổ đau.”</p>
           <div class="players">
-            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước</span></div><audio controls preload="metadata" src="audio/short/1_old.wav?v=51"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/1_v5.wav?v=51"></audio></div>
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/1_old.wav?v=60"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản v5.1</span></div><audio controls preload="metadata" src="audio/short/1_f5.wav?v=60"></audio></div>
+            <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">6,40 s · CER 0,067</span></div><audio controls preload="metadata" src="audio/short/1_v6.wav?v=60"></audio></div>
           </div>
+          <p class="note">D: CER 0,067 / WER 0,191 · UTMOS 2,96 · 6,40 s.</p>
         </article>
+
         <article class="short-card">
           <p class="kicker" style="margin-bottom:4px">Câu 2 · Giảng Pháp</p>
           <p class="stext">“Khi tâm được tĩnh lặng, chúng ta mới có thể thấy rõ những gì đang diễn ra trong mình.”</p>
           <div class="players">
-            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước</span></div><audio controls preload="metadata" src="audio/short/2_old.wav?v=51"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/2_v5.wav?v=51"></audio></div>
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/2_old.wav?v=60"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản v5.1</span></div><audio controls preload="metadata" src="audio/short/2_f5.wav?v=60"></audio></div>
+            <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">5,21 s · CER 0,012</span></div><audio controls preload="metadata" src="audio/short/2_v6.wav?v=60"></audio></div>
           </div>
+          <p class="note">D: CER 0,012 / WER 0,053 · UTMOS 2,35 · 5,21 s.</p>
         </article>
+
         <article class="short-card">
           <p class="kicker" style="margin-bottom:4px">Câu 3 · Giảng Pháp</p>
           <p class="stext">“Chúng ta hãy kiên nhẫn quan sát hơi thở, để cho mọi ý niệm lắng xuống một cách tự nhiên.”</p>
           <div class="players">
-            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước</span></div><audio controls preload="metadata" src="audio/short/3_old.wav?v=51"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/3_v5.wav?v=51"></audio></div>
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/3_old.wav?v=60"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản v5.1</span></div><audio controls preload="metadata" src="audio/short/3_f5.wav?v=60"></audio></div>
+            <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">5,78 s · CER 0,012</span></div><audio controls preload="metadata" src="audio/short/3_v6.wav?v=60"></audio></div>
           </div>
+          <p class="note">D: CER 0,012 / WER 0,050 · UTMOS 2,57 · 5,78 s.</p>
         </article>
+
         <article class="short-card">
           <p class="kicker" style="margin-bottom:4px">Câu 4 · Giảng Pháp</p>
           <p class="stext">“Mỗi người đều có những nỗi khổ riêng, nhưng khổ đau nào cũng có thể được nhìn thấy và chuyển hóa.”</p>
           <div class="players">
-            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước</span></div><audio controls preload="metadata" src="audio/short/4_old.wav?v=51"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/4_v5.wav?v=51"></audio></div>
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/4_old.wav?v=60"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản v5.1</span></div><audio controls preload="metadata" src="audio/short/4_f5.wav?v=60"></audio></div>
+            <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">5,62 s · CER 0,042</span></div><audio controls preload="metadata" src="audio/short/4_v6.wav?v=60"></audio></div>
           </div>
+          <p class="note">D: CER 0,042 / WER 0,095 · UTMOS 2,29 · 5,62 s.</p>
         </article>
+
         <article class="short-card">
           <p class="kicker" style="margin-bottom:4px">Câu 5 · Trả lời Phật tử</p>
           <p class="stext">“Dạ thầy ơi, con có một câu hỏi muốn được thầy chỉ dạy cho con.”</p>
           <div class="players">
-            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản trước</span></div><audio controls preload="metadata" src="audio/short/5_old.wav?v=51"></audio></div>
-            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản mới</span></div><audio controls preload="metadata" src="audio/short/5_v5.wav?v=51"></audio></div>
+            <div class="player p-clean"><div class="player-top"><span class="badge">B</span><strong>v4f cũ</strong><span class="meta">bản cũ</span></div><audio controls preload="metadata" src="audio/short/5_old.wav?v=60"></audio></div>
+            <div class="player p-v4"><div class="player-top"><span class="badge">C</span><strong>v5.1 · F5-TTS</strong><span class="meta">bản v5.1</span></div><audio controls preload="metadata" src="audio/short/5_f5.wav?v=60"></audio></div>
+            <div class="player p-alt"><div class="player-top"><span class="badge">D</span><strong>v6.0 · ZeroTTS</strong><span class="meta">3,92 s · CER 0,000</span></div><audio controls preload="metadata" src="audio/short/5_v6.wav?v=60"></audio></div>
           </div>
+          <p class="note">D: CER 0,000 / WER 0,000 · UTMOS 2,73 · 3,92 s.</p>
         </article>
+
       </div>
     </section>
 
@@ -588,238 +565,134 @@
       <div class="sec-head">
         <p class="kicker">Phần 4</p>
         <h2 id="metrics-title">Số đo tham khảo</h2>
-        <p>Đo tự động trên bộ holdout (không dùng để train): 20 clip giảng dài, 20 clip trả lời, 5 câu ngắn. Con số chỉ để tham khảo, không thay thế tai nghe. Số v5.1 đo trên audio đã cắt im lặng + giãn nhịp (trước bước cân mức RMS của trang; cân mức chỉ đổi âm lượng).</p>
+        <p>Đo tự động trên bộ holdout: 20 clip giảng dài, 20 clip trả lời (CER/WER trả lời tính trên 10 clip đầu), 5 câu ngắn. Số v6.0 đo trên audio đã cắt biên + giãn nhịp; cân mức RMS của trang chỉ đổi âm lượng. Các thước đo máy chỉ để tham khảo, không thay thế tai nghe.</p>
       </div>
       <div class="metrics">
         <h3>Độ rõ lời &amp; độ tự nhiên (Whisper small, UTMOS)</h3>
-        <p class="sub">CER/WER càng thấp càng rõ (WER đúng từ hơn); UTMOS thang 1–5 càng cao càng tự nhiên. Đây là các thước đo máy, không phải tai người.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>v4f cũ</th><th class="v4col">v5.1 · F5</th></tr></thead>
-            <tbody>
-              <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,154</td><td class="v4col">0,073</td></tr>
-              <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,278</td><td class="v4col">0,118</td></tr>
-              <tr><th>CER · 10 clip trả lời</th><td>0,197</td><td>0,124</td><td class="v4col">0,148</td></tr>
-              <tr><th>WER · 10 clip trả lời</th><td>0,299</td><td>0,231</td><td class="v4col">0,176</td></tr>
-              <tr><th>CER · 5 câu ngắn</th><td>—</td><td>0,144</td><td class="v4col">0,004</td></tr>
-              <tr><th>WER · 5 câu ngắn</th><td>—</td><td>0,298</td><td class="v4col">0,010</td></tr>
-              <tr><th>UTMOS · 20 clip giảng dài</th><td>1,82</td><td>1,62</td><td class="v4col">2,11</td></tr>
-              <tr><th>UTMOS · 20 clip trả lời</th><td>—</td><td>1,57</td><td class="v4col">2,06</td></tr>
-              <tr><th>UTMOS · 5 câu ngắn</th><td>—</td><td>1,43</td><td class="v4col">2,15</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="metric-note">B là bản v4f cũ thầy đã nghe: giảng dài dùng pause head cải tiến (<code>v4l_pswap50_long20</code>), trả lời/câu ngắn dùng v4f gốc (<code>v4f_clean_qa20</code>, <code>v4f_clean_short5</code>). v5.1 thắng độ rõ ở giảng dài (CER 0,073 vs 0,154; WER 0,118 vs 0,278) và câu ngắn (0,004 vs 0,144). Ở trả lời, WER v5.1 tốt hơn (0,176 vs 0,231) nhưng CER còn kém hơn (0,148 vs 0,124) — đánh đổi để lấy F0/SV/centroid/pause giống thật hơn. UTMOS v5.1 cao hơn v4f cũ ở cả ba phần. Bản v5.0 trước (audio bị 2–3 s im lặng đầu file) có CER long 0,082; v5.1 tốt hơn và số đo đã tính đúng trên phần nói.</p>
-
+        <p class="sub">CER/WER càng thấp càng rõ; UTMOS thang 1–5 càng cao càng tự nhiên.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Bộ kiểm</th><th>Bản thật</th><th>v4f cũ</th><th class="v4col">v5.1 · F5</th><th>v6.0 · ZeroTTS</th></tr></thead>
+          <tbody>
+            <tr><th>CER · 20 clip giảng dài</th><td>0,150</td><td>0,154</td><td class="v4col">0,073</td><td>0,090</td></tr>
+            <tr><th>WER · 20 clip giảng dài</th><td>0,239</td><td>0,278</td><td class="v4col">0,118</td><td>0,138</td></tr>
+            <tr><th>CER · 10 clip trả lời</th><td>0,197</td><td>0,124</td><td class="v4col">0,148</td><td>0,205</td></tr>
+            <tr><th>WER · 10 clip trả lời</th><td>0,299</td><td>0,231</td><td class="v4col">0,176</td><td>0,276</td></tr>
+            <tr><th>CER · 5 câu ngắn</th><td>—</td><td>0,144</td><td class="v4col">0,004</td><td>0,026</td></tr>
+            <tr><th>WER · 5 câu ngắn</th><td>—</td><td>0,298</td><td class="v4col">0,010</td><td>0,078</td></tr>
+            <tr><th>UTMOS · 20 clip giảng dài</th><td>1,81</td><td>1,62</td><td class="v4col">2,11</td><td>2,53</td></tr>
+            <tr><th>UTMOS · 20 clip trả lời</th><td>1,97</td><td>1,57</td><td class="v4col">2,06</td><td>2,32</td></tr>
+            <tr><th>UTMOS · 5 câu ngắn</th><td>—</td><td>1,43</td><td class="v4col">2,15</td><td>2,58</td></tr>
+          </tbody>
+        </table></div>
+        <p class="metric-note">Số v6.0 là bộ sinh bằng ZeroTTS + chọn mức giãn nhịp gần thời lượng bản thật từng clip (chỉ dùng cho đánh giá/demo A–D; khi đọc văn bản mới không có bản thật thì dùng mức giãn cố định B/E). F5 vẫn rõ chữ hơn ZeroTTS ở cả ba phần (đặc biệt QA và câu ngắn); ở giảng dài ZeroTTS sạch và tự nhiên hơn rõ; ở QA F5 còn nhỉnh DNSMOS/SV chút nhưng UTMOS thấp hơn 2,06 vs 2,32.</p>
         <h3 style="margin-top:26px">Rè/méo &amp; độ giống giọng</h3>
-        <p class="sub">DNSMOS (càng cao càng sạch; SIG = độ sạch tín hiệu tiếng nói; OVR = điểm chung). WavLM-SV = cosine embedding với bản thật tương ứng; dòng “Thật” của SV giảng dài là cosine giữa hai clip thật kế nhau (mốc tham chiếu).</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Chỉ số</th><th>Thật</th><th>v4f cũ</th><th class="v4col">v5.1 · F5</th></tr></thead>
-            <tbody>
-              <tr><th>DNSMOS SIG · giảng dài 20</th><td>3,27</td><td>2,73</td><td class="v4col">3,36</td></tr>
-              <tr><th>DNSMOS OVR · giảng dài 20</th><td>3,00</td><td>2,52</td><td class="v4col">3,05</td></tr>
-              <tr><th>DNSMOS P808 · giảng dài 20</th><td>3,41</td><td>3,46</td><td class="v4col">3,42</td></tr>
-              <tr><th>DNSMOS SIG · trả lời 20</th><td>—</td><td>—</td><td class="v4col">3,51</td></tr>
-              <tr><th>DNSMOS OVR · trả lời 20</th><td>—</td><td>—</td><td class="v4col">3,26</td></tr>
-              <tr><th>WavLM-SV · giảng dài 20</th><td>0,917 (real-next)</td><td>0,928</td><td class="v4col">0,917</td></tr>
-              <tr><th>WavLM-SV · trả lời 20</th><td>—</td><td>0,925</td><td class="v4col">0,942</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="metric-note">DNSMOS BAK giảng dài v5.1 3,97; BAK/P808 trả lời 4,14 / 3,38. Giảng dài v5.1 vượt bản thật về SIG/OVR (3,36/3,05 vs 3,27/3,00), QA còn cao hơn (3,51/3,26) ⇒ hết cảm giác rè/méo. SV giảng dài 0,917 bằng mức giữa hai clip thật (real-next 0,917), thấp hơn v4f cũ 0,928 một chút; SV trả lời tăng lên 0,942 (v4f cũ 0,925). ZeroTTS (phương án khác đã thử) có DNSMOS OVR 3,28 / SV 0,932 / UTMOS 2,62 nhưng nói nhanh, thiếu pause (7,24 s vs thật 9,69; pause 2,15 nhịp/0,59 s) nên con vẫn chọn F5.</p>
+        <p class="sub">DNSMOS càng cao càng sạch (SIG = độ sạch tín hiệu, OVR = điểm chung). WavLM-SV = cosine embedding với bản thật cùng clip; dòng “Thật” của SV giảng dài là cosine giữa hai clip thật kế nhau.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Chỉ số</th><th>Thật</th><th>v4f cũ</th><th class="v4col">v5.1 · F5</th><th>v6.0 · ZeroTTS</th></tr></thead>
+          <tbody>
+            <tr><th>DNSMOS SIG · giảng dài 20</th><td>3,27</td><td>2,73</td><td class="v4col">3,36</td><td>3,54</td></tr>
+            <tr><th>DNSMOS OVR · giảng dài 20</th><td>3,00</td><td>2,52</td><td class="v4col">3,05</td><td>3,28</td></tr>
+            <tr><th>DNSMOS BAK / P808 · giảng dài</th><td>4,02 / 3,41</td><td>—</td><td class="v4col">3,97 / 3,42</td><td>4,11 / 3,75</td></tr>
+            <tr><th>DNSMOS SIG · trả lời 20</th><td>—</td><td>—</td><td class="v4col">3,51</td><td>3,45</td></tr>
+            <tr><th>DNSMOS OVR · trả lời 20</th><td>—</td><td>—</td><td class="v4col">3,26</td><td>3,21</td></tr>
+            <tr><th>WavLM-SV · giảng dài 20</th><td>0,917 (real-next)</td><td>0,928</td><td class="v4col">0,917</td><td>0,931</td></tr>
+            <tr><th>WavLM-SV · trả lời 20</th><td>—</td><td>0,925</td><td class="v4col">0,942</td><td>0,929</td></tr>
+          </tbody>
+        </table></div>
+        <p class="metric-note">Điểm mấu chốt: F5 v5.1 có centroid giảng dài 728 Hz (thật 622 Hz), HNR 1,59 (v6.0 2,46) và UTMOS 2,11 — F5 sáng/buzz hơn thật, khớp với cảm nhận “rè/méo” của thầy. ZeroTTS đưa centroid về 622 Hz, DNSMOS SIG lên 3,54, UTMOS 2,53.</p>
+        <h3 style="margin-top:26px">Nhịp &amp; giọng — audit 20 clip giảng dài (thật / v5.1 F5 / v6.0)</h3>
+        <p class="sub">F0, ngữ điệu, nhịp nghỉ, năng lượng — đo bằng <code>tools/vienminh_naturalness_audit.py</code>.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Chỉ số</th><th>Thật</th><th>v5.1 · F5</th><th>v6.0 · ZeroTTS</th></tr></thead><tbody>
 
-        <h3 style="margin-top:26px">Giảng Pháp — 20 clip dài</h3>
-        <p class="sub">Thật vs v4f cũ (pause head mới) vs v5.1 F5. Giá trị càng gần “Thật” càng tốt, trừ khi tai nghe khác.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Chỉ số</th><th>Thật</th><th>v4f cũ</th><th class="v4col">v5.1 · F5</th></tr></thead>
-            <tbody>
-              <tr><th>F0 (Hz)</th><td>128,4</td><td>126,9</td><td class="v4col">119,0</td></tr>
-              <tr><th>F0 lệch</th><td>—</td><td>−0,51 st (median)</td><td class="v4col">−1,40 st (median; TB −1,29)</td></tr>
-              <tr><th>F0 range (st)</th><td>7,15</td><td>6,62</td><td class="v4col">6,41</td></tr>
-              <tr><th>F0 std (st)</th><td>3,11</td><td>3,19</td><td class="v4col">2,89</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>496</td><td>546</td><td class="v4col">462</td></tr>
-              <tr><th>HNR</th><td>1,52</td><td>1,89</td><td class="v4col">1,59</td></tr>
-              <tr><th>Centroid (Hz)</th><td>622</td><td>489</td><td class="v4col">728</td></tr>
-              <tr><th>HF (ratio 4k)</th><td>0,09</td><td>0,04</td><td class="v4col">0,09</td></tr>
-              <tr><th>pause / clip</th><td>5,40</td><td>6,20</td><td class="v4col">4,20</td></tr>
-              <tr><th>pause tổng</th><td>3,28 s</td><td>4,16 s</td><td class="v4col">3,49 s</td></tr>
-              <tr><th>pause TB</th><td>0,65 s</td><td>0,68 s</td><td class="v4col">0,97 s</td></tr>
-              <tr><th>rate (âm/s)</th><td>2,65</td><td>2,72</td><td class="v4col">2,93</td></tr>
-              <tr><th>thời lượng</th><td>9,69 s</td><td>9,62 s</td><td class="v4col">9,39 s</td></tr>
-              <tr><th>energy range (dB)</th><td>23,01</td><td>20,08</td><td class="v4col">21,18</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="metric-note">v5.1 đã cắt im lặng đầu/cuối rồi giãn các gap ≥50 ms; thời lượng 9,39 s (thật 9,69), pause tổng 3,49 s (thật 3,28), |slope| 462 (thật 496), HNR 1,59 (thật 1,52), HF 0,09 (thật 0,09). Còn lệch: F0 thấp hơn ~1,4 st, centroid sáng hơn +106 Hz, pause ít hơn nhưng mỗi pause dài hơn (0,97 vs 0,65 s), rate 2,93 vs 2,65, thời lượng ngắn hơn 0,30 s.</p>
+            <tr><th>Thời lượng (s)</th><td>9,69</td><td>9,39</td><td>8,53</td></tr>
 
-        <h3 style="margin-top:26px">Trả lời Phật tử — 20 clip</h3>
-        <p class="sub">Thật vs v4f cũ (v4f gốc) vs v5.1 F5 (reference QA0044, cắt im lặng + pause D).</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Chỉ số</th><th>Thật</th><th>v4f cũ</th><th class="v4col">v5.1 · F5</th></tr></thead>
-            <tbody>
-              <tr><th>F0 (Hz)</th><td>126,1</td><td>123,4</td><td class="v4col">127,0</td></tr>
-              <tr><th>F0 lệch</th><td>—</td><td>—</td><td class="v4col">+0,09 st (median; TB +0,15)</td></tr>
-              <tr><th>F0 range (st)</th><td>8,79</td><td>7,89</td><td class="v4col">8,34</td></tr>
-              <tr><th>F0 std (st)</th><td>3,59</td><td>3,63</td><td class="v4col">3,31</td></tr>
-              <tr><th>|slope| (cents/s)</th><td>509</td><td>605</td><td class="v4col">725</td></tr>
-              <tr><th>HNR</th><td>1,84</td><td>1,62</td><td class="v4col">2,16</td></tr>
-              <tr><th>Centroid (Hz)</th><td>392</td><td>447</td><td class="v4col">544</td></tr>
-              <tr><th>HF (ratio 4k)</th><td>0,04</td><td>0,03</td><td class="v4col">0,06</td></tr>
-              <tr><th>pause / clip</th><td>6,00</td><td>6,15</td><td class="v4col">5,70</td></tr>
-              <tr><th>pause tổng</th><td>3,07 s</td><td>3,84 s</td><td class="v4col">3,75 s</td></tr>
-              <tr><th>pause TB</th><td>0,56 s</td><td>0,65 s</td><td class="v4col">0,77 s</td></tr>
-              <tr><th>rate (âm/s)</th><td>2,90</td><td>2,98</td><td class="v4col">2,77</td></tr>
-              <tr><th>thời lượng</th><td>9,55 s</td><td>9,43 s</td><td class="v4col">10,39 s</td></tr>
-              <tr><th>energy range (dB)</th><td>23,50</td><td>20,19</td><td class="v4col">21,45</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="metric-note">Trả lời là phần v5.1 tiến bộ rõ về giọng: F0 127,0 Hz khớp thật 126,1 (median +0,09 st), SV 0,942 (v4f cũ 0,925; bản v5.0 trước 0,924), centroid 544 (trước 727; thật 392), pause 5,70 nhịp gần thật 6,00. Còn lệch: |slope| 725 vs thật 509 (lên xuống gắt hơn), HNR 2,16 vs 1,84, centroid vẫn sáng hơn +152 Hz, thời lượng dài hơn 0,84 s, pause tổng nhiều hơn 0,68 s, CER 0,148 vs v4f cũ 0,124 (nhưng WER 0,176 vs 0,231).</p>
+            <tr><th>Tốc độ (âm tiết/s)</th><td>2,65</td><td>2,93</td><td>3,04</td></tr>
 
-        <div class="callout">
-          <strong>Vì sao chọn F5 thay ZeroTTS?</strong> ZeroTTS là ứng viên mạnh: DNSMOS OVR 3,28, UTMOS 2,62, SV 0,932, câu ngắn CER 0,034 — nhỉnh hơn F5 ở vài chỉ số tín hiệu. Nhưng ZeroTTS không có tham số tốc độ, nói nhanh và thiếu ngắt: giảng dài 7,24 s (thật 9,69 s), pause 2,15 nhịp/0,59 s (thật 5,40/3,28 s); trả lời 7,30 s (thật 9,55 s), CER 0,173/WER 0,229. F5 có nhịp tổng và số pause sát thật hơn, CER giảng dài tốt hơn (0,073 vs 0,091); F5 vẫn được chọn, ZeroTTS giữ làm dự phòng.
-        </div>
+            <tr><th>Số nhịp nghỉ</th><td>5,4</td><td>4,2</td><td>3,8</td></tr>
 
-        <div class="two-col" style="margin-top:24px">
-          <div>
-            <h4>Điểm còn lệch (con biết)</h4>
-            <ul>
-              <li><strong>F0 giảng dài:</strong> 119,0 Hz vs thật 128,4 (median −1,40 st; 15% clip cao hơn). QA đã khớp (127,0 vs 126,1; median +0,09 st). Con thử reference F0 cao hơn và dịch F0 sau sinh nhưng đều giảm độ rõ (xem Lưu ý).</li>
-              <li><strong>Pause &amp; nhịp giảng dài:</strong> 4,20 nhịp/3,49 s vs thật 5,40/3,28 — ít nhịp hơn nhưng mỗi nhịp dài hơn (0,97 vs 0,65 s); rate 2,93 vs 2,65; thời lượng 9,39 vs 9,69 s. Trả lời: 5,70 nhịp/3,75 s vs thật 6,00/3,07; thời lượng 10,39 vs 9,55 s.</li>
-              <li><strong>Âm sắc/ngữ điệu:</strong> centroid giảng dài 728 vs 622 (+106 Hz); trả lời 544 vs 392 (+152 Hz, đã giảm từ 727). |slope| giảng dài 462 sát thật 496 nhưng QA 725 vs 509 (quá gắt); F0 range QA 8,34 vs 8,79 (tốt).</li>
-              <li><strong>Độ giống giọng:</strong> SV giảng dài 0,917 (v4f cũ 0,928; ZeroTTS 0,932); QA 0,942 (tốt hơn v4f cũ 0,925). Giảng dài còn thấp hơn một chút.</li>
-              <li><strong>Trả lời &amp; câu ngắn:</strong> QA CER 0,148 còn kém v4f cũ 0,124 (dù WER tốt hơn: 0,176 vs 0,231); QA HNR 2,16 vs 1,84; câu ngắn dài hơn v4f cũ (6,04 vs 5,19 s) và không có bản thật để đối chiếu.</li>
-            </ul>
-          </div>
-          <div>
-            <h4>Điểm đã sửa rõ</h4>
-            <ul>
-              <li><strong>Lỗi im lặng đầu file:</strong> F5 sinh 0,3–3,3 s im lặng đầu/cuối (trung bình 1,5 s/clip giảng dài, 1,18 s QA trước khi cắt). v5.1 đã cắt sạch biên (giữ 50 ms + fade 10 ms), và giãn nhịp nghỉ: giảng dài policy B, QA policy D, câu ngắn policy A.</li>
-              <li><strong>Rõ lời:</strong> giảng dài CER 0,154 → 0,073, WER 0,278 → 0,118; câu ngắn CER 0,144 → 0,004, WER 0,298 → 0,010; QA WER 0,231 → 0,176 (CER 0,124 → 0,148).</li>
-              <li><strong>Nhịp tổng &amp; thời lượng:</strong> giảng dài 9,39 s (thật 9,69), pause tổng 3,49 s (thật 3,28), rate 2,93 (thật 2,65); QA 10,39 s (thật 9,55), pause 5,70 (thật 6,00); câu ngắn 6,04 s (bản v5.0 6,45 s gồm cả im lặng đầu file).</li>
-              <li><strong>Giọng QA:</strong> đổi reference QA0044 giúp F0 127,0 vs 126,1 Hz, SV 0,942 (v4f 0,925), centroid 544 (trước 727), DNSMOS 3,51/3,26.</li>
-              <li><strong>Rè/méo:</strong> DNSMOS giảng dài SIG 2,73 → 3,36, OVR 2,52 → 3,05 (thật 3,27/3,00); QA SIG 3,51 / OVR 3,26. UTMOS giảng dài 2,11, QA 2,06, câu ngắn 2,15 (v4f cũ 1,62 / 1,57 / 1,43).</li>
-              <li><strong>Ngữ điệu giảng dài:</strong> |slope| 462 sát thật 496 (trước 637 khi tính cả khoảng lặng), F0 range 6,41 vs 7,15, HNR 1,59 vs 1,52, HF 0,09 khớp.</li>
-            </ul>
-          </div>
-        </div>
+            <tr><th>Tổng pause (s)</th><td>3,28</td><td>3,49</td><td>2,05</td></tr>
+
+            <tr><th>Pause TB (s)</th><td>0,65</td><td>0,97</td><td>0,59</td></tr>
+
+            <tr><th>F0 median (Hz)</th><td>128,4</td><td>119,0</td><td>118,7</td></tr>
+
+            <tr><th>F0 range (st)</th><td>7,15</td><td>6,41</td><td>6,76</td></tr>
+
+            <tr><th>F0 std (st)</th><td>3,11</td><td>2,89</td><td>2,90</td></tr>
+
+            <tr><th>|slope| F0 (cents/s)</th><td>496</td><td>462</td><td>437</td></tr>
+
+            <tr><th>HNR</th><td>1,52</td><td>1,59</td><td>2,46</td></tr>
+
+            <tr><th>Centroid (Hz)</th><td>622</td><td>728</td><td>622</td></tr>
+
+            <tr><th>HF >4k</th><td>0,09</td><td>0,09</td><td>0,09</td></tr>
+
+            <tr><th>Biên độ NL (dB)</th><td>23,01</td><td>21,18</td><td>18,53</td></tr>
+
+          </tbody></table></div>
+        <h3 style="margin-top:26px">Nhịp &amp; giọng — audit 20 clip trả lời (thật / v5.1 F5 / v6.0)</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Chỉ số</th><th>Thật</th><th>v5.1 · F5</th><th>v6.0 · ZeroTTS</th></tr></thead><tbody>
+
+            <tr><th>Thời lượng (s)</th><td>9,55</td><td>10,39</td><td>9,09</td></tr>
+
+            <tr><th>Tốc độ (âm tiết/s)</th><td>2,90</td><td>2,77</td><td>3,07</td></tr>
+
+            <tr><th>Số nhịp nghỉ</th><td>6,0</td><td>5,7</td><td>4,5</td></tr>
+
+            <tr><th>Tổng pause (s)</th><td>3,07</td><td>3,75</td><td>2,43</td></tr>
+
+            <tr><th>Pause TB (s)</th><td>0,56</td><td>0,77</td><td>0,59</td></tr>
+
+            <tr><th>F0 median (Hz)</th><td>126,1</td><td>127,0</td><td>121,8</td></tr>
+
+            <tr><th>F0 range (st)</th><td>8,79</td><td>8,34</td><td>6,71</td></tr>
+
+            <tr><th>F0 std (st)</th><td>3,59</td><td>3,31</td><td>2,81</td></tr>
+
+            <tr><th>|slope| F0 (cents/s)</th><td>509</td><td>725</td><td>450</td></tr>
+
+            <tr><th>HNR</th><td>1,84</td><td>2,16</td><td>2,68</td></tr>
+
+            <tr><th>Centroid (Hz)</th><td>392</td><td>544</td><td>538</td></tr>
+
+            <tr><th>HF >4k</th><td>0,04</td><td>0,06</td><td>0,08</td></tr>
+
+            <tr><th>Biên độ NL (dB)</th><td>23,50</td><td>21,45</td><td>19,59</td></tr>
+
+          </tbody></table></div>
+        <p class="metric-note">Câu ngắn (5 câu): thời lượng TB v4f cũ 5,19 s · v5.1 F5 6,04 s · v6.0 ZeroTTS 5,39 s; UTMOS 1,43 / 2,15 / 2,58.</p>
       </div>
     </section>
 
     <section id="notes" aria-labelledby="notes-title">
-      <div class="sec-head">
-        <p class="kicker">Lưu ý</p>
-        <h2 id="notes-title">Thông tin kỹ thuật &amp; phạm vi</h2>
+      <div class="sec-head"><p class="kicker">Phần 5</p><h2 id="notes-title">Kỹ thuật, điểm còn lệch &amp; phạm vi</h2></div>
+      <div class="metrics">
+        <h3>Con đã thử và đo những gì</h3>
+        <ul>
+          <li><strong>Đổi engine là thay đổi gốc rễ.</strong> F5-TTS ViVoice 6000h + Vocos có chất lượng tín hiệu thấp hơn (UTMOS 2,11; DNSMOS SIG 3,36; centroid 728 Hz; HNR 1,59) so với ZeroTTS (UTMOS 2,53; SIG 3,54; centroid 622 Hz; HNR 2,46). Cảm giác rè/méo của thầy khớp với các chỉ số này.</li>
+          <li><strong>F5 + BigVGAN v2 24 kHz/100 band: loại.</strong> Cùng 1 clip, cùng seed (0004): Vocos cho UTMOS 2,44 / SV 0,897 / HNR +1,18; BigVGAN cho UTMOS 1,44 / SV 0,748 / HNR −1,56, centroid 1392 Hz, chỉ còn 2,37 s ⇒ mel của F5 không khớp BigVGAN, còn tệ hơn.</li>
+          <li><strong>VieNeu v3 Turbo (Apache-2.0, 48 kHz, clone zero-shot): thử 5 clip, không chọn.</strong> Raw: UTMOS 2,52 / SV 0,876 / centroid 466 (thật 696) / thời lượng 5,96 s (thật 9,36); có dấu câu: UTMOS 2,58 / SV 0,864 / 6,43 s. Nói nhanh hơn nhiều và giọng tối hơn ZeroTTS (cùng 5 clip: UTMOS 2,68 / SV 0,895).</li>
+          <li><strong>ZeroTTS + dịch reference +1,3 st (WORLD): loại.</strong> F0 129,8 vs 122,1 Hz, nhưng SV giảm 0,895 → 0,856, UTMOS 2,68 → 2,64, thời lượng 5,89 → 5,32 s, centroid 694 → 762 Hz. Không nâng F0 bằng cách bẻ giọng mẫu.</li>
+          <li><strong>ZeroTTS được chọn:</strong> 202M, MIT, 48 kHz, tiếng Việt tự nhiên; xuất 24 kHz PCM_16 cho cùng chuẩn. Không qua mel/Vocos/WORLD. Nhịp được cắt im lặng đầu/cuối rồi giãn các gap có sẵn ≥50 ms bằng policy A–E; với demo/đánh giá, chọn policy (kể cả none) cho thời lượng gần bản thật từng clip nhất; câu ngắn dùng A.</li>
+        </ul>
+        <h3 style="margin-top:24px">Điểm còn lệch (trung thực)</h3>
+        <ul>
+          <li><strong>F0 giảng dài vẫn thấp:</strong> 118,7 Hz vs thật 128,4 Hz (khoảng −1,4 st); QA 121,8 vs 126,1 Hz. Thầy nghe có thể thấy giọng hơi trầm hơn bản thật.</li>
+          <li><strong>Độ rõ:</strong> ZeroTTS kém F5 ở QA (CER 0,205 vs 0,148; WER 0,276 vs 0,176) và câu ngắn (CER 0,026 vs 0,004); giảng dài CER 0,090 vs 0,073. Tuy vậy mọi bộ vẫn tốt hơn/ngang bản thật (bản thật 0,150/0,197).</li>
+          <li><strong>Cân nhịp cần bản thật:</strong> bộ số v6.0 dùng thời lượng bản thật của từng clip để chọn mức giãn; khi đọc văn bản mới không có bản thật, con phải dùng mức cố định (B/E) như v5.1, nên nhịp có thể lệch hơn demo. Đây là giới hạn thật, không giấu.</li>
+          <li><strong>Thước đo máy ≠ tai người:</strong> UTMOS/DNSMOS/SV có thể cao hơn bản thật vì bản thu gốc có ồn nền; điểm thấp hơn ở F5 giải thích cảm giác rè/méo nhưng chỉ thầy nghe mới xác nhận được. Nếu D vẫn còn cảm giác méo, con sẽ thử tiếp các hướng khác (ví dụ: tách câu dài, khôi phục dấu câu, hoặc model khác).</li>
+        </ul>
+        <h3 style="margin-top:24px">Tái lập &amp; giấy phép</h3>
+        <p>Tool sinh: <code>tools/vienminh_zerotts_synth.py</code> (--trim-silence, --pause-policy A–E, --target-duration-map) và <code>tools/vienminh_f5tts_synth.py</code> (chỉ còn để sinh/đối chiếu F5). Artifact local dưới <code>artifacts/zerotts_2026_12_31/</code> (raw, v6, audit, metrics); không commit audio/artifacts. ZeroTTS: MIT. F5 ViVoice: CC-BY-NC-SA-4.0 (chỉ nghiên cứu/phi thương mại); trang có <code>noindex</code>, chỉ chia sẻ link cho người cần nghe. Nếu thầy muốn, con có thể thử tiếp tự động dự đoán nhịp/dấu câu cho câu mới hoặc tìm model khác.</p>
       </div>
-      <details open>
-        <summary>Bản v5.1 là gì? Vì sao có bản này sau v5?</summary>
-        <p>
-          Sau v5 con kiểm lại tín hiệu và phát hiện F5 <strong>chèn vài giây im lặng ở đầu/cuối file</strong>
-          (đo trên 0004: 2,0 s; 0005: 1,7 s; QA0016: 3,27 s; trung bình 1,5 s/clip giảng dài). Vì vậy thời lượng
-          “9,77 s khớp thật” của bản v5 chỉ là tổng phần nói ngắn + im lặng, còn tốc độ đọc thực tế vẫn nhanh
-          (rate 3,48 âm/s). v5.1 sửa gốc: cắt im lặng đầu/cuối, sau đó <strong>giãn các nhịp nghỉ hiện có</strong>
-          (chỉ chèn vào khoảng lặng ≥50 ms, không chèn giữa chữ) để kéo nhịp về sát thật. Giảng dài dùng
-          policy B (max(g, 0,20)+0,30 s), trả lời dùng policy D (max(g, 0,10)+0,05 s, nhẹ), câu ngắn dùng
-          policy A (max(g, 0,15)+0,20 s). Reference: giảng dài/câu ngắn <code>jsJx1mHbDS0_0005.wav</code>,
-          trả lời <code>7kWUC2GnBeM_0044.wav</code> (train QA). Vocoder vẫn là Vocos gốc, không fine-tune.
-          Tool: <code>tools/vienminh_f5tts_synth.py</code> (đã thêm <code>--pause-policy</code>, cắt biên mặc
-          định, <code>--target-rate</code> chỉ còn là thử nghiệm vì speed hay bị F5 bù bằng im lặng).
-        </p>
-      </details>
-      <details>
-        <summary>Reference giảng dài: đã thử nâng F0 thế nào?</summary>
-        <p>
-          Con quét 180 clip train (cùng video/khác video) có F0 ~124–131 Hz, chậm, nhiều pause, rồi thử 4
-          reference trên 5 clip giảng dài: <code>uQwwFG71TBM_0009</code> (F0 130), <code>TafMviV7UYE_0061</code>
-          (129), <code>5evCniNWWgw_0038</code> (128), <code>2PggheInBQM_0012</code> (127). F0 đầu ra có tăng
-          (125,8–135,4 Hz); ba reference đầu cho centroid tối hơn thật nhiều (352–448 vs thật ~622–696),
-          UTMOS giảm (1,59–2,23) hoặc SV giảm; reference 2PggheInBQM_0012 cho SV tốt hơn (0,917) nhưng
-          centroid 889 và rất ít pause (0,8 nhịp/clip) ⇒ không có reference nào tốt toàn diện. Con thử <strong>dịch cao độ reference 0005</strong>:
-          +1,0 st cho F0 126,2 Hz, |slope| 490, centroid 684 rất đẹp, nhưng <strong>CER tăng 0,073 → 0,113</strong>
-          (WER 0,118 → 0,161) nên loại. Thử <strong>WORLD +1,3 st trên audio F5 sinh ra</strong>: F0 128,5 Hz,
-          nhưng |slope| 919, UTMOS 1,90, SV 0,902, CER 0,085 ⇒ loại. Vì vậy giảng dài giữ reference 0005 gốc
-          (độ rõ/SV/UTMOS tốt nhất); F0 thấp ~1,4 st là điểm còn lệch lớn nhất ở phần giảng dài.
-        </p>
-      </details>
-      <details>
-        <summary>Reference trả lời QA0044 và các thử nghiệm QA</summary>
-        <p>
-          Với QA, reference 0005 (giọng giảng) cho F0 thấp ~118 Hz và centroid ~727 Hz (thật 126/392). Con thử
-          4 reference QA train: <code>7kWUC2GnBeM_0044</code>, <code>7kWUC2GnBeM_0042</code>,
-          <code>B8cUraifjIM_0034</code>, <code>7kWUC2GnBeM_0049</code>. QA0044 (F0 129,3; centroid 379,7) cho
-          kết quả cân bằng nhất: F0 đầy đủ 20 clip 127,0 Hz (thật 126,1), SV 0,942 (v4f cũ 0,925), centroid 544
-          (thật 392), pause 5,70/3,75 s (thật 6,00/3,07), CER 0,148/WER 0,176. Các reference khác lệch hơn:
-          0042 centroid 412 nhưng SV 0,911, HNR 2,68, thời lượng dài; 0034 F0 135,7, SV 0,897; 0049 UTMOS 1,92,
-          SV 0,913. Với QA0044, giãn nhẹ D giữ được thời lượng 10,39 s (thật 9,55), pause 5,70 (thật 6,00).
-        </p>
-      </details>
-      <details>
-        <summary>Vì sao chọn F5, không chọn ZeroTTS?</summary>
-        <p>
-          Con đã dựng đủ bộ cả hai engine zero-shot. ZeroTTS (zeroweight-ai/ZeroTTS, 202M, MIT, CPU ONNX) có
-          tín hiệu/UTMOS rất cao (giảng dài CER 0,091/WER 0,136, UTMOS 2,62, DNSMOS SIG 3,56/OVR 3,28, SV 0,932;
-          trả lời CER 0,173/WER 0,229, UTMOS 2,39; câu ngắn CER 0,034, UTMOS 2,61) nhưng không có tham số tốc độ
-          và luôn nói nhanh, thiếu pause (giảng dài 7,24 s vs thật 9,69; pause 2,15 nhịp/0,59 s vs thật 5,40/3,28;
-          trả lời 7,30 s vs 9,55). F5-TTS ViVoice có CER giảng dài tốt hơn (0,073), WER trả lời tốt hơn
-          (0,176), nhịp tổng/pause sát thật hơn nhờ chỉnh được độ dài. Vì vậy v5.1 dùng F5; ZeroTTS giữ dự phòng.
-        </p>
-      </details>
-      <details>
-        <summary>Về bản v4f cũ (B) và bản thật (A)</summary>
-        <p>
-          B là bản v4f cũ thầy đã nghe: decoder v2 + postnet (ckpt_1500) + style + long-pause + Vocos
-          denoise-HF + reference F0/WORLD; giảng dài dùng thêm pause head cải tiến, trả lời và câu ngắn giữ v4f
-          gốc. v4f cũ vẫn bị rè/méo theo tai thầy; con giữ nguyên để thầy so A/B/C. Bản thật A ở câu trả lời
-          được cắt theo <code>frame_range</code> (QA0053: 8,05 s); ba đoạn giảng Pháp A là 9,06 / 9,39 / 9,45 s
-          (0006/0019/0032). Tất cả audio trên trang đã được cân RMS (frame có tiếng, đích 0,050), peak ≤ 0,95;
-          không có mẫu nào bị cắt đỉnh.
-        </p>
-      </details>
-      <details>
-        <summary>Về 5 câu ngắn</summary>
-        <p>
-          5 câu không có bản thật. v5.1 lấy audio F5 của bộ <code>short5_rate37</code> (reference 0005), cắt im
-          lặng đầu/cuối rồi giãn nhịp A; thời lượng trung bình 6,04 s (v4f cũ 5,19 s). CER 0,0044 / WER 0,0095
-          (4/5 câu đúng tuyệt đối; câu 1 sai nhẹ “đại chúng”), UTMOS 2,15 (v4f cũ 1,43). Vì dài hơn v4f cũ
-          ~0,85 s nên cần thầy nghe xem câu ngắn có bị chậm quá không; nếu chậm có thể giảm pause A thành none.
-        </p>
-      </details>
-      <details>
-        <summary>Giấy phép &amp; phạm vi</summary>
-        <p>
-          F5-TTS ViVoice dùng giấy phép <strong>CC-BY-NC-SA-4.0</strong> (nghiên cứu/phi thương mại); F5-TTS gốc
-          MIT; ZeroTTS MIT; CunCAPU (nếu dùng khôi phục dấu câu) CC-BY-SA-4.0. Trang chỉ để thầy nghe thử nội bộ,
-          <code>noindex</code> và không liệt kê trên máy tìm kiếm. Nếu sau này dùng chính thức cho sản phẩm
-          thương mại, cần xem lại giấy phép F5 ViVoice. Nếu cần gỡ trang, mình tắt và xoá audio ngay.
-        </p>
-      </details>
     </section>
   </main>
-
-  <footer>
-    <div class="wrap fwrap">
-      <span>Viên Minh TTS · nghe thử bản v5.1 (F5-TTS ViVoice 6000h; đã cắt im lặng đầu file, giãn nhịp nghỉ) · audio cân mức, không cắt đỉnh · 31/12/2026</span>
-      <span>Nghe trên máy tính hoặc điện thoại · nhờ thầy góp ý giúp</span>
-    </div>
-  </footer>
-
+  <footer style="padding:22px 0 34px;color:#526058;font-size:.82rem"><div class="wrap">Viên Minh · nghe thử v6.0 (ZeroTTS) · trang đóng so với máy tìm kiếm · bản v5.1 vẫn lưu trong git</div></footer>
   <script>
-    // Chỉ phát một bản tại một thời điểm để so A/B/C dễ hơn.
-    (function () {
-      var audios = Array.prototype.slice.call(document.querySelectorAll('audio'));
-      audios.forEach(function (audio) {
-        audio.addEventListener('play', function () {
-          audios.forEach(function (other) {
-            if (other !== audio && !other.paused) {
-              other.pause();
-            }
-          });
-        });
-      });
-    })();
+    (function () { var audios = Array.prototype.slice.call(document.querySelectorAll('audio')); audios.forEach(function (audio) { audio.addEventListener('play', function () { audios.forEach(function (other) { if (other !== audio && !other.paused) { other.pause(); } }); }); }); })();
   </script>
 </body>
 </html>

@@ -14,7 +14,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(_ROOT / "tools"))
 
-from vienminh_zerotts_synth import _load_rows, _resample_down
+from vienminh_zerotts_synth import _choose_pause_policy, _load_rows, _resample_down
 
 
 def test_load_rows_bo_dong_trong_va_gioi_han(tmp_path):
@@ -44,6 +44,24 @@ def test_resample_cung_tan_so_tra_nguyen_ban():
     assert _resample_down(x, 24000, 24000) is x
 
 
+def test_chon_pause_gan_thoi_luong_dich_nhat():
+    sr = 24000
+    t = np.arange(sr) // 2 / sr
+    speech = (0.3 * np.sin(2 * np.pi * 150 * t)).astype(np.float32)
+    x = np.concatenate([speech, np.zeros(int(0.15 * sr), dtype=np.float32), speech])
+    base = len(x) / sr
+    # Đích ngắn hơn raw ⇒ không giãn
+    _y, policy, added, _gaps = _choose_pause_policy(x, sr, base - 0.1, ["D", "B", "E"])
+    assert policy == "none" and added == 0.0
+    # Đích dài hơn ⇒ chọn mức giãn cho gần đích
+    y, policy, added, _gaps = _choose_pause_policy(x, sr, base + 0.4, ["D", "B", "E"])
+    assert policy != "none" and added > 0
+    assert abs(len(y) / sr - len(x) / sr - added) < 1e-3
+    # Đích dài hơn E vẫn chọn E (mức mạnh nhất)
+    _y, policy, _added, _gaps = _choose_pause_policy(x, sr, base + 10.0, ["D", "B", "E"])
+    assert policy == "E"
+
+
 def test_help_khong_can_import_zerotts():
     res = subprocess.run(
         [sys.executable, str(_ROOT / "tools/vienminh_zerotts_synth.py"), "--help"],
@@ -52,3 +70,6 @@ def test_help_khong_can_import_zerotts():
     assert res.returncode == 0
     assert "--reference" in res.stdout
     assert "--voice-name" in res.stdout
+    assert "--trim-silence" in res.stdout
+    assert "--pause-policy" in res.stdout
+    assert "--target-duration-map" in res.stdout
