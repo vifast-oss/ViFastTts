@@ -2235,3 +2235,104 @@ README/stage/page/docs. Không đụng 5 config untracked của thầy. `bash -n
 deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch; ruff các file Python thay đổi
 sạch (không có file Python repo nào đổi trong vòng này); **full pytest 3069 passed, 24 skipped**
 (155,43 s).
+
+### 9.33 OmniVoice 775M (v6.7, 01/01/2027): engine mới E thử nghiệm, full20 + cổng bảo vệ
+
+**Bối cảnh.** Thầy vẫn thấy bản mới có vẻ hơi rè/méo. Vòng 10 thử hướng mới: OmniVoice — model
+Qwen3-0.6B diffusion-LM, 775M, 24 kHz, zero-shot voice cloning (`splendor1811/omnivoice-vietnamese`,
+fine-tune tiếng Việt trên Dolly-Audio 1000 h, ref 3–10 s). Mục tiêu là đi vào gốc tiếng rè/méo bằng
+một engine khác hẳn ZeroTTS (ZeroTTS 202M non-autoregressive), chứ không chỉ chọn seed/align thêm.
+
+**Cấu hình E:** reference `ref_long_0027.wav` (8,01 s, F0 131,7 Hz) cho giảng dài; `ref_qa_0020.wav`
+(9,37 s, F0 126,4 Hz) cho trả lời QA và 5 câu ngắn. `num_step=64`, `guidance_scale=1.5`,
+`position_temperature=5.0`, `t_shift=0.1`, `<|denoise|>` bật, `duration` = độ dài thật
+(`frame_range*256/24000`, scale 1,0), float16 trên MPS (load CPU rồi `.to('mps')` vì load thẳng MPS
+segfault trên máy này). Tool đã promote: `tools/vienminh_omnivoice_synth.py`.
+
+**Pilot 5 clip (để chọn cấu hình, không phải kết luận).** Trên LS5 first5, incumbent v6.4 đạt UTMOS
+2,685 / SV 0,908 / CER 0,0593; các OmniVoice s32 raw/dur: 2,650/0,910 và 2,579/0,913; s32 g2.5
+2,467/0,928; ref0032 2,497/0,925; s64 2,612/0,907, CER 0,0100; s64 seed0+scale1,15 2,642/0,916;
+s64 p-temp1 2,709/0,901; s64 p-temp3 2,657/0,919; s64 g1.5 **2,794/0,896**, CER 0,0172; s64
+no-denoise 2,594/0,905. Trên QA5: s32 raw 2,739/0,955, CER 0,1214; s32 dur 2,696/0,962, CER
+0,0712; s64 2,787/0,964, CER 0,1364; s64 g1.5 **2,790/0,968**, CER 0,0870; ref0057 2,707/0,942;
+p-temp1 2,707/0,960; g2.5 2,666/0,968. Chọn **s64 + g1.5** vì cân bằng UTMOS/CER/SV, duration
+theo bản thật và timbre (không phải vì UTMOS QA vượt D). Lưu ý thứ tự s64/s32 trên QA đảo chiều
+về CER: OmniVoice stochastic theo vị trí; pilot nhỏ có thể lệch, phải chấm full20 và cổng.
+
+**Full20 — kết quả (trước cân mức trang; cân RMS 0,05 làm UTMOS/SV đổi <0,012 trong kiểm 5+5 clip).**
+
+| Bộ | Chỉ số | Thật | D v6.6 ZeroTTS | E v6.7 OmniVoice |
+|---|---|---:|---:|---:|
+| Giảng dài 20 | UTMOS | 1,81 | **2,6605** | 2,6158 |
+| | SV | — | **0,9433** | 0,9362 |
+| | CER / WER | 0,150 / 0,239 | 0,0608 / 0,0976 | **0,0332 / 0,0563** |
+| | F0 (Hz) | 128,43 | **128,90** | 127,00 |
+| | centroid (Hz) | 622,05 | 564,84 | **614,81** |
+| | HNR | 1,52 | 2,78 | **2,34** |
+| | \|slope\| F0 (cents/s) | 496,14 | **525,63** | 438,11 |
+| | thời lượng (s) | 9,69 | 8,71 | **8,78** |
+| | pause (số / tổng s) | 5,4 / 3,275 | 3,55 / 2,37 | **4,6 / 2,296** |
+| | DNSMOS SIG / OVR / BAK / P808 | — | 3,49/3,20/4,04/3,77 | **3,50/3,27/4,17/3,80** |
+| Trả lời QA 20 | UTMOS | 1,97 | **2,9732** | 2,7852 |
+| | SV | — | 0,9515 | **0,9580** |
+| | CER / WER | 0,197 / 0,299 (10 clip) | 0,0849 / 0,1178 | **0,0690 / 0,0934** |
+| | F0 (Hz) | 126,06 | 118,51 | 118,36 |
+| | centroid (Hz) | 392,46 | 365,54 | 362,90 |
+| | HNR | 1,84 | 2,41 | 2,58 |
+| | \|slope\| F0 | 508,92 | 573,90 | **464,03** |
+| | thời lượng (s) | 9,55 | 8,26 | **9,37** |
+| | pause (số / tổng s) | 6,0 / 3,066 | 3,95 / 1,89 | **4,55 / 2,376** |
+| | DNSMOS SIG / OVR / BAK / P808 | — | 3,55/3,29/4,11/3,87 | **3,56/3,32/4,15/3,89** |
+| 5 câu ngắn | CER / WER | — | 0,0265 / 0,0777 | **0,0080 / 0,0334** |
+| | UTMOS | — | 2,581 | **2,599** |
+| | DNSMOS SIG / OVR / BAK / P808 | — | 3,49/3,21/4,06/3,81 | **3,51/3,26/4,13/3,81** |
+
+Câu ngắn không có bản thật; SV tham khảo so với ref QA0020: E 0,909 vs D 0,929 (không phải SV theo đích).
+
+**Cổng bảo vệ (cùng ngưỡng v6.6, không nới).** Long20: chỉ **2/20 clip qua** (0014, 0024); số clip
+trượt theo cổng: UTMOS 10, F0 8, SV 6, duration 4, centroid 3, CER 2. QA20: **2/20 qua** (0120, 0152);
+UTMOS 15, CER 6, F0 5, centroid 3, SV 1. Vì vậy **không thay D**: tổng thể long nhích nhẹ UTMOS/SV
+trong ngưỡng nhưng per-clip không đủ nhất quán; QA UTMOS thấp hơn D 0,188 (15/20 trượt cổng), dù
+DNSMOS/CER/SV/nhịp tốt hơn. Đây là đánh đổi “UTMOS thấp vs DNSMOS/CER/nhịp/timbre tốt hơn” cần tai thầy.
+
+**Demo E (cùng 3 long 0017/0025/0032, 3 QA 0066/0068/0072, 5 câu ngắn).** Mỗi clip long/QA sinh thêm
+4 seed (100–400, g1.5/s64) rồi chọn best-of theo 6 tiêu chí CER/UTMOS/SV/F0/centroid/duration:
+long 0017→s300, 0025→s100, 0032→s200; QA 0066→s100, 0068→s100, 0072→s300. Câu ngắn dùng
+`short5_g15_s64_refqa_0020` (chưa chọn seed). Đây là best-of-N cho demo/eval, không phải bộ chọn tự
+động cho văn bản mới. Ref long0027/QA0020 nằm trong bộ eval (như high1/high2, QA mid trước đây).
+
+**Giấy phép.** Code GitHub OmniVoice Apache-2.0; model card `splendor1811/omnivoice-vietnamese` ghi
+Apache-2.0; nhưng dataset `dolly-vn/dolly-audio-1000h-vietnamese` là CC-BY-NC-SA-4.0 (nghiên cứu/phi
+thương mại). Chỉ đưa lên trang nghe thử nội bộ, chưa dùng thương mại; cần sự đồng ý của thầy cho
+việc nhân bản giọng nói.
+
+**Artifact chính:** `artifacts/omnivoice_2027_01_01/` (refs; pilot_*; full20_long_g15_s64_ref0027;
+full20_qa_g15_s64_ref0020; short5_g15_s64_refqa_0020; demo_long3_*/demo_qa3_* seed 100–400;
+v67_demo_long_selected; v67_demo_qa_selected). Thước đo trong `artifacts/zerotts_2026_12_31/`:
+`eval_omni_long20_g15.json`, `clarity_omni_long20_g15.json`, `v67_omni_long20_g15_audit.json`,
+`eval_omni_qa20_g15.json`, `clarity_omni_qa20_g15.json`, `v67_omni_qa20_g15_audit.json`,
+`clarity_omni_short5.json`, `eval_short_omni_perclip.json`, `eval_short_omni_proxies.json`,
+`dnsmos_omni_long20_g15.json`, `dnsmos_omni_qa20_g15.json`, `dnsmos_short_omni.json`,
+`eval_omni_demo_{long,qa}3_seeds.json`, `clarity_omni_demo_{long,qa}3_seeds.json`,
+`v67_demo_{long,qa}_seeds_audit_dns.json`, `v67_long_guard_input.json`, `v67_long_selected_plan.json`,
+`v67_long_guarded_report.json`, `v67_qa_guard_input.json`, `v67_qa_selected_plan.json`,
+`v67_qa_guarded_report.json`, `v67_e_demo_metrics.json`. Pilot/config cũ: `eval_omni_*_pilots*.json`,
+`clarity_omni_*_pilots*.json`, `dnsmos_omni_pilots.json`.
+
+**Minh bạch & giới hạn.** E chưa được tai thầy xác nhận; UTMOS QA thấp hơn D rõ rệt; một số clip E
+lệch F0/centroid lớn (0004 centroid 880 vs thật 670 Hz; 0017 slope 836 ở full20); OmniVoice nhạy
+reference/seed. Full20 E dùng một lần sinh ngẫu nhiên (không chọn seed), còn demo chọn seed — số demo
+và full20 có thể lệch. Chưa tối ưu reference/F0 cho QA; chưa fine-tune. D v6.6 giữ nguyên.
+
+
+**Trang & deploy v6.7 (01/01/2027 06:52:44 JST).** `deploy/vienminh_demo/index.html` (87.603 byte)
+dựng lại A–E; D giữ nguyên v6.6, E mới cho 3 long + 3 QA + 5 short; `stage_audio.sh` copy 50 WAV
+(39 cũ + 11 E), cân RMS 0,05, peak tối đa **0,6645**, 0 mẫu cắt đỉnh, site 20 MB. Backup
+`/tmp/vienminh-demo-before-20270101-065244.tgz` (10.556.229 byte ≈ 10,1 MB); container
+`vienminh-demo` healthy; `/healthz` ok; title v6.7; **52/52 file md5 khớp** local–live; **50/50 audio
+trả 200 `audio/wav`**; old paths 404; E paths 200; `index.html` local/live md5
+`1b9dd75475af9b1fae97733b24034ab4`; `X-Robots-Tag: noindex, nofollow`. Trang đang phát
+https://tts.vifast.org/vienminh-demo/?v=67 — chờ tai thầy nghe E so D/A. Kiểm tra: full pytest
+**3069 passed, 24 skipped** (155,59 s); `ruff check tools/vienminh_omnivoice_synth.py` sạch;
+`bash -n deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch. Không đụng 5 config
+untracked của thầy. **Chưa có tai thầy xác nhận E hết rè/méo; D chưa bị thay.**

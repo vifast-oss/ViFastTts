@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v6.6 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D: giảng dài v6.4, trả lời QA v6.4, câu ngắn v6.0.
+# Bản v6.7 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.6 (giảng dài v6.4, trả lời QA v6.4, câu ngắn v6.0) · E v6.7 OmniVoice (thử nghiệm).
+#   E: giảng dài/QA/câu ngắn dùng OmniVoice 775M fine-tune tiếng Việt (ref long0027 / QA0020, 64 bước, guidance 1,5,
+#   duration theo bản thật nếu có); demo dùng seed tốt nhất trong 100–400 cho 6 clip long/QA. Dataset Dolly-Audio
+#   CC-BY-NC-SA-4.0: chỉ thử nghiệm/phi thương mại.
 #   Long: demo 0017/0025/0032 (v6.4; 0017 đổi seed400, 0025 đổi seed300 high1 có cổng bảo vệ);
 #   QA: demo 0066 (giữ v6.2), 0068 (giữ v6.3) và demo mới 0072 (QA v6.4, temp0.7 seed0, nhịp thật 4/5);
 #   short: 5 câu giữ bản v6.0 (C = F5 v5.1, D = ZeroTTS).
@@ -25,6 +28,10 @@ F5_SHORT="$F5/short5_trim_pA"
 #    trả lời QA v6.4 ZeroTTS (nền QA v6.3 + thử cfg-scale 1.2 / temperature 0.7 trên QA20 seed0,
 #    cổng bảo vệ chọn 2/20 clip: 0016, 0072, cả hai temp0.7 seed0); câu ngắn giữ v6.0.
 Z="artifacts/zerotts_2026_12_31"
+O="artifacts/omnivoice_2027_01_01"
+O_LONG="$O/v67_demo_long_selected"
+O_QA="$O/v67_demo_qa_selected"
+O_SHORT="$O/short5_g15_s64_refqa_0020"
 Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0066/0068/0072 cắt đúng frame_range
 Z_LONG="$Z/v64_long20_selected"
 Z_QA="$Z/v64_qa20_final"
@@ -43,34 +50,39 @@ for pair in "0017 1" "0025 2" "0032 3"; do
   cp "$V4_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_old.wav"
   cp "$F5_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_f5.wav"
   cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v64.wav"
+  cp "$O_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_omni.wav"
 done
 
 cp "$Z_REAL/7kWUC2GnBeM_0066.wav" "$SITE/audio/qa/real.wav"
 cp "$V4_QA/7kWUC2GnBeM_0066.wav"  "$SITE/audio/qa/old.wav"
 cp "$F5_QA/7kWUC2GnBeM_0066.wav"  "$SITE/audio/qa/f5.wav"
 cp "$Z_QA/7kWUC2GnBeM_0066.wav"   "$SITE/audio/qa/v62.wav"
+cp "$O_QA/7kWUC2GnBeM_0066.wav"   "$SITE/audio/qa/omni.wav"
 
 # QA0068 mới ở QA v6.3: A thật, B v4f, C F5, D zero-shot seed500 + nhịp thật chọn 3/4.
 cp "$Z_REAL/7kWUC2GnBeM_0068.wav" "$SITE/audio/qa2/real.wav"
 cp "$V4_QA/7kWUC2GnBeM_0068.wav"  "$SITE/audio/qa2/old.wav"
 cp "$F5_QA/7kWUC2GnBeM_0068.wav"  "$SITE/audio/qa2/f5.wav"
 cp "$Z_QA/7kWUC2GnBeM_0068.wav"   "$SITE/audio/qa2/v63.wav"
+cp "$O_QA/7kWUC2GnBeM_0068.wav"   "$SITE/audio/qa2/omni.wav"
 
 # QA0072 mới ở QA v6.4: A thật, B v4f, C F5, D zero-shot temp0.7 seed0 + nhịp thật chọn 4/5.
 cp "$Z_REAL/7kWUC2GnBeM_0072.wav" "$SITE/audio/qa3/real.wav"
 cp "$V4_QA/7kWUC2GnBeM_0072.wav"  "$SITE/audio/qa3/old.wav"
 cp "$F5_QA/7kWUC2GnBeM_0072.wav"  "$SITE/audio/qa3/f5.wav"
 cp "$Z_QA/7kWUC2GnBeM_0072.wav"   "$SITE/audio/qa3/v64.wav"
+cp "$O_QA/7kWUC2GnBeM_0072.wav"   "$SITE/audio/qa3/omni.wav"
 
 for i in 0 1 2 3 4; do
   cp "$V4_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_old.wav"
   cp "$F5_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_f5.wav"
   cp "$Z_SHORT/text_$i.wav"  "$SITE/audio/short/$((i + 1))_v61.wav"
+  cp "$O_SHORT/text_$i.wav"  "$SITE/audio/short/$((i + 1))_omni.wav"
 done
 
 count=$(find "$SITE/audio" -type f -name '*.wav' | wc -l | tr -d ' ')
-if [ "$count" -ne 39 ]; then
-  echo "Thiếu audio: có $count / 39 file WAV" >&2
+if [ "$count" -ne 50 ]; then
+  echo "Thiếu audio: có $count / 50 file WAV" >&2
   exit 1
 fi
 

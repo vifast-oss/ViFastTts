@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.6 — ZeroTTS, trả lời QA v6.4 tinh chỉnh tham số có cổng bảo vệ
+# Trang nghe thử Viên Minh v6.7 — thêm E OmniVoice (thử nghiệm), D v6.6 ZeroTTS giữ nguyên
 
-Trang tĩnh để thầy nghe A/B/C/D qua internet: **https://tts.vifast.org/vienminh-demo/?v=66**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=67**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -8,10 +8,66 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `index.html` — trang nghe (self-contained CSS/JS, không gọi mạng ngoài).
 - `docker-compose.yml` + `nginx.conf` — container nginx join network `coolify`, router PathPrefix trên `jp`.
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
-  (audio không commit), kiểm đủ 39 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
+  (audio không commit), kiểm đủ 50 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
 
-## Bố cục v6.6 (01/01/2027)
+## Bố cục v6.7 (01/01/2027) — thêm E OmniVoice, D giữ nguyên v6.6
+
+v6.7 **không thay D v6.6** (giảng dài v6.4 · trả lời QA v6.4 · câu ngắn v6.0). Trang thêm **E · OmniVoice
+775M (thử nghiệm)** cho cùng 3 đoạn giảng dài, 3 câu trả lời và 5 câu ngắn, để thầy nghe so trực tiếp
+với D/A: mỗi cụm long/QA có 5 bản A–E, 5 câu ngắn có B–E. Tổng **50 WAV** (11 audio E mới).
+Link: **https://tts.vifast.org/vienminh-demo/?v=67**
+
+**Model & cấu hình E.** `splendor1811/omnivoice-vietnamese` — OmniVoice (Qwen3-0.6B diffusion LM),
+775M, 24 kHz, fine-tune tiếng Việt trên Dolly-Audio 1000 h; gốc từ `k2-fsa/OmniVoice`.
+Ref `ref_long_0027.wav` (8,01 s) cho giảng dài, `ref_qa_0020.wav` (9,37 s) cho QA và câu ngắn.
+`num_step=64`, `guidance_scale=1.5`, `position_temperature=5.0`, `t_shift=0.1`, `<|denoise|>` bật,
+`duration` theo bản thật (`frame_range*256/24000`, bỏ qua nếu không có frame_range như 5 câu ngắn),
+MPS float16 (load CPU rồi `.to('mps')` để tránh segfault). Tool: `tools/vienminh_omnivoice_synth.py`.
+
+**Full20 E (trước cân mức trang):**
+- Giảng dài: UTMOS **2,616** (D 2,661), SV **0,936** (D 0,943), CER **0,0332** / WER 0,0563 (D
+  0,0608 / 0,0976), F0 127,0 vs thật 128,4 Hz, centroid **614,8** vs thật 622,1 (D 564,8), HNR 2,34
+  (thật 1,52; D 2,78), |slope| 438 vs thật 496 (D 526), thời lượng 8,78 vs thật 9,69 s (D 8,71),
+  pause 4,6/2,30 s (D 3,55/2,37; thật 5,4/3,28), DNSMOS SIG/OVR/BAK/P808 **3,50/3,27/4,17/3,80**
+  (D 3,49/3,20/4,04/3,77).
+- Trả lời QA: UTMOS **2,785** (D 2,973 — thấp hơn 0,188), SV **0,958** (D 0,952), CER **0,0690** /
+  WER 0,0934 (D 0,0849 / 0,1178), F0 118,4 vs thật 126,1 Hz (D 118,5), centroid 362,9 vs thật 392,5
+  (D 365,5), |slope| **464** vs thật 509 (D 574), thời lượng **9,37** vs thật 9,55 s (D 8,26), pause
+  4,55/2,38 s (D 3,95/1,89; thật 6,0/3,07), DNSMOS SIG/OVR/BAK/P808 **3,56/3,32/4,15/3,89** (D
+  3,55/3,29/4,11/3,87).
+- 5 câu ngắn: CER **0,0080** / WER 0,0334 (D 0,0265 / 0,0777), UTMOS **2,599** (D 2,581), DNSMOS
+  SIG/OVR/BAK/P808 **3,51/3,26/4,13/3,81** (D 3,49/3,21/4,06/3,81). Không có bản thật; SV tham khảo
+  so ref QA0020: E 0,909 vs D 0,929 (không phải SV theo đích).
+- **Cổng bảo vệ** (cùng ngưỡng v6.6, không nới): chỉ **2/20 clip long qua** (0014, 0024; fail: UTMOS
+  10, F0 8, SV 6, duration 4, centroid 3, CER 2) và **2/20 QA qua** (0120, 0152; fail: UTMOS 15, CER
+  6, F0 5, centroid 3, SV 1). Vì vậy E là bản thử nghiệm, **D không đổi**; cần tai thầy quyết định
+  giữa UTMOS QA thấp hơn và DNSMOS/CER/SV/nhịp/timbre của E tốt hơn hoặc tương đương.
+
+**Demo E chọn seed.** Mỗi clip long/QA sinh thêm seed 100–400 (g1.5/s64), chọn best-of theo 6 tiêu
+chí CER/UTMOS/SV/F0/centroid/duration: long 0017→s300, 0025→s100, 0032→s200; QA 0066→s100,
+0068→s100, 0072→s300. Full20 E là một lần sinh ngẫu nhiên không chọn seed, nên số demo/full20 có thể
+lệch. Ref long0027/QA0020 nằm trong bộ eval tương ứng (minh bạch như high1/high2, QA mid trước đây).
+
+**Giấy phép.** Code GitHub OmniVoice Apache-2.0; model card fine-tune ghi Apache-2.0; dataset
+`dolly-vn/dolly-audio-1000h-vietnamese` là **CC-BY-NC-SA-4.0 (nghiên cứu/phi thương mại)**. E chỉ
+dùng nội bộ/nghe thử, không thương mại hóa khi chưa làm rõ quyền; cần sự đồng ý của thầy cho việc
+nhân bản giọng nói.
+
+**Artifact E:** `artifacts/omnivoice_2027_01_01/` (refs; pilot_*; full20_long_g15_s64_ref0027;
+full20_qa_g15_s64_ref0020; short5_g15_s64_refqa_0020; demo_long3_*/demo_qa3_* seed 100–400;
+v67_demo_long_selected; v67_demo_qa_selected). Đo trong `artifacts/zerotts_2026_12_31/`:
+`eval_omni_long20_g15.json`, `clarity_omni_long20_g15.json`, `v67_omni_long20_g15_audit.json`,
+`eval_omni_qa20_g15.json`, `clarity_omni_qa20_g15.json`, `v67_omni_qa20_g15_audit.json`,
+`clarity_omni_short5.json`, `eval_short_omni_perclip.json`, `eval_short_omni_proxies.json`,
+`dnsmos_omni_{long,qa}20_g15.json`, `dnsmos_short_omni.json`,
+`eval_omni_demo_{long,qa}3_seeds.json`, `clarity_omni_demo_{long,qa}3_seeds.json`,
+`v67_demo_{long,qa}_seeds_audit_dns.json`, `v67_e_demo_metrics.json`,
+`v67_{long,qa}_guard_input.json`, `v67_{long,qa}_selected_plan.json`, `v67_{long,qa}_guarded_report.json`.
+Chi tiết: `docs/VIENMINH_NATURAL_V3.md` mục 9.33.
+
+
+## Bố cục v6.6 (01/01/2027) — D vẫn giữ nguyên trong v6.7
 
 v6.6 **tinh chỉnh phần trả lời lên QA v6.4**: thử cfg-scale 1,2 và temperature 0,7 trên toàn QA20
 seed 0; qua cổng bảo vệ chỉ **2/20 clip đổi** (0016, 0072, đều temp0.7 seed0), 16 clip giữ v6.3 và
@@ -635,10 +691,10 @@ cd /Users/mps/dvchd/ViFastTts
 ./deploy/vienminh_demo/stage_audio.sh
 ```
 
-Script kiểm đủ **39 file WAV**, copy, rồi chạy
+Script kiểm đủ **50 file WAV** (39 cũ + 11 E), copy, rồi chạy
 `tools/vienminh_level_match.py --dir "$SITE/audio" --target-rms 0.05 --peak-ceiling 0.95`.
-Kiểm nhanh sau stage v6.6: 39 audio + index + robots = 41 file; tất cả 39 WAV 24 kHz mono;
-peak tối đa **0,6645**, 0 mẫu cắt đỉnh (QA0068 A thật có peak 0,665; QA0072 A thật 0,664).
+Kiểm nhanh sau stage v6.7: **50 audio + index + robots = 52 file**; tất cả 50 WAV 24 kHz mono;
+peak tối đa **0,6645**, 0 mẫu cắt đỉnh; site 20 MB.
 
 ## Deploy lên jp
 
@@ -658,18 +714,24 @@ Kiểm chứng:
 ```sh
 curl -fsS https://tts.vifast.org/vienminh-demo/healthz
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/long/1_v64.wav?v=66'
+  'https://tts.vifast.org/vienminh-demo/audio/long/1_v64.wav?v=67'
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/qa/v62.wav?v=66'
+  'https://tts.vifast.org/vienminh-demo/audio/long/1_omni.wav?v=67'
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/qa2/v63.wav?v=66'
+  'https://tts.vifast.org/vienminh-demo/audio/qa/omni.wav?v=67'
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/qa3/v64.wav?v=66'
+  'https://tts.vifast.org/vienminh-demo/audio/short/1_omni.wav?v=67'
+curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  'https://tts.vifast.org/vienminh-demo/audio/qa/v62.wav?v=67'
+curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  'https://tts.vifast.org/vienminh-demo/audio/qa2/v63.wav?v=67'
+curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  'https://tts.vifast.org/vienminh-demo/audio/qa3/v64.wav?v=67'
 curl -fsS -o /dev/null -w '%{http_code}\n' \
   'https://tts.vifast.org/vienminh-demo/audio/long/1_v63.wav'   # phải 404 sau v6.4
 curl -fsS -o /dev/null -w '%{http_code}\n' \
   'https://tts.vifast.org/vienminh-demo/audio/long/1_v61.wav'   # cũng phải 404
-curl -fsS 'https://tts.vifast.org/vienminh-demo/?v=66' | grep -F 'v6.6'
+curl -fsS 'https://tts.vifast.org/vienminh-demo/?v=67' | grep -F 'v6.7'
 ```
 
 Trang có `noindex`, `robots.txt` chặn và `X-Robots-Tag`; chỉ chia sẻ link cho người cần nghe.
@@ -682,6 +744,20 @@ denoise và F0 QA0068 trong index (không đổi audio) rồi rsync lại; **md5
 cuối `05fe6df15287c8a0a8cd68dc26cd827c`** (bản đầu `7fe2856ac26e41e51bf2c15ada4ac105`). Trang đang
 phát tại https://tts.vifast.org/vienminh-demo/?v=66, chờ thầy nghe A/B/C/D (nhất là QA0072 mới, so
 QA0066/QA0068, rồi giảng dài 0017/0025).
+
+Deploy v6.7 (01/01/2027 06:52:44 JST): backup `/tmp/vienminh-demo-before-20270101-065244.tgz`
+(10.556.229 byte ≈ 10,1 MB); container `vienminh-demo` healthy; `/healthz` ok; title v6.7;
+**52/52 file md5 khớp** local–live (index + robots + 50 WAV); **50/50 audio trả 200 `audio/wav`**;
+các đường cũ `audio/long/1_v63.wav`, `audio/long/1_v6.wav`, `audio/long/1_v61.wav`, `audio/qa/v61.wav`
+đều **404**; các đường E mới `audio/long/{1,2,3}_omni.wav`, `audio/qa{,2,3}/omni.wav`,
+`audio/short/{1..5}_omni.wav` trả **200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`; **md5
+`index.html` local/live `1b9dd75475af9b1fae97733b24034ab4`**. Trang đang phát v6.7 tại
+https://tts.vifast.org/vienminh-demo/?v=67 — chờ thầy nghe A/B/C/D/E, nhất là E ở 3 câu trả lời
+QA0066/QA0068/QA0072 và 3 đoạn giảng dài 0017/0025/0032, để quyết định có thay D hay không.
+
+**Kiểm tra v6.7:** full pytest **3069 passed, 24 skipped** (155,59 s); `ruff check
+tools/vienminh_omnivoice_synth.py` sạch; `bash -n deploy/vienminh_demo/stage_audio.sh` và
+`git diff --check` sạch; 50 WAV 24 kHz mono, 0 mẫu cắt đỉnh; không đụng 5 config untracked của thầy.
 
 **Kiểm tra v6.6:** full pytest **3069 passed, 24 skipped** (155,43 s); ruff các file Python thay đổi
 sạch (không có file Python repo nào đổi trong vòng này; toàn repo còn 40 lỗi cũ ngoài phạm vi);
