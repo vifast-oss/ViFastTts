@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.5 — ZeroTTS, trả lời QA v6.3 seed có cổng bảo vệ
+# Trang nghe thử Viên Minh v6.6 — ZeroTTS, trả lời QA v6.4 tinh chỉnh tham số có cổng bảo vệ
 
-Trang tĩnh để thầy nghe A/B/C/D qua internet: **https://tts.vifast.org/vienminh-demo/?v=65**
+Trang tĩnh để thầy nghe A/B/C/D qua internet: **https://tts.vifast.org/vienminh-demo/?v=66**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -8,16 +8,81 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `index.html` — trang nghe (self-contained CSS/JS, không gọi mạng ngoài).
 - `docker-compose.yml` + `nginx.conf` — container nginx join network `coolify`, router PathPrefix trên `jp`.
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
-  (audio không commit), kiểm đủ 35 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
+  (audio không commit), kiểm đủ 39 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
 
-## Bố cục v6.5 (01/01/2027)
+## Bố cục v6.6 (01/01/2027)
 
-v6.5 **chỉ nâng phần trả lời lên QA v6.3**: 4/20 clip đổi seed qua cổng bảo vệ, 16 clip giữ v6.2,
-và thêm demo **QA0068** để thầy nghe được clip vừa được thay. Giảng dài giữ nguyên v6.4, câu ngắn
-giữ nguyên v6.0. Ba phần trong một bản D: **giảng dài v6.4 · trả lời QA v6.3 · câu ngắn v6.0**.
+v6.6 **tinh chỉnh phần trả lời lên QA v6.4**: thử cfg-scale 1,2 và temperature 0,7 trên toàn QA20
+seed 0; qua cổng bảo vệ chỉ **2/20 clip đổi** (0016, 0072, đều temp0.7 seed0), 16 clip giữ v6.3 và
+QA0066/QA0068 giữ nguyên; thêm demo **QA0072**. Giảng dài giữ nguyên v6.4, câu ngắn giữ nguyên v6.0.
+Ba phần trong một bản D: **giảng dài v6.4 · trả lời QA v6.4 · câu ngắn v6.0**.
 
-### Phần trả lời QA v6.3 (thay trong v6.5)
+### Phần trả lời QA v6.4 (thay trong v6.6)
+
+Vòng này giữ reference QA mid `ref_qa_mid_0020_0057.wav` (0020+0057) và nền QA v6.3, thử **cfg-scale
+1,2** và **temperature 0,7** trên toàn QA20 seed 0 (sinh 24 kHz PCM_16 bằng
+`tools/vienminh_zerotts_synth.py`, căn nhịp thật bằng `tools/vienminh_pause_align.py` với Whisper
+base + trần 128 token).
+
+- **Pilot QA5 raw (chưa căn nhịp):** nền UTMOS 3,024 / SV 0,936 / CER 0,1011 / WER 0,1348 / F0
+  117,42 Hz / centroid 375,5 / HNR 2,33 / |slope| 113; **cfg1.2** 3,090 / 0,958 / 0,0978 / 0,1363 /
+  F0 116,91 / 425,5 / HNR 2,01 / |slope| 372; **temp0.7** 3,093 / 0,937 / **0,0790** / **0,1181** /
+  F0 **121,92** (thật 121,97) / 388,1 / HNR 2,33 / |slope| 577,5. temp0.6 CER 0,1286; temp0.9 0,1548;
+  cfg1.2+temp0.7 CER 0,1589 / WER 0,2149 (tương tác xấu); top-k 10 0,1177; reference QA mid30a/b
+  CER 0,1446/0,1604 ⇒ loại.
+- **Hướng khác đã thử, chưa dùng:** thêm hơi thở (aspiration noise) trên QA0066/0068 làm UTMOS
+  2,98→2,26/1,71/1,39, SV 0,956→0,889/0,873/0,859 ⇒ loại. Xuất 48 kHz không thêm năng lượng >12 kHz
+  (~1e-7), hạ về 24 kHz khớp bản 24 kHz (corr ~1,0) ⇒ giữ 24 kHz. Reference noisereduce 50% (long5)
+  UTMOS 2,58 nhưng lỗi F0 3,08 st ⇒ loại; pilot QA denoise mới sinh, **chưa chấm đầy đủ**. EQ
+  common/strong/long2/qa2/qa_soft gần như trung tính với UTMOS/SV (long common 2,689 / SV 0,907;
+  centroid 605→680, HNR 2,86→2,61) ⇒ chưa dùng; `qa_soft` chưa chấm UTMOS/SV.
+- **Toàn QA20 seed 0 sau căn nhịp:** cfg1.2 UTMOS **2,776** / SV 0,947 / CER20 0,1208 / WER20 0,1602;
+  temp0.7 **2,855** / 0,939 / 0,1063 / 0,1379 — cả hai đều kém nền QA v6.3 (UTMOS 2,9536 / SV
+  0,9516 / CER20 0,0848 / WER20 0,1178). Không thay cả bộ; dùng `tools/vienminh_select_guarded.py`
+  với **ngưỡng mặc định, không nới**: UTMOS ≥ −0,05; SV ≥ −0,02; CER ≤ +0,02; lỗi F0 ≤ +0,5 st;
+  lỗi log-centroid ≤ +0,20; lỗi thời lượng ≤ +0,5 s; rồi xếp hạng 6 tiêu chí. Bảng chọn
+  `v64_qa_guard_input.json`: 20 clip, **42 ứng viên** (20 temp0.7 seed0 align, 20 cfg1.2 seed0
+  align, thêm 2 bản demo seed gốc temp0.7 cho 0066/0068). **Kết quả: 2/20 clip đổi, cả hai đều
+  temp0.7 seed0; cfg1.2 không thắng clip nào** (chỉ qua cổng ở 0072 rồi thua tie-break UTMOS).
+  16 clip giữ v6.3; QA0066/QA0068 giữ nguyên.
+
+| Clip | Bản v6.3 (nền) | **QA v6.4 (chọn)** | Thay đổi chính |
+|---|---|---|---|
+| **0016** | seed 200, 3,81 s | **temp0.7 seed0, 4,19 s (thật 7,21)** | UTMOS 3,13→**3,23**; SV 0,948→0,931 (trong ngưỡng −0,02); CER 0 giữ; lỗi F0 1,11→**0,04 st**; log-centroid 0,27→0,11; duration 3,81→4,19 s; \|slope\| 2737→806 (thật 782) |
+| **0072** | seed 0, 7,92 s | **temp0.7 seed0, 7,89 s (thật 9,28)** | UTMOS 2,65→**2,95**; SV 0,908→**0,923**; lỗi F0 1,26→**0,23 st**; CER 0,078 / WER 0,083 giữ; \|slope\| 328→208; centroid 419→**334** (thật 397) — tối hơn, xa thật hơn; pause 4/5 |
+
+**Demo giữ nguyên:**
+- **QA0066 (v6.2)**: temp0.7 seed0 có CER 0,053 (tốt hơn 0,115) nhưng SV **0,921 vs 0,961** nên
+  trượt cổng SV; cfg1.2 trượt UTMOS/F0/thời lượng; temp0.7 seed200 trượt CER/F0/thời lượng.
+- **QA0068 (QA v6.3)**: temp0.7 seed0 UTMOS 3,03 vs 3,09 và CER 0,026 vs 0 nên trượt UTMOS/CER;
+  cfg1.2 (UTMOS 2,84) và temp0.7 seed500 (UTMOS 2,79) trượt UTMOS.
+
+**Số đo QA20 cuối QA v6.4 (trước cân mức trang):** UTMOS **2,9732** (v6.3 2,9536); SV **0,9515**
+(v6.3 0,9516); CER20 **0,0849** (median 0,0831) / WER20 **0,1178** (median 0,1111); CER10 0,0787 /
+WER10 0,1050; DNSMOS OVRL/SIG/BAK/P808 **3,2946 / 3,5499 / 4,1054 / 3,8688** (v6.3 3,2925 / 3,5529 /
+4,0984 / 3,8674); F0 **118,514 vs thật 126,057 Hz** (v6.3 117,832; vẫn thấp ~1,1 st); centroid
+**365,54 vs thật 392,46** (không đổi); HNR 2,408 vs 1,84; **|slope| 573,90 vs thật 508,92**
+(v6.3 676,41 — giảm ~102,5 nhưng còn cao hơn thật ~65); thời lượng **8,261 vs thật 9,552 s**
+(v6.3 8,244; vẫn ngắn ~1,29 s); pause **3,95 nhịp / 1,893 s / 0,470** vs thật 6,00 / 3,066 / 0,555;
+tốc độ 3,41 vs thật 2,90 âm tiết/s. **Đây là tiến bộ nhỏ (2/20 clip), không phải vượt toàn bộ.**
+
+**Pilot giảng dài cho vòng sau (chưa deploy):** 5 clip long đầu, reference high1: nền UTMOS 2,707 /
+SV 0,881 / lỗi F0 1,664 st / centroid 533; reference high1 dài 30 s (0025+0032+0027) UTMOS **2,924** /
+SV 0,899 / lỗi F0 1,080 / centroid 636 (thật 696); cfg1.2 UTMOS 2,754 / SV **0,908** / lỗi F0 1,360 /
+centroid 649. Mới chấm UTMOS/SV/audit, chưa CER; hướng vòng 10 là thử high1 dài 30 s (có thể kèm
+cfg1.2) rồi chấm CER/clarity trước khi qua cổng bảo vệ.
+
+**Artifact QA v6.4:** `v64_qa_cfg12_seed0[_align]`, `v64_qa_temp07_seed0[_align]`,
+`v64_qa_temp07_seed200_0066[_align]`, `v64_qa_temp07_seed500_0068[_align]`,
+`v64_qa_temp07_demo_best_align`, `eval_v64_qa_temp07.json`, `clarity_v64_qa_temp07.json`,
+`eval_v64_qa_cfg12.json`, `clarity_v64_qa_cfg12.json`, `eval_v64_qa_demo_extra.json`,
+`clarity_v64_qa_demo_extra.json`, `v64_qa_guard_input.json`, `qa_v64_selected_plan.json`,
+`v64_qa_guarded_report.json`, `v64_qa20_final/` (+ `pause_align_summary.json`, `build_notes.json`),
+`v64_qa_metrics.json`, `v64_qa_dnsmos.json`, `v64_qa_audit.json`, `v64_qa_clarity20.json`,
+`demo_v6_real/7kWUC2GnBeM_0072.wav`; chi tiết đầy đủ ở docs 9.32.
+
+### Phần trả lời QA v6.3 (lịch sử v6.5, nền của QA v6.4)
 
 QA v6.2 chọn seed theo CER/UTMOS/SV nhưng chưa có cổng thời lượng/nhịp, nên vài clip lệch nặng:
 0016 chỉ 3,81 s (thật 7,21), 0103 5,56 s (thật 11,07), 0131 CER 0,210, 0159 F0 111,1 vs thật
@@ -75,10 +140,10 @@ Chọn + trộn: `v63_qa_guard_input.json` (20 clip, 85 ứng viên), `qa_v63_se
 `v63_qa_metrics.json`, `v63_qa_dnsmos.json`, `v63_qa_audit.json`, `v63_qa_clarity20.json` (set `v63`).
 Chi tiết từng ứng viên và luật cổng: docs 9.31.
 
-### Nền giảng dài v6.4 (giữ nguyên trong v6.5)
+### Nền giảng dài v6.4 (giữ nguyên trong v6.6)
 
 v6.4 thử thêm seed 100–500 cho giảng dài và chỉ đổi 0017, 0025 sau cổng bảo vệ; 18 clip còn lại giữ
-v6.3. Trong v6.5 phần này giữ nguyên. Chi tiết:
+v6.3. Trong v6.6 phần này giữ nguyên. Chi tiết:
 
 Nền v6.3 chọn từng clip giữa ba bộ reference ZeroTTS:
 
@@ -143,9 +208,9 @@ chính giọng thật của nó làm reference (demo 0025 và 0032 nằm trong h
 reference đều cần bản thật/clip mẫu. Luật cổng bảo vệ + xếp hạng seed nằm trong repo:
 `tools/vienminh_select_guarded.py` (12 test).
 
-### Phần trả lời v6.2 (nền QA, giữ nguyên trong QA v6.3)
+### Phần trả lời v6.2 (nền QA, giữ nguyên trong QA v6.3/v6.4)
 
-Mục này ghi lại nền QA v6.2; QA v6.3 giữ reference mid và thay 4/20 clip như mục trên.
+Mục này ghi lại nền QA v6.2; QA v6.3 giữ reference mid và thay 4/20 clip; QA v6.4 giữ nguyên nền v6.3.
 
 Trên 5 clip QA đầu, seed 0, reference **mid = ghép QA0020 + QA0057** (`ref_qa_mid_0020_0057.wav`,
 19,63 s, F0 mean 130,4 Hz, voice `thay_qa_mid`) cho CER 0,101 / UTMOS 3,02 / SV 0,936 / centroid
@@ -168,25 +233,27 @@ Kết quả QA20 v6.2 cuối (trước cân mức trang):
 
 ### Câu ngắn v6.0 (giữ nguyên)
 
-CER 0,0265 / WER 0,0777; UTMOS 2,5811; TB 5,39 s. Không đổi qua v6.1–v6.5.
+CER 0,0265 / WER 0,0777; UTMOS 2,5811; TB 5,39 s. Không đổi qua v6.1–v6.6.
 
 ### Audio trên trang
 
 | Thư mục audio | Nguồn local |
 |---|---|
 | `audio/long/{1,2,3}_{real,old,f5,v64}.wav` | clip 0017, 0025, 0032; real: `artifacts/zerotts_2026_12_31/demo_v6_real/…`; old: `v4l_pswap50_long20/…`; f5: `artifacts/f5tts_2026_12_31/long20_trim_pB/…`; **v64**: `artifacts/zerotts_2026_12_31/v64_long20_selected/…` (0017 seed400, 0025 seed300, 0032 giữ v6.3) |
-| `audio/qa/{real,old,f5,v62}.wav` | clip 0066 (giữ v6.2); real: `demo_v6_real/7kWUC2GnBeM_0066.wav`; old: `v4f_clean_qa20/…`; f5: `qa20_q0044_trim_D/…`; v62: `v63_qa20_final/7kWUC2GnBeM_0066.wav` (trùng md5 bản v6.2, seed 200, ref mid, nhịp thật 3/3) |
-| `audio/qa2/{real,old,f5,v63}.wav` | clip 0068 mới (QA v6.3); real: `demo_v6_real/7kWUC2GnBeM_0068.wav` (cắt frame_range `[0,1138]`, 12,13 s); old: `v4f_clean_qa20/…`; f5: `qa20_q0044_trim_D/…`; v63: `v63_qa20_final/7kWUC2GnBeM_0068.wav` (seed 500, ref mid, nhịp thật chọn 3/4) |
+| `audio/qa/{real,old,f5,v62}.wav` | clip 0066 (giữ v6.2); real: `demo_v6_real/7kWUC2GnBeM_0066.wav`; old: `v4f_clean_qa20/…`; f5: `qa20_q0044_trim_D/…`; v62: `v64_qa20_final/7kWUC2GnBeM_0066.wav` (trùng md5 bản v6.2, seed 200, ref mid, nhịp thật 3/3) |
+| `audio/qa2/{real,old,f5,v63}.wav` | clip 0068 mới (QA v6.3); real: `demo_v6_real/7kWUC2GnBeM_0068.wav` (cắt frame_range `[0,1138]`, 12,13 s); old: `v4f_clean_qa20/…`; f5: `qa20_q0044_trim_D/…`; v63: `v64_qa20_final/7kWUC2GnBeM_0068.wav` (seed 500, ref mid, nhịp thật chọn 3/4) |
+| `audio/qa3/{real,old,f5,v64}.wav` | clip 0072 mới (QA v6.4); real: `demo_v6_real/7kWUC2GnBeM_0072.wav` (cắt frame_range `[3,873]`, 9,278 s, peak 0,4109); old: `v4f_clean_qa20/…`; f5: `qa20_q0044_trim_D/…`; **v64**: `v64_qa20_final/7kWUC2GnBeM_0072.wav` (temp0.7 seed0, ref mid, nhịp thật chọn 4/5) |
 | `audio/short/{1..5}_{old,f5,v61}.wav` | old: `v4f_clean_short5/text_*.wav`; f5: `short5_trim_pA/text_*.wav`; v61 (thực chất là bản v6.0): `v6_short5_A/text_*.wav` |
 
-Trang dùng `?v=65` cho mọi audio để tránh cache trình duyệt. QA0066 vẫn tên `v62.wav`; QA0068 mới
-ở `audio/qa2/v63.wav`; long vẫn `_v64.wav`; short vẫn `_v61.wav` (nội dung v6.0 không đổi). Các
-đường cũ `audio/long/*_v63.wav` vẫn 404; `audio/qa/v62.wav` và `audio/qa2/*` đều 200.
+Trang dùng `?v=66` cho mọi audio để tránh cache trình duyệt. QA0066 vẫn tên `v62.wav`; QA0068 giữ
+`audio/qa2/v63.wav`; QA0072 mới ở `audio/qa3/v64.wav`; long vẫn `_v64.wav`; short vẫn `_v61.wav`
+(nội dung v6.0 không đổi). Các đường cũ `audio/long/*_v63.wav` vẫn 404; `audio/qa/v62.wav`,
+`audio/qa2/*` và `audio/qa3/*` đều 200.
 
-### Demo v6.5
+### Demo v6.6
 
 Các bảng full-set là 20 clip giảng dài / 20 clip trả lời / 5 câu ngắn chạy hàng loạt; giảng dài
-chọn per-clip giữa 3 bộ, QA chọn seed/nhịp. Ba đoạn giảng và hai câu trả lời là clip demo chọn vì
+chọn per-clip giữa 3 bộ, QA chọn seed/nhịp. Ba đoạn giảng và ba câu trả lời là clip demo chọn vì
 chất lượng/nhịp — không phải một bộ duy nhất.
 
 - **Giảng dài** (`v64_long20_selected/`, cả ba demo đều nguồn high1):
@@ -196,14 +263,19 @@ chất lượng/nhịp — không phải một bộ duy nhất.
     centroid 488 vs thật 507; nhịp chọn 4/4. F5: CER 0,054, UTMOS 2,26. Reference high1 chứa 0025.
   - `0032` (seed 0): 8,96 s (thật 9,45); CER 0,035 / WER 0,074; UTMOS 2,81; SV 0,969; F0 132,6 vs thật 132,6 Hz;
     centroid 671 vs thật 666; nhịp chọn 6/6. F5: CER 0,026, UTMOS 2,22. Reference high1 chứa 0032.
-- **Trả lời QA0066, giữ v6.2** (`v63_qa20_final/7kWUC2GnBeM_0066.wav`, seed 200, ref mid, pause 3/3): 9,01 s
+- **Trả lời QA0066, giữ v6.2** (`v64_qa20_final/7kWUC2GnBeM_0066.wav`, seed 200, ref mid, pause 3/3): 9,01 s
   (thật 8,41); CER 0,115 / WER 0,148; UTMOS 2,87; SV 0,961; F0 130,7 vs 142,3 Hz; centroid 333 vs
   425 Hz; pause 3/2,38 s (thật 3/2,40 s). Clip 0066 không nằm trong reference QA mid.
-- **Trả lời QA0068, mới QA v6.3** (`v63_qa20_final/7kWUC2GnBeM_0068.wav`, seed 500, ref mid, pause 3/4):
+- **Trả lời QA0068, mới QA v6.3 (giữ nguyên ở QA v6.4)** (`v64_qa20_final/7kWUC2GnBeM_0068.wav`, seed 500, ref mid, pause 3/4):
   12,51 s (thật 12,13); CER 0,000 / WER 0,000; UTMOS 3,09; SV 0,950; F0 119,8 vs 125,5 Hz; centroid
   320 vs 385 Hz; pause thực đo 5 nhịp/2,56 s (thật 4/2,44 s), nhịp thật chọn 3/4; |slope| 332 vs 95.
   So v6.2: UTMOS 2,85→3,09, F0 117,8→119,8 Hz, centroid 307→320 Hz, 13,95→12,51 s. Lưu ý F0 vẫn
   thấp hơn thật ~0,8 st và centroid vẫn tối hơn ~64 Hz — cải thiện có kiểm soát, không phải khớp tuyệt đối.
+- **Trả lời QA0072, mới QA v6.4** (`v64_qa20_final/7kWUC2GnBeM_0072.wav`, temp0.7 seed0, ref mid, pause 4/5):
+  7,89 s (thật 9,28); CER 0,078 / WER 0,083; UTMOS **2,95**; SV **0,923**; F0 **117,5 vs 119,1 Hz**
+  (lỗi F0 1,26→0,23 st so v6.3); |slope| 208 vs thật 284 (v6.3 328); pause thực đo 4 nhịp/2,46 s
+  (thật 6/3,25 s). Đánh đổi: centroid **334 vs 397 Hz** (v6.3 419 Hz) — tối hơn và xa bản thật hơn.
+  So v6.3: UTMOS 2,65→2,95, SV 0,908→0,923; CER giữ 0,078.
 - **Câu ngắn** (`v6_short5_A/`): thời lượng 6,40 / 5,21 / 5,78 / 5,62 / 3,92 s (TB 5,39); CER 0,0265 /
   WER 0,0777; UTMOS 2,58.
 
@@ -221,7 +293,10 @@ chất lượng/nhịp — không phải một bộ duy nhất.
 - **Giảng dài v6.1 (candidate):** 0005←200 (`zt_worst_seed200`), 0014←100 (`zt_worst_seed100`),
   0015←200 (`zt_worst_seed200`), 0023←400 (`zt_more_seed400`), 0027←200 (`zt_worst_seed200`),
   0033←100 (`zt_worst_seed100`). `seed_plan_long20.json`.
-- **QA v6.3:** 0068←500, 0131←400, 0141←700, 0159←300; 16 clip còn lại giữ v6.2.
+- **QA v6.4:** 0016, 0072 ← temp0.7 seed0; 18 clip còn lại giữ v6.3 (QA0066/QA0068 giữ nguyên).
+  `qa_v64_selected_plan.json`, `v64_qa_guard_input.json` (42 ứng viên),
+  `v64_qa_guarded_report.json`; cfg1.2 không thắng clip nào.
+- **QA v6.3 (lịch sử v6.5):** 0068←500, 0131←400, 0141←700, 0159←300; 16 clip còn lại giữ v6.2.
   `qa_v63_selected_plan.json`, `v63_qa_guard_input.json` (85 ứng viên), `v63_qa_guarded_report.json`;
   các bản chạy lại đúng seed incumbent bị loại. Demo 0066 seed500 bị cổng SV (0,919, giảm 0,042) chặn.
 - **QA v6.2 (nền):** 0016←200, 0053←200, 0066←200, 0068←100, 0078←100, 0103←100, 0120←200, 0131←100,
@@ -410,18 +485,67 @@ done
 - Lệnh chấm UTMOS/SV và DNSMOS giống v6.4 (script local trong `/tmp` lúc chạy, kết quả JSON đã lưu
   trong `artifacts/`); chi tiết đầy đủ ở docs 9.31.
 
-### Số đo chính (v6.5 cuối; giảng dài = v6.4, QA = v6.3, câu ngắn = v6.0)
+### Cách tạo bộ QA v6.4 (vòng v6.6)
 
-| Bộ | Thật | v4f cũ | v5.1 F5 | v6.1 | v6.2 | v6.3 | v6.4 | **v6.5** |
-|---|---|---|---|---|---|---|---|---|
-| CER long20 / WER | 0,150 / 0,239 | 0,154 / 0,278 | 0,073 / 0,118 | 0,078 / 0,125 | 0,078 / 0,125 | 0,064 / 0,104 | **0,061 / 0,098** | 0,061 / 0,098 |
-| CER QA10 / WER | 0,197 / 0,299 | 0,124 / 0,231 | 0,148 / 0,176 | 0,110 / 0,143 | **0,079 / 0,105** | 0,079 / 0,105 | 0,079 / 0,105 | 0,079 / 0,105 |
-| CER QA20 / WER | — | — | — | 0,129 / 0,173 | 0,086 / 0,118 | 0,086 / 0,118 | 0,086 / 0,118 | **0,085 / 0,118** |
-| CER short5 / WER | — | 0,144 / 0,298 | **0,004 / 0,010** | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 |
-| UTMOS long / QA / short | 1,81 / 1,97 / — | 1,62 / 1,57 / 1,43 | 2,11 / 2,06 / 2,15 | 2,62 / 2,40 / 2,58 | 2,62 / 2,93 / 2,58 | 2,64 / 2,93 / 2,58 | **2,66** / 2,93 / 2,58 | 2,66 / **2,95** / 2,58 |
-| DNSMOS long SIG / OVR | 3,27 / 3,00 | 2,73 / 2,52 | 3,36 / 3,05 | 3,51 / 3,22 | 3,51 / 3,22 | 3,49 / 3,20 | 3,49 / 3,20 | 3,49 / 3,20 |
-| DNSMOS QA SIG / OVR | — | — | 3,51 / 3,26 | 3,49 / 3,22 | 3,56 / 3,30 | 3,56 / 3,30 | 3,56 / 3,30 | 3,55 / 3,29 |
-| WavLM-SV long / QA | 0,917 / — | 0,928 / 0,925 | 0,917 / 0,942 | 0,938 / 0,937 | 0,938 / 0,951 | 0,944 / 0,951 | 0,943 / 0,951 | 0,943 / **0,952** |
+```sh
+cd /Users/mps/dvchd/ViFastTts
+Z=artifacts/zerotts_2026_12_31
+PY=/Users/mps/dvchd/.venvs/zerotts/bin/python
+MAN=data/vienminh/new_prepare_input_19_clean/manifests/natural/qa_eval_long_nr95.jsonl
+
+# 1) Sinh toàn bộ QA20 seed 0 cho cfg1.2 và temp0.7
+HF_HUB_OFFLINE=1 "$PY" tools/vienminh_zerotts_synth.py --manifest "$MAN" --clips 20 \
+  --reference "$Z/ref_qa_mid_0020_0057.wav" --voice-name thay_qa_v64_cfg12 \
+  --out-dir "$Z/v64_qa_cfg12_seed0" --seed 0 --sample-rate 24000 --cfg-scale 1.2
+HF_HUB_OFFLINE=1 "$PY" tools/vienminh_zerotts_synth.py --manifest "$MAN" --clips 20 \
+  --reference "$Z/ref_qa_mid_0020_0057.wav" --voice-name thay_qa_v64_temp07 \
+  --out-dir "$Z/v64_qa_temp07_seed0" --seed 0 --sample-rate 24000 --audio-temperature 0.7
+# Demo seed gốc 200/500 cho 0066/0068: tách đúng 1 dòng từ 20 dòng đầu -> /tmp/qa_0066.jsonl,
+# /tmp/qa_0068.jsonl (manifest gốc có >20 dòng/trùng hậu tố ID), rồi synth --seed 200/500
+# --audio-temperature 0.7 -> v64_qa_temp07_seed200_0066, v64_qa_temp07_seed500_0068.
+
+# 2) Căn nhịp thật (Whisper base, trần 128 token) cho 2 bộ đầy đủ + 2 demo
+.venv/bin/python tools/vienminh_pause_align.py --manifest "$MAN" --clips 20 \
+  --in-dir "$Z/v64_qa_cfg12_seed0" --out-dir "$Z/v64_qa_cfg12_seed0_align" \
+  --whisper-model base --cache "$Z/pause_align_word_cache_v64_qa_cfg12_seed0_base.json" --max-new-tokens 128
+.venv/bin/python tools/vienminh_pause_align.py --manifest "$MAN" --clips 20 \
+  --in-dir "$Z/v64_qa_temp07_seed0" --out-dir "$Z/v64_qa_temp07_seed0_align" \
+  --whisper-model base --cache "$Z/pause_align_word_cache_v64_qa_temp07_seed0_base.json" --max-new-tokens 128
+
+# 3) Chấm UTMOS/SV, CER/WER, audit, DNSMOS (script local /tmp/eval_v64_qa_usv.py,
+#    /tmp/eval_v64_qa_dns.py; clarity_audit & naturalness_audit như v6.3); lập
+#    v64_qa_guard_input.json (helper local /tmp/build_qa_v64_guard_input.py), rồi chọn + trộn:
+.venv/bin/python tools/vienminh_select_guarded.py --input "$Z/v64_qa_guard_input.json" \
+  --plan "$Z/qa_v64_selected_plan.json" --report "$Z/v64_qa_guarded_report.json"
+.venv/bin/python tools/vienminh_select_seeds.py --base-dir "$Z/v63_qa20_final" \
+  --out-dir "$Z/v64_qa20_final" --plan "$Z/qa_v64_selected_plan.json"
+```
+
+- **Bẫy manifest:** luôn dùng 20 dòng đầu / `--clips 20`; không đọc toàn bộ file QA làm manifest
+  20 clip (có dòng trùng hậu tố ID ở phía sau).
+- **Artifact chính QA v6.4:** `v64_qa_cfg12_seed0/` + `_align/`, `v64_qa_temp07_seed0/` + `_align/`,
+  `v64_qa_temp07_seed200_0066/` + `_align/`, `v64_qa_temp07_seed500_0068/` + `_align/`,
+  `v64_qa_temp07_demo_best_align/`, `eval_v64_qa_temp07.json`, `clarity_v64_qa_temp07.json`,
+  `eval_v64_qa_cfg12.json`, `clarity_v64_qa_cfg12.json`, `eval_v64_qa_demo_extra.json`,
+  `clarity_v64_qa_demo_extra.json`, `v64_qa_guard_input.json`, `qa_v64_selected_plan.json`,
+  `v64_qa_guarded_report.json`, `v64_qa20_final/` (+ `pause_align_summary.json`,
+  `build_notes.json`), `v64_qa_metrics.json`, `v64_qa_dnsmos.json`, `v64_qa_audit.json`,
+  `v64_qa_clarity20.json`, `demo_v6_real/7kWUC2GnBeM_0072.wav`.
+- Lệnh chấm UTMOS/SV và DNSMOS dùng script local trong `/tmp` lúc chạy, kết quả JSON đã lưu trong
+  `artifacts/`; chi tiết pilot/loại/tham số ở docs 9.32.
+
+### Số đo chính (v6.6 cuối; giảng dài = v6.4, QA = v6.4, câu ngắn = v6.0)
+
+| Bộ | Thật | v4f cũ | v5.1 F5 | v6.1 | v6.2 | v6.3 | v6.4 | v6.5 | **v6.6** |
+|---|---|---|---|---|---|---|---|---|---|
+| CER long20 / WER | 0,150 / 0,239 | 0,154 / 0,278 | 0,073 / 0,118 | 0,078 / 0,125 | 0,078 / 0,125 | 0,064 / 0,104 | **0,061 / 0,098** | 0,061 / 0,098 | 0,061 / 0,098 |
+| CER QA10 / WER | 0,197 / 0,299 | 0,124 / 0,231 | 0,148 / 0,176 | 0,110 / 0,143 | **0,079 / 0,105** | 0,079 / 0,105 | 0,079 / 0,105 | 0,079 / 0,105 | 0,079 / 0,105 |
+| CER QA20 / WER | — | — | — | 0,129 / 0,173 | 0,086 / 0,118 | 0,086 / 0,118 | 0,086 / 0,118 | **0,085 / 0,118** | 0,085 / 0,118 |
+| CER short5 / WER | — | 0,144 / 0,298 | **0,004 / 0,010** | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 | 0,026 / 0,078 |
+| UTMOS long / QA / short | 1,81 / 1,97 / — | 1,62 / 1,57 / 1,43 | 2,11 / 2,06 / 2,15 | 2,62 / 2,40 / 2,58 | 2,62 / 2,93 / 2,58 | 2,64 / 2,93 / 2,58 | **2,66** / 2,93 / 2,58 | 2,66 / 2,95 / 2,58 | 2,66 / **2,97** / 2,58 |
+| DNSMOS long SIG / OVR | 3,27 / 3,00 | 2,73 / 2,52 | 3,36 / 3,05 | 3,51 / 3,22 | 3,51 / 3,22 | 3,49 / 3,20 | 3,49 / 3,20 | 3,49 / 3,20 | 3,49 / 3,20 |
+| DNSMOS QA SIG / OVR | — | — | 3,51 / 3,26 | 3,49 / 3,22 | 3,56 / 3,30 | 3,56 / 3,30 | 3,56 / 3,30 | 3,55 / 3,29 | 3,55 / 3,29 |
+| WavLM-SV long / QA | 0,917 / — | 0,928 / 0,925 | 0,917 / 0,942 | 0,938 / 0,937 | 0,938 / 0,951 | 0,944 / 0,951 | 0,943 / 0,951 | 0,943 / **0,952** | 0,943 / **0,952** |
 
 - **Giảng dài v6.4:** UTMOS 2,6605; SV 0,9433; DNSMOS OVRL/SIG/BAK/P808
   3,2018/3,4927/4,0411/3,7731; CER 0,0608 (median 0,0463) / WER 0,0976 (median 0,0826);
@@ -431,10 +555,16 @@ done
   So v6.3: UTMOS 2,6407, SV 0,9438, CER 0,0644 / WER 0,1041, F0 128,262, |slope| 501,43,
   centroid 565,07, DNSMOS 3,1985/3,4890 — v6.4 tăng nhẹ UTMOS/CER/WER, DNSMOS gần như không đổi,
   |slope| tăng nhẹ (0025 seed 300).
-- **Trả lời QA v6.3 (mới):** UTMOS 2,9536; SV 0,9516; DNSMOS OVRL/SIG/BAK/P808
-  3,2925/3,5529/4,0984/3,8674; CER20 0,0848 (median 0,0831) / WER20 0,1178 (median 0,1111); CER10
-  0,0787 / WER10 0,1050; F0 117,832 vs 126,057; centroid 365,4 vs 392,5; duration 8,2435 vs 9,5518;
-  pause 3,90/1,894/0,480 vs 6,00/3,066/0,555; |slope| 676,41 vs 508,92; HNR 2,391 vs 1,841.
+- **Trả lời QA v6.4 (mới):** UTMOS 2,9732; SV 0,9515; DNSMOS OVRL/SIG/BAK/P808
+  3,2946/3,5499/4,1054/3,8688; CER20 0,0849 (median 0,0831) / WER20 0,1178 (median 0,1111); CER10
+  0,0787 / WER10 0,1050; F0 118,514 vs 126,057; centroid 365,536 vs 392,46; duration 8,261 vs
+  9,552; pause 3,95/1,893/0,470 vs 6,00/3,066/0,555; |slope| 573,90 vs 508,92; HNR 2,408 vs 1,841.
+  So v6.3: UTMOS 2,9536, SV 0,9516, CER20 0,0848 / WER20 0,1178, F0 117,832, centroid 365,45,
+  |slope| 676,41, duration 8,244 — chỉ 2/20 clip đổi, UTMOS +0,02, |slope| −102,5; các chỉ số khác
+  gần như không đổi.
+- **Trả lời QA v6.3 (lịch sử v6.5, nền của QA v6.4):** UTMOS 2,9536; SV 0,9516; DNSMOS
+  3,2925/3,5529/4,0984/3,8674; CER20 0,0848 / WER20 0,1178; CER10 0,0787 / WER10 0,1050;
+  F0 117,832; centroid 365,45; duration 8,2435; pause 3,90/1,894/0,480; |slope| 676,41; HNR 2,391.
 - **Trả lời v6.2 (nền QA):** UTMOS 2,9256; SV 0,9508; DNSMOS 3,2959/3,5554/4,1015/3,8737; CER20
   0,0864 / WER20 0,1178; CER10 0,0787 / WER10 0,1050; F0 117,441 vs 126,057; centroid 364,915
   vs 392,46; duration 8,220 vs 9,552; pause 4,00/1,900/0,467 vs 6,00/3,066/0,555; |slope| 736,94
@@ -444,17 +574,42 @@ done
 **Điểm còn lệch/đánh đổi:** Giảng dài v6.4 có UTMOS và CER/WER tốt hơn v6.3, F0 vẫn sát thật,
 nhưng centroid vẫn tối ~57 Hz so với thật (565 vs 622) — không cải thiện toàn cục; HNR cao hơn
 thật (2,78 vs 1,52); |slope| tăng nhẹ 526 vs thật 496 vì 0025 seed 300; nhịp 3,55/2,37 s vẫn ít
-hơn thật 5,40/3,28 s, thời lượng ngắn hơn ~1 s. QA v6.3 vẫn thấp F0 ~1,2 st, centroid 365 vs 392,
-thời lượng ngắn hơn ~1,3 s, |slope| 676 vs 509 — đã giảm ~60,5 so v6.2 nhưng còn cao hơn thật ~167;
-nhịp 3,90/1,894 vs 6,00/3,066 s; DNSMOS giảm rất nhẹ ~0,003; HNR 2,39 vs 1,84. Clip cá biệt còn yếu:
-long0004 5,01 vs thật 8,05 s; long0031 6,27 vs 9,69 s; long0027 CER 0,211; long0014 SV 0,823 /
-F0 151 vs 130,5 Hz; QA0053 CER 0,204; QA0016 3,81 vs thật 7,21 s, |slope| 2.737 vs 782; QA0103
-rawtrim 5,56 vs thật 11,07 s; QA0159 CER 0 nhưng F0 113,9 vs 139,2 Hz (đã cải thiện từ 111,1);
-QA0066 demo CER 0,115 > trung bình 0,085; QA0068 demo F0 119,8 vs 125,5 Hz, centroid 320 vs 385.
-**Tất cả reference (v6.1, high1, high2, QA mid) ghép từ clip trong bộ eval**,
-một số trùng clip đích; chọn per-clip/seed/nhịp dùng bản thật — chưa phải pipeline tự động cho
-văn bản mới. Chưa có tai người xác nhận “đã hết rè/méo”; QA0066, QA0068, 4 clip QA v6.3 mới và
-0017/0025 mới chỉ được máy đo, con chưa nghe trực tiếp.
+hơn thật 5,40/3,28 s, thời lượng ngắn hơn ~1 s. QA v6.4 vẫn thấp F0 ~1,1 st (118,5 vs 126,1 Hz),
+centroid 365,5 vs 392,5, thời lượng ngắn hơn ~1,3 s, |slope| 573,9 vs 508,9 — đã giảm 102,5 so
+v6.3 nhưng còn cao hơn thật ~65; nhịp 3,95/1,893 vs 6,00/3,066 s; DNSMOS gần như không đổi; HNR
+2,41 vs 1,84. Clip cá biệt còn yếu: long0004 5,01 vs thật 8,05 s; long0031 6,27 vs 9,69 s;
+long0027 CER 0,211; long0014 SV 0,823 / F0 151 vs 130,5 Hz; QA0053 CER 0,204; QA0016 4,19 vs thật
+7,21 s, |slope| 806 vs 782; QA0072 centroid 334 vs 397 Hz (tối hơn) và thời lượng 7,89 vs thật
+9,28 s; QA0103 rawtrim 5,56 vs thật 11,07 s; QA0159 CER 0 nhưng F0 113,9 vs 139,2 Hz; QA0066 demo
+CER 0,115 > trung bình 0,085; QA0068 demo F0 119,8 vs 125,5 Hz, centroid 320 vs 385 Hz.
+**QA v6.4 chỉ thay 2/20 clip** (0016, 0072) và không cải thiện QA0066/0068; cfg1.2/temp0.7 toàn
+bộ đều kém nền v6.3 nên phải lọc từng clip. Pilot giảng dài high1_30/cfg1.2 mới 5 clip, chưa CER,
+chưa deploy — để vòng 10. **Tất cả reference (v6.1, high1, high2, QA mid) ghép từ clip trong bộ
+eval**, một số trùng clip đích; chọn per-clip/seed/nhịp/tham số dùng bản thật — chưa phải pipeline
+tự động cho văn bản mới. Chưa có tai người xác nhận “đã hết rè/méo”; QA0066, QA0068, QA0072 và 2
+clip QA v6.4 (0016, 0072) chỉ được máy đo, con chưa nghe trực tiếp.
+
+### Thí nghiệm đã loại / pilot vòng v6.6 (QA v6.4 & giảng dài)
+
+- **QA5 tham số (raw seed 0):** temp0.6 CER 0,1286; temp0.9 0,1548; cfg1.2+temp0.7 0,1589
+  (tương tác xấu); top-k 10 CER 0,1177; ref QA mid30a (0020+0057+0053, 27,93 s) CER 0,1446;
+  mid30b (0020+0057+0158, 29,16 s) CER 0,1604 ⇒ loại. Chỉ giữ cfg1.2 và temp0.7 làm ứng viên.
+- **Hơi thở (aspiration noise)** trên QA0066/0068: gốc UTMOS 2,982 / SV 0,956 / HNR 2,70; mức 0,5
+  UTMOS 2,258 / SV 0,889; mức 1,0 1,705 / 0,873; mức 1,5 1,392 / 0,859 ⇒ càng thở càng tụt.
+- **Xuất 48 kHz:** năng lượng >12 kHz ~1e-7; hạ về 24 kHz khớp bản 24 kHz cùng seed (corr
+  0,99999999, peakdiff 3,34e-5) ⇒ không thêm thông tin, giữ 24 kHz.
+- **Reference noisereduce 50%:** long5 UTMOS 2,578 / SV 0,918 nhưng lỗi F0 3,075 st (tệ), centroid
+  715 Hz; pilot QA `pilot_qa_denoise50` mới sinh, **chưa chấm đầy đủ**; không dùng.
+- **EQ hậu kỳ (common/strong/long2/qa2/qa_soft):** UTMOS/SV gần như trung tính (long common
+  UTMOS 2,689 / SV 0,907; centroid 605→680, HNR 2,86→2,61; QA common centroid 368→421, HNR
+  2,26→2,06); `qa_soft` mới đo nhanh audit, chưa chấm UTMOS/SV ⇒ chưa dùng.
+- **Pilot giảng dài (5 clip long đầu, reference high1, chưa deploy):** nền UTMOS 2,707 / SV 0,881 /
+  lỗi F0 1,664 st / centroid 533 / HNR 3,02; **high1_30** (ref 0025+0032+0027, 29,68 s) UTMOS
+  **2,924** / SV 0,899 / lỗi F0 **1,080** / centroid 636 (thật 696) / HNR 2,50; **cfg1.2** UTMOS
+  2,754 / SV **0,908** / lỗi F0 1,360 / centroid 649 / HNR 2,30; **EQ common long** UTMOS 2,689 /
+  SV 0,907 / centroid 680 / HNR 2,61; **ref denoise50** UTMOS 2,578 / SV 0,918 / lỗi F0 3,075.
+  Các pilot mới chấm UTMOS/SV/audit, **chưa CER/clarity**, nên chưa đưa vào trang; hướng vòng 10:
+  high1 dài 30 s (có thể kèm cfg1.2) + chấm CER/clarity trước khi qua cổng.
 
 ### Thí nghiệm đã loại (v6.0, giữ nguyên)
 
@@ -480,10 +635,10 @@ cd /Users/mps/dvchd/ViFastTts
 ./deploy/vienminh_demo/stage_audio.sh
 ```
 
-Script kiểm đủ **35 file WAV**, copy, rồi chạy
+Script kiểm đủ **39 file WAV**, copy, rồi chạy
 `tools/vienminh_level_match.py --dir "$SITE/audio" --target-rms 0.05 --peak-ceiling 0.95`.
-Kiểm nhanh sau stage v6.5: 35 audio + index + robots = 37 file; tất cả 35 WAV 24 kHz mono;
-peak tối đa **0,6645**, 0 mẫu cắt đỉnh (QA0068 A thật có peak 0,665).
+Kiểm nhanh sau stage v6.6: 39 audio + index + robots = 41 file; tất cả 39 WAV 24 kHz mono;
+peak tối đa **0,6645**, 0 mẫu cắt đỉnh (QA0068 A thật có peak 0,665; QA0072 A thật 0,664).
 
 ## Deploy lên jp
 
@@ -503,30 +658,38 @@ Kiểm chứng:
 ```sh
 curl -fsS https://tts.vifast.org/vienminh-demo/healthz
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/long/1_v64.wav?v=65'
+  'https://tts.vifast.org/vienminh-demo/audio/long/1_v64.wav?v=66'
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/qa/v62.wav?v=65'
+  'https://tts.vifast.org/vienminh-demo/audio/qa/v62.wav?v=66'
 curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
-  'https://tts.vifast.org/vienminh-demo/audio/qa2/v63.wav?v=65'
+  'https://tts.vifast.org/vienminh-demo/audio/qa2/v63.wav?v=66'
+curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
+  'https://tts.vifast.org/vienminh-demo/audio/qa3/v64.wav?v=66'
 curl -fsS -o /dev/null -w '%{http_code}\n' \
   'https://tts.vifast.org/vienminh-demo/audio/long/1_v63.wav'   # phải 404 sau v6.4
 curl -fsS -o /dev/null -w '%{http_code}\n' \
   'https://tts.vifast.org/vienminh-demo/audio/long/1_v61.wav'   # cũng phải 404
-curl -fsS 'https://tts.vifast.org/vienminh-demo/?v=65' | grep -F 'v6.5'
+curl -fsS 'https://tts.vifast.org/vienminh-demo/?v=66' | grep -F 'v6.6'
 ```
 
 Trang có `noindex`, `robots.txt` chặn và `X-Robots-Tag`; chỉ chia sẻ link cho người cần nghe.
-Deploy v6.5 (01/01/2027 03:07 JST): backup `/tmp/vienminh-demo-before-20270101-030703.tgz`
-(7,4 MB); **37/37 file md5 khớp** local–remote; **35/35 audio trả 200 `audio/wav`**; title v6.5;
-`/healthz` ok; `index.html` local/live md5 `78604a2daa1471ebe9cbc887a8bfdf45`; các đường cũ
-`audio/long/1_v63.wav`, `audio/long/1_v6.wav`, `audio/qa/v61.wav` đều 404; `audio/qa/v62.wav` và
-`audio/qa2/v63.wav`, `audio/qa2/real.wav` 200; `X-Robots-Tag: noindex, nofollow`; container
-`vienminh-demo` healthy. Trang đang phát tại https://tts.vifast.org/vienminh-demo/?v=65, chờ thầy
-nghe A/B/C/D (nhất là QA0066, QA0068 mới, rồi 0017/0025).
+Deploy v6.6 lần đầu (01/01/2027 04:26:26 JST): backup `/tmp/vienminh-demo-before-20270101-042626.tgz`
+(9,2 MB); **41/41 file md5 khớp** local–live; **39/39 audio trả 200 `audio/wav`**; title v6.6;
+`/healthz` ok; các đường cũ `audio/long/1_v63.wav`, `audio/long/1_v6.wav`, `audio/qa/v61.wav` đều
+404; `audio/qa/v62.wav`, `audio/qa2/v63.wav`, `audio/qa3/v64.wav` và long `*_v64.wav` 200;
+`X-Robots-Tag: noindex, nofollow`; container `vienminh-demo` healthy. Sau deploy có sửa câu chữ
+denoise và F0 QA0068 trong index (không đổi audio) rồi rsync lại; **md5 `index.html` local/live bản
+cuối `05fe6df15287c8a0a8cd68dc26cd827c`** (bản đầu `7fe2856ac26e41e51bf2c15ada4ac105`). Trang đang
+phát tại https://tts.vifast.org/vienminh-demo/?v=66, chờ thầy nghe A/B/C/D (nhất là QA0072 mới, so
+QA0066/QA0068, rồi giảng dài 0017/0025).
 
-**Kiểm tra v6.5:** full pytest **3069 passed, 24 skipped**; ruff các file Python thay đổi sạch (toàn repo còn 40 lỗi cũ ngoài phạm vi, không lỗi mới ở file vienminh); `bash -n deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch; không thêm code Python trong vòng QA v6.3 nên vẫn dùng `tools/vienminh_select_guarded.py` (12 test) và các tool đo đã có.
+**Kiểm tra v6.6:** full pytest **3069 passed, 24 skipped** (155,43 s); ruff các file Python thay đổi
+sạch (không có file Python repo nào đổi trong vòng này; toàn repo còn 40 lỗi cũ ngoài phạm vi);
+`bash -n deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch; dùng lại
+`tools/vienminh_select_guarded.py` (12 test) và các tool đo đã có; không đụng 5 config untracked
+của thầy.
 
 ## Lịch sử chẩn đoán & số đo đầy đủ
 
 Xem `docs/VIENMINH_NATURAL_V3.md` (mục 9.22 ZeroTTS, 9.23–9.24 F5/v5, 9.25 v5.1, 9.26 v6.0,
-9.27 v6.1, 9.28 v6.2, 9.29 v6.3, 9.30 v6.4, 9.31 QA v6.3 / v6.5).
+9.27 v6.1, 9.28 v6.2, 9.29 v6.3, 9.30 v6.4, 9.31 QA v6.3 / v6.5, 9.32 QA v6.4 / v6.6).
