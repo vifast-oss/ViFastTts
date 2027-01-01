@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.20 — D sửa long0008 hướng sạch/rõ hơn + 5 câu ngắn sang OmniVoice (tổng 36 clip OmniVoice), E v6.7 thử nghiệm
+# Trang nghe thử Viên Minh v6.21 — D thay QA0131, QA0021 theo hướng rõ chữ + đúng nhịp + tự nhiên (tổng 38 clip OmniVoice), E v6.7 thử nghiệm
 
-Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=620**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=621**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -10,6 +10,63 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
   (audio không commit), kiểm đủ 60 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
+
+## Bố cục v6.21 (01/01/2027) — D thay QA0131, QA0021 theo hướng rõ chữ + đúng nhịp + tự nhiên (tổng 38 clip OmniVoice)
+
+v6.21 **cập nhật D** (giảng dài và 5 câu ngắn giữ nguyên v6.20; E v6.7 giữ nguyên): **7 clip D v6.6
+ZeroTTS + 38 clip OmniVoice** (17 giảng dài, 16 QA, 5 câu ngắn) — thay đúng **2 clip QA** yếu nhất
+còn lại khi rà 20 clip QA theo thước rè/méo + rõ chữ + tự nhiên:
+
+- **QA0131** (D v6.6 ZeroTTS: CER/WER 0,210/0,250 cao nhất QA, energy 13,9 vs thật 20,9 dB,
+  |slope| 63 vs 707, centroid 299 vs 457, fv −9,70 vs thật −2,66, HNR 3,36 vs 1,96) → OmniVoice
+  base ref0114, s128, g15, seed200 (`r24_qa0131_ref0114_s128_g15_s200`, sinh mới 10 seed: 6 ref0114 +
+  4 ref0072): UTMOS 2,949→**2,816** (−0,132), SV 0,970→**0,961**, CER/WER 0,210/0,250→**0,070/0,167**,
+  UTMOSv2 3,2766→**3,3046**, DNSMOS OVR/SIG/BAK/P808 3,324/3,6015/4,0477/3,9648→
+  **3,3163/3,5427/4,1872/3,7076**, energy 13,87→**19,61 dB** (thật 20,85), |slope| 62,8→**553,3**
+  (thật 707,4), centroid 298,8→**381,7 Hz** (thật 456,6), pause 4/1,93→**3/1,63 s** (thật 7/2,69),
+  thời lượng 8,32→**8,28 s** (thật 8,58), fv −9,70→**−7,49 dB** (thật −2,66), HNR 3,36→3,48
+  (thật 1,96). **Cổng 7 luật cũ: chỉ trượt UTMOS** (giảm 0,132 > 0,05); 6 luật còn lại đạt.
+  Đánh đổi: P808 −0,25, SV −0,009, HNR xa thật hơn.
+- **QA0021** (D v6.6 ZeroTTS nói nhanh: thời lượng 6,02 s vs thật 9,23 s, pause 2/0,42 s vs thật
+  3/2,83, centroid 289,8 vs 328,3, energy 16,55 vs 23,74 dB, |slope| 50 vs 625, fv −5,49 vs +1,65,
+  HNR 2,17 vs 1,70, CER/WER 0,080/0,111) → `full20_qa_ref0020_s128_g15_s100` (OmniVoice base
+  ref0020, s128, g15, seed100; quét 17 ứng viên sẵn có, chấm đủ 8): UTMOS 3,226→**3,141** (−0,085),
+  SV 0,947→**0,975**, CER/WER 0,080/0,111→**0,035/0,037**, UTMOSv2 3,2166→2,9963, DNSMOS
+  OVR/SIG/BAK/P808 3,2776/3,5174/4,1189/3,9256→**3,4416/3,6514/4,2073/3,9450**, thời lượng
+  6,02→**9,22 s** (thật 9,23), pause 2/0,42→**4/2,00 s** (thật 3/2,83), centroid 289,8→**336,2 Hz**
+  (thật 328,3), energy 16,55→**20,30 dB** (thật 23,74), |slope| 50,1→**160,7** (thật 625,4),
+  fv −5,49→**−2,41 dB** (thật +1,65), F0 lệch −1,12→**−0,33 st**. **Cổng 7 luật cũ: chỉ trượt
+  UTMOS** (giảm 0,085 > 0,05); 6 luật còn lại đạt. Đánh đổi: UTMOSv2 −0,22 (dao động thước
+  0,05–0,1), |slope| còn thấp hơn thật, energy thấp hơn thật ~3,4 dB.
+- **Số trực tiếp D v6.21 — QA:** UTMOS **3,0147**, SV **0,9608**, CER20/WER20
+  **0,0427/0,0665**, F0 122,28 vs thật 126,06 Hz, centroid 406,55 vs 392,46 Hz, HNR 2,45 vs 1,84,
+  |slope| 460,63 vs 508,92, thời lượng 9,04 vs 9,55 s, pause 4,30/2,11 vs 6,0/3,07 s, energy
+  19,56 vs 23,50 dB; DNSMOS SIG/OVR/BAK/P808 **3,5825/3,3461/4,1664/3,8678**; UTMOSv2 QA
+  **3,087025** (v6.20 3,096680).
+- **Giảng dài (giữ nguyên v6.20):** UTMOS **2,7711**, SV **0,9476**, CER/WER **0,0221/0,0449**,
+  DNSMOS SIG/OVR/BAK/P808 **3,5514/3,3124/4,1526/3,8258**, UTMOSv2 long **2,905597**.
+- **5 câu ngắn (giữ nguyên v6.20):** D = E v6.7 OmniVoice (`short5_g15_s64_refqa_0020`):
+  UTMOS **2,5989**, CER/WER **0,0080/0,0334**, UTMOSv2 **3,050940**, DNSMOS
+  **3,5134/3,2619/4,1272/3,8082**.
+- **Chưa thay:** QA0016, QA0068, QA0148, QA0159 (4 QA giữ QA v6.4/D v6.6 ZeroTTS), long0015,
+  long0025, long0032 (3 long giữ D v6.6 ZeroTTS) — tổng **7/45 clip D v6.6**; còn lại 38 clip
+  OmniVoice (17 giảng dài, 16 QA, 5 câu ngắn). Bước chọn reference/seed và best-of-N dùng bản thật
+  của bộ eval/demo nên không phải bộ chọn tự động cho văn bản mới; một số reference nằm trong bộ
+  eval (ref0114, ref0072, ref0020).
+- **Trang:** 60 tag/60 nguồn audio đều `?v=621`; demo giảng dài **0031/0008/0024/0014** (giữ
+  v6.20), QA **0057/0105/0131/0021** (0131, 0021 mới thay), 5 câu ngắn D = E v6.7. Tất cả 60 WAV
+  24 kHz mono PCM16, peak tối đa **0,6324**, 0 mẫu cắt đỉnh; site 24 MB.
+- **Kiểm tra:** full pytest **3075 passed, 24 skipped, 19 warnings** (155,47 s; exit 0); `.venv/bin/ruff check .` còn đúng **40 lỗi cũ**
+  ngoài phạm vi; `bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch;
+  không đổi file Python nào trong repo.
+
+**Deploy v6.21 (01/01/2027 19:39:53 JST):** backup `/tmp/vienminh-demo-before-20270101-193953.tgz`
+(**14.863.975 byte**; loại `vienminh-demo/README.md` khỏi tar); container `vienminh-demo` healthy;
+`/healthz` ok; title v6.21; **62/62 file md5 khớp** local–live (index + robots + 60 WAV, HTTP +
+filesystem); **60/60 audio trả 200 `audio/wav`** khớp md5; `X-Robots-Tag: noindex, nofollow`;
+**md5 `index.html` `5d45f194eb8eb901398225909523fd97`** (**85.454 byte**). Trang đang phát v6.21
+tại https://tts.vifast.org/vienminh-demo/?v=621 — kính mời thầy nghe **QA0131** và **QA0021** (mới
+thay), so với bản thật A, E v6.7 và D v6.20 cũ.
 
 ## Bố cục v6.20 (01/01/2027) — D sửa long0008 hướng sạch/rõ hơn + 5 câu ngắn sang OmniVoice (tổng 36 clip OmniVoice)
 
