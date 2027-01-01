@@ -3869,3 +3869,124 @@ config untracked. Trang v6.19 kiểm: 62/62 md5 local–live (HTTP + filesystem)
 nhiều bước hơn/audio-head-embed nhiều seed, hoặc lọc tối phổ cho các clip OmniVoice còn sáng
 centroid; (d) nếu còn IndexTTS2, thử reference dài hơn/punctuation/điều khiển nhịp hoặc dừng;
 (e) đưa fv/HNR/energy/pause vào cổng chọn. Goal vẫn mở, chưa mark complete.
+
+### 9.47. Vòng 23 — v6.20: thay long0008 (rè/méo, CER) và đưa 5 câu ngắn sang OmniVoice E v6.7
+
+**A. Bối cảnh & rà 40 clip D v6.19 theo thước rè/méo.** D v6.19 live (vòng 22); lập bảng 40 clip
+giảng dài + QA (`artifacts/zerotts_2026_12_31/r23_all40_table.json`, script `/tmp/r23_rank_all.py`)
+gồm UTMOS, SV, CER/WER, UTMOSv2 (per-clip), DNSMOS SIG/OVR/BAK/P808 (per-clip), HNR/centroid/
+|slope|/energy/pause/duration/fv so bản thật. Nhóm yếu nhất:
+- **long0008** (D v6.6 ZeroTTS): DNSMOS OVR **3,01**/SIG **3,38**/BAK **3,83** thấp nhất 40 clip,
+P808 3,87, UTMOS **2,608**, SV 0,950, CER/WER **0,100/0,182** (Whisper nghe “buổi”→“bụi”,
+“kính”→“kín”, mất “dạ”; thật 11,60 s, pause 8/4,50 s), energy 15,8 vs 24,9 dB, |slope| 113 vs
+661, HNR 3,05 vs 1,07, fv −7,28 vs −5,76, centroid 560 vs 679, dur 9,21 s, F0 +2,08 st.
+- long0015 (D v6.6): OVR 3,06/SIG 3,32, energy 17,6 vs 22,6 dB, |slope| 1228 vs 386, CER 0,009,
+UTMOS 2,838; long0024 (v6.18): OVR 3,10/SIG 3,31, UTMOSv2 2,59, UTMOSv1 2,63 — giữ (đã chốt
+v6.18 theo tự nhiên); QA0148 (D v6.6): OVR 3,17, CER 0,095, energy 15,9 vs 24,5, |slope| 1283
+vs 688, HNR 1,34 vs 1,59; QA0131 (D v6.6): CER **0,210** (cao nhất QA), energy 13,9 vs 20,9,
+centroid 299 vs 457, |slope| 63 vs 707, nhưng DNSMOS OVR 3,32/SIG 3,60/P808 3,96/UTMOSv2 3,28
+vẫn tốt; QA0072/QA0103 (v6.15/v6.17): UTMOSv2 2,56/2,50, P808 3,83/3,60, CER 0,078/0,094 — giữ
+theo tự nhiên; **5 câu ngắn vẫn là ZeroTTS v6.0** (chưa từng đổi từ v6.0).
+- D v6.19 = 30 clip E + 10 clip D v6.6; câu ngắn D v6.0, E v6.7. Phát hiện phụ: trang v6.18/v6.19
+ghi UTMOSv2 short 2,29 (và E 3,10) nhưng số 2,29 lấy từ bộ `short5` cũ (md5 khác `v6_short5_A`
+đang phát); đo lại D v6.19 short = **2,5655**, E v6.7 short = **3,0509** (xem D).
+
+**B. long0008 — quét 63 ứng viên, chấm tươi 10, chọn `full20_long_ref0025cut_s128_g15_s200`.**
+`/tmp/naturalness_candidates.py long holdout_long_nr95.jsonl jsJx1mHbDS0_0008` (63 thư mục có
+`jsJx1mHbDS0_0008.wav`), xếp hạng `/tmp/rank_cands_r22.py`; D v6.6 điểm tự nhiên 48,50 (sai số
+chuẩn hoá, càng thấp càng tốt). Top: pilot12_long5_refmix05_27_g15_s300 (7,50; dur 10,73,
+pause 7/4,37, fv −6,62, HNR 1,81, centroid 676, slope 276, energy 23,43, UTMOS 2,579, SV 0,917,
+CER 0,022, DNSMOS OVR 3,30/SIG 3,55/P808 3,57, UTMOSv2 2,774); long10_headmix_s400 (10,35;
+UTMOS 2,658, SV 0,899, CER 0,078, DNS 3,16/3,39 → 3,393/3,155); full20_long_ref0005_s128_g15_s100
+(17,63; UTMOS 2,822, SV 0,891, CER 0, DNS 3,59/3,36, P808 3,85, UTMOSv2 2,618, centroid 536,
+energy 18,2); pilot_long5_ref0005_g15 (19,73; UTMOS 2,660, SV 0,899, CER 0,022, UTMOSv2 2,748);
+ft16 h100_ref0005 (17,89; UTMOS 2,738, SV 0,846); head100_ref0025_s200 (35,82; UTMOS 3,012,
+SV 0,922, DNS 3,62/3,39 nhưng UTMOSv2 **2,042**, F0 +2,70 st, dur 9,34 → loại).
+Chấm tươi 10 ứng viên (`eval_qa_r23_long0008.json`, `clarity_r23_long0008.json`,
+`r23_long0008_dns_uv2*.json`, `r23_long0008_final_{eval,clarity,audit}.json`); chọn
+**`full20_long_ref0025cut_s128_g15_s200`** (OmniVoice base ref0025cut, s128, g15, seed200,
+duration-real): UTMOS 2,608→**2,9246**, SV 0,950→**0,9161**, CER/WER 0,100/0,182→**0/0**, F0
++2,078→+2,089 st, centroid 560,5→**535,5 Hz** (thật 678,6), |slope| 112,7→**330,6** (thật 661,3),
+HNR 3,05→**2,39** (thật 1,07), energy 15,83→**17,87 dB** (thật 24,86), pause 4/3,37→**5/4,20 s**
+(thật 8/4,50), dur 9,21→**9,61 s** (thật 11,60), fv −7,28→**−5,54 dB** (thật −5,76); DNSMOS
+SIG/OVR/BAK/P808 3,38/3,01/3,83/3,87→**3,58/3,35/4,17/3,78**; UTMOSv2 2,8889→**2,8629**.
+**Cổng 7 luật cũ: chỉ trượt SV** (0,950→0,916, giảm 0,034 > 0,02); 6 luật còn lại đạt (cùng
+`guard_results`: UTMOS T, SV F, CER T, F0 T, cent T, dur T, slope T). Chọn vì cân bằng nhất giữa
+DNSMOS (rè/méo) + CER + UTMOS + UTMOSv2; đánh đổi P808 −0,09, centroid còn tối hơn thật,
+energy còn thấp hơn thật 7 dB, SV giảm.
+
+**C. Chưa thay (số tươi/scan trong `/tmp/cand_*.txt`).** QA0131: 17 ứng viên OmniVoice UTMOS
+2,49–2,73 (D 2,949), SV 0,944–0,979, DNSMOS OVR 3,23–3,31/SIG 3,46–3,56 (D 3,60/3,32), UTMOSv2
+2,57–3,25 (D 3,28), chỉ hơn CER 0,05–0,11 + năng lượng/slope/centroid → chưa thay vì trade-off
+ngược. QA0148: 17 ứng viên, không ứng viên nào CER < 0,116 (best ref0020_s300 CER 0,116, UTMOS
+2,931, SV 0,883; ref0020_s100 UTMOS 3,111 nhưng CER 0,163, SV 0,910) → giữ. long0015: ứng viên
+tự nhiên nhất ref0025cut s400 (điểm 11,05, UTMOS 2,696, SV 0,969, CER 0,061) hoặc ref0027 s100
+(2,740, SV 0,933, CER 0,035) thấp hơn D (2,838, SV 0,964, CER 0,009) → giữ. long0032: ứng viên
+SV giảm ~0,05 hoặc CER tăng → giữ.
+
+**D. 5 câu ngắn — D v6.20 = OmniVoice E v6.7 (`short5_g15_s64_refqa_0020`).** So trên
+`v6_short5_A` (D v6.0) vs E v6.7 (ref QA0020, g1.5/s64): UTMOS 2,5811→**2,5989**, CER/WER
+0,0265/0,0777→**0,0080/0,0334** (E v6.7: 0,0080/0,0334), UTMOSv2 (đo lại đúng bộ) 2,5655→
+**3,0509**, DNSMOS SIG/OVR/BAK/P808 3,4871/3,2054/4,0607/3,8107→**3,5134/3,2619/4,1272/3,8082**
+(E: 3,5134/3,2619/4,1272/3,8082 — trùng vì cùng bản), thời lượng TB 5,386→**6,416 s**. Từng câu
+(D v6.0 → E v6.7): câu 0 UTMOS 2,9613→2,5090, CER 0,0667→0,0111, UTMOSv2 2,7287→3,1932, DNS
+OVR 3,1361→3,2938; câu 1 UTMOS 2,3526→2,7871, CER 0,012→0,012, UTMOSv2 2,8242→2,7493, DNS
+OVR 3,2903→3,2364; câu 2 UTMOS 2,5675→2,6790, CER 0,012→0, UTMOSv2 3,0099→3,1070, DNS
+3,3224→3,2879; câu 3 UTMOS 2,2925→2,5177, CER 0,042→0, UTMOSv2 1,6438→3,0561, DNS
+3,2685→3,2330; câu 4 UTMOS 2,7318→2,5020, CER 0→0,0167 (“dạy”/“dậy”), UTMOSv2 2,6208→3,1491,
+DNS OVR 3,0098→3,2584. Chọn E cho cả 5 câu vì tổng thể thắng rõ CER/WER, UTMOSv2, DNSMOS và
+câu 3/câu 4; đánh đổi UTMOSv1 câu 0/câu 4 thua, DNS câu 1/2 nhỉnh hơn D chút. Ghi nhận lỗi cũ:
+`utmosv2_v67_eval.json` short D dùng nhầm bộ `short5` cũ (2,2886) và E 3,1011; v6.20 ghi đúng
+D v6.19 = 2,5655, E/D v6.20 = 3,0509 (UTMOSv2 `predict` dao động ~0,05–0,1 mỗi lần gọi: thử 1
+file 3 lần được 3,012/3,088/3,127). Bộ `short5_g15_s64_reflong_0027` đo nhanh DNS/UTMOSv2 kém
+hơn E (câu 0: OVR 3,2154, UTMOSv2 2,5002) nên không dùng.
+
+**E. Tổng hợp D v6.20 (fresh).** Giảng dài 20: UTMOS **2,7711** (v6.19 2,7553), SV **0,9476**
+(0,9493), CER/WER **0,0221/0,0449** (0,0271/0,0540), F0 126,4 vs thật 128,4 Hz, centroid 574,1
+vs 622,05, HNR 2,40 vs 1,52, |slope| 467 vs 496, dur 9,36 vs 9,69 s, pause 5,10/2,93 vs
+5,40/3,28 s, energy 18,73 vs 23,01 dB; DNSMOS SIG/OVR/BAK/P808 **3,5514/3,3124/4,1526/3,8258**
+(v6.19 3,5416/3,2955/4,1355/3,8303); UTMOSv2 long **2,905597** (2,906895).
+QA 20 giữ nguyên v6.19: UTMOS 3,0256, SV 0,9598, CER20/WER20 0,0520/0,0744, DNSMOS
+SIG/OVR/BAK/P808 3,5787/3,3383/4,1550/3,8797, UTMOSv2 3,096680. Câu ngắn D v6.20: UTMOS 2,5989,
+CER/WER 0,0080/0,0334, DNSMOS 3,5134/3,2619/4,1272/3,8082, UTMOSv2 3,050940.
+Counts: **9 clip D v6.6 ZeroTTS (3 long: 0015, 0025, 0032; 6 QA: 0016, 0021, 0068, 0131, 0148,
+0159) + 36 clip OmniVoice (17 long, 14 QA, 5 short)**; E v6.7 nguyên vẹn (câu ngắn D = E).
+
+**F. Artifact v6.20 (không commit).** `v620_long20_selected`, `v620_qa20_selected`,
+`v620_short5_selected`, `v620_{long,qa,short}_metrics.json`,
+`v620_{long_clarity20,qa_clarity20,short_clarity5}.json`, `v620_{long,qa}_audit.json`,
+`v620_{long,qa,short}_dnsmos.json`, `utmosv2_v620_hybrid.json`, `v620_long_selected_plan.json`,
+`v620_qa_selected_plan.json`, `v620_long_sources.json` (0008 = `omni_ref0025cut_s128_s200`),
+`v620_qa_sources.json`, `v620_long_guarded_report.json` (1 record long0008: gates UTMOS T, SV F,
+CER T, F0 T, cent T, dur T, slope T; `passes_7_rule_gate` false; quyết định quality_first_round23),
+`v620_qa_guarded_report.json` = [] (QA không đổi); `r23_all40_table.json`,
+`eval_qa_r23_long0008.json`, `clarity_r23_long0008.json`, `r23_long0008_dns_uv2.json`,
+`r23_long0008_dns_uv2_extra.json`, `r23_long0008_final_{eval,clarity,audit}.json`,
+`r23_short_dns_uv2.json`, `r23_short_dns_uv2_E.json`, `r23_short_dns_uv2_reflong.json`. Script
+vòng 23 ở `artifacts/zerotts_2026_12_31/round23_scripts/` (r23_rank_all.py, r23_metrics_multi.py,
+build_v620_artifacts.py, build_v620_guard.py, patch_v620_builder1.py, patch_v620_builder2.py,
+r23_long0008_setup.py, build_v619_new.py, cand_long0008.txt, cand_qa0131.txt). QA0057/0105 vẫn
+giữ md5 v6.19.
+
+**G. Demo & deploy v6.20.** Builder `/tmp/build_v620_new.py`; `index.html` **82.347 byte**, md5
+`4dff2a58073221060f24da2e2ca5c60f`; 60 tag/60 nguồn `?v=620`; demo giảng dài **0031/0008/0024/
+0014** (0008 mới thay, thay 0027), QA **0057/0105/0103/0072** (giữ), 5 câu ngắn D = E v6.7;
+thêm bản thật `demo_v6_real/jsJx1mHbDS0_0008.wav` (11,60 s, peak 0,990, corr 1,0 với audio gốc);
+stage 62 file/60 WAV, 24 kHz mono, peak tối đa **0,6639**, 0 clipping; đối chiếu audio demo:
+long/2_v64 ↔ v620 long0008, long/2_omni ↔ E v6.7 long0008, long/2_real ↔ bản thật cắt, 5 câu
+short/*_v61 và *_omni ↔ E v6.7 đều corr ≈ 1,0; QA0057 vẫn corr ≈ 1,0. Backup
+`/tmp/vienminh-demo-before-20270101-190548.tgz` (**14.675.438 byte**; loại README khỏi tar);
+container `vienminh-demo` healthy; `/healthz` ok; title v6.20; **62/62 md5 khớp** local–live
+(HTTP + filesystem); **60/60 audio trả 200 `audio/wav`** khớp md5; `X-Robots-Tag: noindex,
+nofollow`; live `https://tts.vifast.org/vienminh-demo/?v=620`.
+
+**Kiểm tra vòng 23:** full pytest **3075 passed, 24 skipped, 19 warnings** (154,86 s; exit 0); `.venv/bin/ruff check .` còn đúng
+**40 lỗi cũ** ngoài phạm vi; `bash -n deploy/vienminh_demo/stage_audio.sh` sạch;
+`git diff --check` sạch; không đổi file Python nào trong repo; không đụng 5 config untracked.
+
+**Hướng vòng 24:** (a) chờ tai thầy nghe v6.20 (long0008, 5 câu ngắn), v6.19 (QA0057, QA0105),
+v6.18 (long0024, long0014); (b) QA0131 (CER 0,210) vẫn là ứng viên lớn nếu sinh thêm seed/ref mới
+với UTMOS ≥ 2,9; QA0148/long0015/long0032 chờ; (c) thử lọc tối phổ/EQ nhẹ cho long0024, QA0103,
+QA0072 (centroid sáng/UTMOSv2 thấp); (d) fine-tune OmniVoice nhiều bước hơn/audio-head-embed
+nhiều seed; (e) đưa DNSMOS/UTMOSv2/fv/HNR/energy/pause vào cổng chọn. Goal vẫn mở, chưa mark
+complete.

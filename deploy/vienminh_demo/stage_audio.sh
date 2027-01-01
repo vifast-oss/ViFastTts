@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v6.19 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.19 (D v6.6 + 30 clip E OmniVoice; v6.17 sửa long0031/QA0103, v6.18 sửa long0024/long0014, v6.19 sửa QA0057/QA0105 theo tiêu chí tự nhiên; giảng dài giữ v6.18; câu ngắn giữ v6.0) · E v6.7 OmniVoice (thử nghiệm).
+# Bản v6.20 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.20 (D v6.6 + 36 clip OmniVoice; v6.17 sửa long0031/QA0103, v6.18 sửa long0024/long0014, v6.19 sửa QA0057/QA0105, v6.20 sửa long0008 hướng sạch/rõ hơn và đưa 5 câu ngắn sang OmniVoice; QA giữ v6.19) · E v6.7 OmniVoice (thử nghiệm).
 #   E: giảng dài/QA/câu ngắn dùng OmniVoice 775M fine-tune tiếng Việt (ref long0027 / QA0020, 64 bước, guidance 1,5,
 #   duration theo bản thật nếu có); demo dùng seed tốt nhất trong 100–400 cho 6 clip long/QA. Dataset Dolly-Audio
 #   CC-BY-NC-SA-4.0: chỉ thử nghiệm/phi thương mại.
-#   D v6.19 giảng dài = D v6.18 (không đổi): 16 clip OmniVoice (v6.8/v6.9 s64: 0004, 0006, 0017, 0029, 0033; v6.10 s128: 0020, 0023, 0028; v6.12: 0005 audio-head refmix; v6.13: 0019, 0034 base ref0025cut s300; v6.14: 0026 base ref0025cut s200, 0027 audio-head ref0025cut s200; v6.17: 0031 headmix s400; v6.18: 0024 head100_refmix s300, 0014 headembed s300).
-#   + 14 clip QA: 12 clip cũ (9 clip v6.8–v6.11: 0020, 0066, 0114, 0120, 0141, 0152, 0158, 0031, 0078; 0053, 0072 v6.15 ref0020 s128 seed300; 0103 v6.17 ref0072 s64) + 0057 v6.19 (ref0020 s128 seed200) + 0105 v6.19 (ref0020 s128 seed500 + lọc lowpass bậc 2 fc=3 kHz trộn 0,30/0,70); 10/40 clip giữ D v6.6 ZeroTTS (4 long, 6 QA).
-#   Demo 4 long + 4 QA (tổng 60 WAV); v6.19: long 0031/0027/0024/0014; QA 0057/0105/0103/0072 (0057, 0105 mới thay; thay 0053, 0078).
-#   Long demo 0031/0027/0024/0014: 0031 sửa v6.17 (OmniVoice headmix s128 seed400); 0027 từ v6.14; 0024/0014 sửa v6.18 (head100_refmix s128 seed300; headembed s128 seed300);
+#   D v6.20 giảng dài = v6.19 thay long0008 (D v6.6 ZeroTTS) bằng OmniVoice base ref0025cut s128 g15 seed200: 17 clip OmniVoice (v6.8/v6.9 s64: 0004, 0006, 0017, 0029, 0033; v6.10 s128: 0020, 0023, 0028; v6.12: 0005 audio-head refmix; v6.13: 0019, 0034 base ref0025cut s300; v6.14: 0026 base ref0025cut s200, 0027 audio-head ref0025cut s200; v6.17: 0031 headmix s400; v6.18: 0024 head100_refmix s300, 0014 headembed s300; v6.20: 0008 ref0025cut s200) + 3 clip D v6.6 ZeroTTS (0015, 0025, 0032).
+#   + 14 clip QA (giữ nguyên v6.19): 12 clip cũ (9 clip v6.8–v6.11: 0020, 0066, 0114, 0120, 0141, 0152, 0158, 0031, 0078; 0053, 0072 v6.15 ref0020 s128 seed300; 0103 v6.17 ref0072 s64) + 0057 (ref0020 s128 seed200) + 0105 (ref0020 s128 seed500 + lọc lowpass bậc 2 fc=3 kHz trộn 0,30/0,70); 6 clip QA giữ D v6.6 ZeroTTS (0016, 0021, 0068, 0131, 0148, 0159).
+#   Demo 4 long + 4 QA + 5 câu ngắn (tổng 60 WAV); v6.20: long 0031/0008/0024/0014 (0008 mới thay; thay 0027); QA 0057/0105/0103/0072 (giữ); câu ngắn D = OmniVoice E v6.7 (thay ZeroTTS v6.0).
+#   Long demo 0031/0008/0024/0014: 0031 sửa v6.17 (OmniVoice headmix s128 seed400); 0008 sửa v6.20 (ref0025cut s128 seed200); 0024/0014 sửa v6.18 (head100_refmix s128 seed300; headembed s128 seed300);
 #   QA demo 0057 v6.19 (ref0020 s128 seed200), 0105 v6.19 (ref0020 s128 seed500 + lọc tối phổ nhẹ), 0103 sửa v6.17 (ref0072 s64), 0072 từ v6.15 (ref0020 s128 seed300);
-#   short: 5 câu giữ bản v6.0 (C = F5 v5.1, D = ZeroTTS).
+#   short: 5 câu D v6.20 = OmniVoice E v6.7 (short5_g15_s64_refqa_0020; C = F5 v5.1; E giữ để so).
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
 
@@ -38,9 +38,9 @@ O_SHORT="$O/short5_g15_s64_refqa_0020"
 O_LONG_FULL="$O/full20_long_g15_s64_ref0027"   # E v6.7 cho demo mới long 0023
 O_QA_FULL="$O/full20_qa_g15_s64_ref0020"       # E v6.7 cho demo mới QA 0158
 Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0023/0032/0066/0068/0072/0158 cắt đúng frame_range
-Z_LONG="$Z/v619_long20_selected"   # D long v6.19 = v6.18 (không đổi; 0024 head100_refmix s300, 0014 headembed s300)
-Z_QA="$Z/v619_qa20_selected"       # D QA v6.19 = v6.18 thay QA0057 (ref0020 s200) và QA0105 (ref0020 s500 + lọc fc=3 kHz)
-Z_SHORT="$Z/v6_short5_A"
+Z_LONG="$Z/v620_long20_selected"   # D long v6.20 = v6.19 thay long0008 (ref0025cut s128 g15 s200)
+Z_QA="$Z/v620_qa20_selected"       # D QA v6.20 = v6.19 (không đổi; QA0057/0105 từ v6.19)
+Z_SHORT="$Z/v620_short5_selected"  # D short v6.20 = OmniVoice E v6.7 (short5_g15_s64_refqa_0020)
 
 rm -rf "$SITE/audio"
 mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/qa2" "$SITE/audio/qa3" "$SITE/audio/qa4" "$SITE/audio/short"
@@ -48,11 +48,11 @@ cp deploy/vienminh_demo/index.html "$SITE/index.html"
 chmod 644 "$SITE/index.html"
 printf 'User-agent: *\nDisallow: /\n' > "$SITE/robots.txt"
 
-for pair in "0031 1" "0027 2" "0024 3" "0014 4"; do
+for pair in "0031 1" "0008 2" "0024 3" "0014 4"; do
   i=${pair% *}
   n=${pair#* }
   omni_src="$O_LONG"
-  if [ "$i" = "0023" ] || [ "$i" = "0005" ] || [ "$i" = "0027" ] || [ "$i" = "0026" ] || [ "$i" = "0019" ] || [ "$i" = "0034" ] || [ "$i" = "0031" ] || [ "$i" = "0024" ] || [ "$i" = "0014" ]; then omni_src="$O_LONG_FULL"; fi
+  if [ "$i" = "0023" ] || [ "$i" = "0005" ] || [ "$i" = "0008" ] || [ "$i" = "0027" ] || [ "$i" = "0026" ] || [ "$i" = "0019" ] || [ "$i" = "0034" ] || [ "$i" = "0031" ] || [ "$i" = "0024" ] || [ "$i" = "0014" ]; then omni_src="$O_LONG_FULL"; fi
   cp "$Z_REAL/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_real.wav"
   cp "$V4_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_old.wav"
   cp "$F5_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_f5.wav"
