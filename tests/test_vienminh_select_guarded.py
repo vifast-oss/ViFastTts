@@ -74,11 +74,35 @@ def test_cong_cho_phep_dung_sat_nguong():
 
 def test_qua_cong_nhung_te_hon_thi_giu_incumbent():
     inc, cand = _pair(candidate_overrides={"utmos": 2.57, "sv": 0.93, "cer": 0.07,
-                                           "f0": 125.0, "cent": 570.0, "dur": 9.0})
+                                           "f0": 125.0, "cent": 570.0, "dur": 9.0, "slope": 400.0})
     best, inc_e, cands = select_clip(REAL, inc, [cand])
     assert cands[0]["passes"] is True
     assert best["name"] == "INC"
-    assert inc_e["score"] == 0.0
+    assert inc_e["score"] < cands[0]["score"]
+
+
+def test_slope_la_tieu_chi_xep_hang_thu_7_khi_qua_cong():
+    # Các tiêu chí còn lại bằng nhau; incumbent |slope| 400 (lệch thật 0,32 oct) → ứng viên 500 (lệch 0) thắng.
+    inc, cand = _pair(incumbent_overrides={"slope": 400.0}, candidate_overrides={"slope": 500.0})
+    best, inc_e, cands = select_clip(REAL, inc, [cand])
+    assert cands[0]["passes"] is True
+    assert best["name"] == "new"
+    assert inc_e["score"] > cands[0]["score"]
+
+
+def test_diem_chuan_hoa_uu_tien_cai_thien_lon_hon_lo_nho_trong_cong():
+    # Ứng viên tăng UTMOS 0,15 và giảm CER 0,04 nhưng SV giảm 0,015 (vẫn qua cổng 0,02),
+    # F0/centroid/thời lượng xấu hơn nhẹ trong ngưỡng → tổng sai số chuẩn hoá thấp hơn incumbent.
+    inc, cand = _pair(
+        incumbent_overrides={"utmos": 2.70, "sv": 0.96, "cer": 0.08, "f0": 129.0,
+                             "cent": 600.0, "dur": 10.0, "slope": 500.0},
+        candidate_overrides={"utmos": 2.85, "sv": 0.945, "cer": 0.04, "f0": 127.0,
+                             "cent": 560.0, "dur": 9.6, "slope": 500.0},
+    )
+    best, inc_e, cands = select_clip(REAL, inc, [cand])
+    assert cands[0]["passes"] is True
+    assert best["name"] == "new"
+    assert cands[0]["score"] < inc_e["score"]
 
 
 def test_khong_ung_vien_nao_qua_cong_thi_giu_incumbent():

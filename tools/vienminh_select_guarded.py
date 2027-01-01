@@ -4,8 +4,18 @@
 Mỗi clip có một bản đang chọn (incumbent) và các seed ứng viên. Ứng viên chỉ được
 vào bảng xếp hạng nếu không làm giảm quá ngưỡng các thước đo tự nhiên/giống giọng/
 độ rõ/âm sắc/nhịp/độ dốc F0 so với bản đang chọn. Sau đó các bản qua cổng (cùng
-incumbent) được xếp hạng bằng nhau trên 6 tiêu chí: CER thấp, UTMOS cao, SV cao,
-lỗi |F0−thật| thấp, lỗi log-centroid thấp, lỗi thời lượng thấp. Điểm thấp nhất thắng.
+incumbent) được chấm điểm bằng tổng sai số chuẩn hoá theo ngưỡng cổng:
+
+    (-UTMOS + 1−SV + CER)/ngưỡng tương ứng
+    + lỗi|F0−thật|/0,5 + lỗi log-centroid/0,20 + lỗi thời lượng/0,5
+    + (khi mọi bản trong pool có slope) lỗi log2|slope F0|/0,5
+
+Điểm thấp nhất thắng; đồng điểm giữ incumbent. Cách này thay bảng thứ hạng trung
+bình 6–7 tiêu chí từ vòng 18: ưu tiên mức cải thiện thực (vd UTMOS +0,16, CER
+−0,037, slope 131→305 sát thật 306 của long0027) thay vì đếm ngang nhau từng tiêu
+chí, đồng thời vẫn giữ cổng chặn từng mặt. Thresholds truyền vào cũng là thang
+chuẩn hoá (mặc định 0,05/0,02/0,02/0,5/0,20/0,5/0,5). Vòng 15–17 chỉ dùng slope
+làm cổng để không lật QA0078 của v6.11; từ vòng 18 slope vừa là cổng vừa vào điểm.
 
 Cổng ``slope`` (vòng 15): lỗi log2 của |độ dốc F0| so bản thật không được xấu hơn
 incumbent quá 0,5 octave (≈1,41×). Vòng 14 đã gặp long0019: mọi thước khác tốt hơn
@@ -47,6 +57,38 @@ DEFAULT_GUARDS = {
 }
 _EPS = 1e-9  # tránh sai số dấu phẩy động đúng ngay ngưỡng (vd 2.6 - 0.05)
 CRITERIA = ("cer", "utmos", "sv", "f0diff", "centdist", "durdiff")
+CRITERIA_WITH_SLOPE = CRITERIA + ("slopedist",)
+
+
+def _scales(thresholds: dict | None) -> dict[str, float]:
+    """Ngưỡng cổng dùng làm thang chuẩn hoá sai số khi xếp hạng."""
+    t = dict(DEFAULT_GUARDS)
+    if thresholds:
+        t.update(thresholds)
+    return {
+        "utmos": max(t["utmos"], _EPS),
+        "sv": max(t["sv"], _EPS),
+        "cer": max(t["cer"], _EPS),
+        "f0diff": max(t["f0"], _EPS),
+        "centdist": max(t["cent"], _EPS),
+        "durdiff": max(t["dur"], _EPS),
+        "slopedist": max(t["slope"], _EPS),
+    }
+
+
+def _badness(row: dict, scales: dict[str, float], with_slope: bool) -> float:
+    """Tổng sai số chuẩn hoá của một bản (điểm nhỏ hơn = gần bản thật hơn)."""
+    total = (
+        -row["utmos"] / scales["utmos"]
+        + (1.0 - row["sv"]) / scales["sv"]
+        + row["cer"] / scales["cer"]
+        + row["f0diff"] / scales["f0diff"]
+        + row["centdist"] / scales["centdist"]
+        + row["durdiff"] / scales["durdiff"]
+    )
+    if with_slope:
+        total += row["slopedist"] / scales["slopedist"]
+    return float(total)
 
 
 def compute_errors(candidate: dict, real: dict) -> dict:
@@ -80,22 +122,6 @@ def guard_results(candidate: dict, incumbent: dict, thresholds: dict | None = No
     return gates
 
 
-def _avg_ranks(pool: list[dict], key: str, higher: bool) -> dict[str, float]:
-    """Thứ hạng trung bình khi đồng điểm (0 là tốt nhất)."""
-    ordered = sorted(pool, key=lambda row: row[key], reverse=higher)
-    ranks: dict[str, float] = {}
-    i = 0
-    while i < len(ordered):
-        j = i + 1
-        while j < len(ordered) and ordered[j][key] == ordered[i][key]:
-            j += 1
-        avg = (i + j - 1) / 2.0
-        for k in range(i, j):
-            ranks[ordered[k]["name"]] = avg
-        i = j
-    return ranks
-
-
 def select_clip(real: dict, incumbent: dict, candidates: list[dict],
                 thresholds: dict | None = None) -> tuple[dict, dict, list[dict]]:
     """Trả (bản thắng, incumbent đã enrich, các ứng viên đã enrich/có cổng)."""
@@ -112,16 +138,10 @@ def select_clip(real: dict, incumbent: dict, candidates: list[dict],
         cand["passes"] = all(gate is not False for gate in gates.values())
         cands.append(cand)
     pool = [inc] + [cand for cand in cands if cand["passes"]]
-    ranks = {
-        "cer": _avg_ranks(pool, "cer", higher=False),
-        "utmos": _avg_ranks(pool, "utmos", higher=True),
-        "sv": _avg_ranks(pool, "sv", higher=True),
-        "f0diff": _avg_ranks(pool, "f0diff", higher=False),
-        "centdist": _avg_ranks(pool, "centdist", higher=False),
-        "durdiff": _avg_ranks(pool, "durdiff", higher=False),
-    }
+    with_slope = all("slopedist" in row for row in pool)
+    scales = _scales(thresholds)
     for row in pool:
-        row["score"] = float(sum(ranks[key][row["name"]] for key in CRITERIA))
+        row["score"] = _badness(row, scales, with_slope)
     best = min(pool, key=lambda row: (row["score"], -row["utmos"], row["cer"]))
     return best, inc, cands
 

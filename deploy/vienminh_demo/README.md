@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.13 — D thêm giảng dài 0019, 0034 (base ref0025cut s128 seed300) qua cổng 7 luật (tổng 24 clip E), E v6.7 thử nghiệm
+# Trang nghe thử Viên Minh v6.15 — D thêm QA0053, QA0072 bằng OmniVoice s128 ref0020 seed300 qua cổng 7 luật (tổng 26 clip E), E v6.7 thử nghiệm
 
-Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=613**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=615**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -10,6 +10,91 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
   (audio không commit), kiểm đủ 60 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
+
+## Bố cục v6.15 (01/01/2027) — D thêm QA0053, QA0072 bằng OmniVoice s128 ref0020 seed300 qua cổng 7 luật (tổng 26 clip E)
+
+v6.15 **cập nhật D** (E v6.7 giữ nguyên; giảng dài giữ nguyên v6.14; câu ngắn D vẫn v6.0):
+giữ D v6.6 ZeroTTS cho **14/40 clip** giảng dài + trả lời (5 giảng dài, 9 QA), dùng **26 clip**
+OmniVoice E qua **cổng bảo vệ** (15 giảng dài, 11 QA). So với D v6.14, v6.15 thay **2 clip trả lời**
+(vốn là D66 ZeroTTS) bằng OmniVoice base ref0020 s128 seed300:
+
+- **QA0053:** UTMOS 3,021 → 2,991 (giảm 0,030, trong ngưỡng 0,05), SV 0,924 → **0,955**,
+  CER/WER 0,204/0,280 → **0,117/0,120**, F0 lệch 2,08 → **0,88 st**, centroid 381,5 → 427,8 Hz
+  (thật 388,8 — nay sáng hơn thật), thời lượng 7,74 → 7,85 s (thật 8,05), |slope| 102 → 222
+  (thật 517 — vẫn thấp hơn).
+- **QA0072:** UTMOS 2,949 → **3,089**, SV 0,924 → **0,977**, CER/WER giữ 0,078/0,083, F0 lệch
+  0,23 → 0,29 st, centroid 334 → 356 Hz (thật 396,6 — vẫn tối hơn), thời lượng 7,89 → **9,04 s**
+  (thật 9,28), |slope| 208 → 449 (thật 284 — nay cao hơn thật).
+- **Số trực tiếp D v6.15 QA:** UTMOS **3,0407** (v6.14/v6.11 3,0352), SV **0,9587** (0,9545), CER20
+  **0,0589** / WER20 **0,0863** (0,0633 / 0,0943), F0 121,34 vs thật 126,06 Hz, centroid 394,76 vs
+  392,46, HNR 2,41 vs 1,84, |slope| 484,63 vs 508,92, thời lượng 8,60 vs 9,55 s, pause 4,05/1,88 s
+  (thật 6,0/3,07); DNSMOS SIG/OVR/BAK/P808 **3,5799 / 3,3422 / 4,1548 / 3,8956** (tăng cả 4 chỉ số);
+  **UTMOSv2 QA 3,1402 → 3,1163** (QA0053 3,149→2,915; QA0072 2,798→2,555) — tín hiệu ngược cần tai
+  thầy, dù UTMOSv1/SV/CER/WER/DNSMOS đều tốt hơn. Giảng dài giữ nguyên v6.14: UTMOS 2,7854,
+  SV 0,9492, CER/WER 0,0292/0,0599, UTMOSv2 2,924141, DNSMOS OVR/SIG 3,2978/3,5366.
+- **Cổng vòng 18:** QA base ref0020 s128 seed300 full20 (UTMOS 2,823 / SV 0,956 / F0 +0,668 st /
+  centroid 384,8 / |slope| 389,2 / CER/WER 0,0491/0,0687) qua **2/20** (0053, 0072) → v6.15; long base
+  ref0025cut s128 seed400 full20 (UTMOS 2,770 / SV 0,942 / F0 +0,421 st / centroid 535,2 /
+  |slope| 433,7 / CER/WER 0,0293/0,0536) qua **0/20**; QA0114 bản ref0072 s128 seed200 bị loại đúng
+  cổng (UTMOS 2,943 < 3,001−0,05). Tool cổng dùng tổng sai số chuẩn hoá theo ngưỡng (7 luật, slope
+  là cổng + vào điểm); 18 test cổng pass, full pytest **3075 passed, 24 skipped** (205,23 s; exit 0);
+  ruff các file sửa sạch; `bash -n` + `git diff --check` sạch; không đụng 5 config untracked.
+- **Trang:** 60 audio tag/60 nguồn, tất cả `?v=615`; demo giảng dài **0025/0005/0027/0026** (giữ
+  nguyên v6.14), QA **0053/0072/0078/0120** (0053, 0072 mới thay; thay 0066/0158).
+
+**Deploy v6.15 (01/01/2027 14:55:34 JST):** backup `/tmp/vienminh-demo-before-20270101-145534.tgz`
+(16.023.895 byte); container `vienminh-demo` healthy; `/healthz` ok; title v6.15; **62/62 file md5 khớp**
+local–live (index + robots + 60 WAV); **60/60 audio trả 200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`;
+**md5 `index.html` local/live `9ff67a195613a0b8fe0370e6cac50293`** (71.224 byte); site 25 MB, 60 WAV 24 kHz
+mono, peak tối đa 0,7534, 0 cắt đỉnh. Trang đang phát v6.15 tại
+https://tts.vifast.org/vienminh-demo/?v=615 — kính mời thầy nghe **QA0053 (mục 04)**, **QA0072 (mục 05)**,
+**QA0078 (mục 06)**, **QA0120 (mục 07)** và giảng dài **0027 (Đoạn 3)**, **0026 (Đoạn 4)**. **Chưa có tai thầy
+xác nhận hết rè/méo; D v6.15 vẫn là best-of-N có cổng trên bộ eval/demo, không phải bộ chọn tự động cho văn bản mới.**
+
+## Bố cục v6.14 (01/01/2027) — D thay giảng dài 0026, 0027 bằng bản tốt hơn qua cổng 7 luật (tổng 24 clip E)
+
+v6.14 **cập nhật D** (E v6.7 giữ nguyên; QA giữ nguyên v6.11; câu ngắn D vẫn v6.0): vẫn giữ D v6.6 ZeroTTS
+cho **16/40 clip** giảng dài + trả lời (5 giảng dài, 11 QA), dùng **24 clip** OmniVoice E qua **cổng bảo vệ**
+(15 giảng dài, 9 QA). So với D v6.13, v6.14 thay **2 clip giảng dài đã là E** bằng bản tốt hơn:
+
+- **long0026:** base ref0025cut s128 seed200 → UTMOS 2,435 → **2,585**, SV 0,974 → 0,971, CER/WER
+  0,028/0,077 → **0,023/0,077**, F0 lệch 0,17 → 0,38 st, centroid 464 → 452 Hz (thật 615 — vẫn tối),
+  thời lượng 12,08 → 12,32 s (thật 12,11), |slope| 333 → 395 (thật 343).
+- **long0027:** audio-head ckpt0100 + ref0025cut s128 seed200 → UTMOS 2,833 → **2,992**, SV 0,961 → 0,945,
+  CER/WER 0,110/0,111 → **0,073/0,111**, F0 lệch 0,15 → 0,31 st, centroid 546 → 515 Hz (thật 716 — vẫn
+  tối), thời lượng 8,03 → 8,15 s (thật 8,01), |slope| **131 → 305** sát bản thật 306.
+- **Cổng 7 luật + điểm chuẩn hoá mới:** `tools/vienminh_select_guarded.py` thay bảng thứ hạng ngang nhau
+  bằng tổng sai số chuẩn hoá theo ngưỡng cổng (UTMOS/SV/CER/F0/centroid/thời lượng/slope; điểm thấp nhất
+  thắng, đồng điểm giữ incumbent). Chạy lại toàn bộ pool long/QA: **2/20 clip giảng dài đổi** (0026, 0027),
+  **0/20 QA đổi**. QA0114 bản ref0072 s128 seed200 bị loại đúng cổng vì UTMOS 2,943 < 3,001 − 0,05 dù
+  centroid/F0/slope sát thật hơn.
+- **Số trực tiếp D v6.14:** giảng dài UTMOS **2,7854** (v6.13 2,7699), SV **0,9492** (0,9501), CER
+  **0,0292** / WER **0,0599** (0,0313 / 0,0599), F0 127,00 vs thật 128,43 Hz, centroid 577,98 vs 622,05,
+  HNR 2,50 vs 1,52, |slope| 436,82 vs 496,14, thời lượng 9,12 vs 9,69 s, pause 4,75/2,70 s (thật
+  5,4/3,28); DNSMOS long SIG/OVR/BAK/P808 **3,5366 / 3,2978 / 4,1474 / 3,8395**; UTMOSv2 long **2,924141**
+  (v6.13 2,909199). QA giữ nguyên v6.11: UTMOS 3,0352, SV 0,9545, CER20/WER20 0,0633/0,0943,
+  UTMOSv2 3,140202, DNSMOS 3,5704/3,3306/4,1468/3,8831. Tổng D: 24 clip E, 16 clip D v6.6 ZeroTTS.
+- **Đánh đổi:** long0026 tăng UTMOS 0,15 và giảm CER 0,006 nhưng F0/centroid/thời lượng/slope nhích xấu
+  trong ngưỡng; long0027 sửa |slope| 131→305 nhưng SV giảm 0,016, F0 lệch tăng 0,15→0,31 st, centroid
+  546→515 (thật 716). Tổng D SV giảm nhẹ 0,9501→0,9492, centroid 580,15→577,98; đổi lại UTMOS, CER,
+  |slope|, UTMOSv2, DNSMOS long đều tốt hơn. Các clip E còn lệch slope nặng: long0033, QA0031, QA0141,
+  long0006, long0024.
+- **Trang:** 60 audio tag/60 nguồn, tất cả `?v=614`; demo giảng dài **0025/0005/0027/0026** (Đoạn 1–4),
+  QA **0066/0078/0120/0158** (QA giữ nguyên v6.11).
+- **Vòng 18 thử thêm:** QA base ref0020 s128 seed300 và long base ref0025cut s128 seed400 — kết quả chi
+  tiết ở `docs/VIENMINH_NATURAL_V3.md` mục 9.41 (không đưa vào D v6.14; nếu có clip qua cổng sẽ thành bản kế tiếp).
+- **Kiểm tra v6.14:** full pytest **3075 passed, 24 skipped** (205,23 s; exit 0); `ruff check tools/vienminh_select_guarded.py
+  tests/test_vienminh_select_guarded.py` sạch; `bash -n deploy/vienminh_demo/stage_audio.sh` và
+  `git diff --check` sạch; không đụng 5 config untracked.
+
+**Deploy v6.14 (01/01/2027 14:34:30 JST):** backup `/tmp/vienminh-demo-before-20270101-143430.tgz`
+(15.590.501 byte); container `vienminh-demo` healthy; `/healthz` ok; title v6.14; **62/62 file md5 khớp**
+local–live (index + robots + 60 WAV); **60/60 audio trả 200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`;
+**md5 `index.html` local/live `45f9e4284731f246264b4b341f177c24`** (70.702 byte); site 25 MB, 60 WAV 24 kHz
+mono, peak tối đa 0,7534, 0 cắt đỉnh. Trang đang phát v6.14 tại
+https://tts.vifast.org/vienminh-demo/?v=614 — kính mời thầy nghe **giảng dài 0027 (Đoạn 3)**, **0026 (Đoạn 4)**,
+**0005 (Đoạn 2)** và QA0078/QA0120/QA0158/QA0066. **Chưa có tai thầy xác nhận hết rè/méo; D v6.14 vẫn là
+best-of-N có cổng trên bộ eval/demo, không phải bộ chọn tự động cho văn bản mới.**
 
 ## Bố cục v6.13 (01/01/2027) — D thêm giảng dài 0019, 0034 bằng OmniVoice base ref0025cut s128 seed300 qua cổng 7 luật (tổng 24 clip E)
 
