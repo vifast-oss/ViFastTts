@@ -5044,3 +5044,90 @@ long0026 (U 2,585, OVR 3,25, P808 4,01), QA0103 (UTMOSv2 2,50), QA0120 (OVR 3,13
 0,070, HNR 3,48 vs thật 1,96); (d) giảm tiếp 6 clip D v6.6 ZeroTTS (long 0015/0025/0032; QA
 0016/0068/0159); (e) nếu tai thầy thấy bản long0031 cũ (v6.26) tự nhiên hơn thì trả lại bằng
 git/backup.
+
+### 9.55. Vòng 31 — v6.28: thay long0026 bằng OmniVoice base self-ref0026 cut10 s128 seed115 ×1,10 (centroid 452→544 Hz gần thật 615, energy 18,2→20,0 dB, SV 0,971→0,978, F0 lệch 0,38→0,13 st, UTMOS 2,585→2,587, cổng 7/7; thêm long0026 vào demo làm Đoạn 5 — 70 WAV)
+
+**A. Bối cảnh.** v6.27 (vòng 30) thay long0031 bằng self-ref0031 s112, đạt 7/7. Vòng 31 rà 45 clip D v6.27:
+- **long0008** (Đoạn 2 Giảng dài, demo; SV 0,916 thấp nhất, F0 128,5 vs thật 113,9 Hz +2,09 st,
+  energy 17,87 vs 24,86 dB, HNR 2,39 vs 1,07): tạo `ref_long_0008_cut10` (6,5 s đầu bản thật, hết câu
+  “...xin mọi người đặt câu hỏi”; câu sau “Dạ con kính mong sư ông” bắt đầu 9,92 s nên không gộp),
+  sinh self-ref s100–123 s128 g1.5 duration-real, chấm s100–111 (12 seed): UTMOS **2,275–2,644**
+  (ngưỡng 2,875), SV 0,893–0,933, CER 0,000–0,089, F0 0,01–0,81 st. Không seed nào đủ UTMOS —
+  dừng chain, loại; giữ bản v6.20 ref0025cut s128 seed200 (U 2,9246, SV 0,9161).
+- **long0026** (giảng dài 20 clip): bản v6.26 OmniVoice ref0025cut s128 seed200 — UTMOS 2,5851,
+  SV 0,9713, CER 0,0226, P808 4,0066, OVR 3,2464/SIG 3,4734/BAK 4,1677, centroid **452 vs thật 615 Hz**
+  (cdist 0,444 — tối hơn thật nhiều), |slope| 395 vs 343, thời lượng 12,32 vs 12,11 s,
+  HNR 2,88 vs 2,24, energy **18,16 vs 24,98 dB** (−6,8 dB), pause 8/4,14 vs 8/2,70 s, fv −7,66 vs −9,02.
+
+**B. Cổng 7 luật cho long0026** (so bản v6.27; thật F0 142,17; centroid 614,9; dur 12,11; slope 342,9):
+UTMOS ≥2,535; SV ≥0,951; CER ≤0,0426; F0 lệch ≤0,88 st (135,1–149,6 Hz); centroid cdist ≤0,644
+(393–961 Hz); thời lượng ±0,71 s (11,40–12,82 s); slopedist ≤0,702 (|slope| 211–558).
+
+**C. Self-ref 24 seed s100–123 — chỉ s120 đạt UTMOS nhưng trượt 3 luật.** Tạo
+`ref_long_0026_cut10.wav/.txt` = 7,6 s đầu chính bản thật clip 0026 (text 24 từ đầu manifest:
+“chia tay vĩnh biệt ... những dính mắc đó đó”; không dùng timestamps để ghép chữ vì Whisper small nghe
+nhầm “vĩnh biệt”→“về việc”, “chuyện”→“trường”, chỉ lấy mốc cuối 7,48 s “đó.” để cắt). OmniVoice base,
+g1.5/s128, duration-real, 4 đợt × 6 (`r31_long0026_selfref_s128_g15_s{100,106,112,118}`; eval
+`eval_r31_long0026_s*.json`, clarity `clarity_r31_long0026_s*_small.json`). Kết quả: UTMOS 2,173–2,566,
+SV 0,965–0,989, CER small b1 0,0113–0,0452, dur 10,20–11.59, F0 132,0–143,0, centroid 436–540,
+slope 98–484. Chỉ **s120**: U 2,566 ✓, SV 0,981, CER 0,0452 ✗ (hụt 0,0026), dur 10,84 s ✗ (hụt
+0,56 s), slope 210 (sdist 0,71 ✗ nhỉnh 0,008). **s115**: U 2,491 (hụt 0,044), SV 0,985, CER 0,0113,
+F0 142,0 (+0,02 st), centroid 450, slope 272, dur 10,76 s ✗ (1,35). **s116**: chỉ trượt UTMOS
+(2,364) — mọi luật khác đạt. Như vậy self-ref thuần không cho bản qua cổng.
+
+**D. Duration-scale trên seed 115 — 1,10 là điểm ngọt.**
+
+| Bản | dur (s) | F0 (Hz) / lệch | Centroid | \|slope\| | SV | CER b1 | HNR | Energy | fv | UTMOS | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Thật | 12,11 | 142,2 | 614,9 | 342,9 | — | — | 2,24 | 24,98 | −9,02 | — | |
+| v6.27 ref0025cut s200 | 12,32 | 139,1 / 0,38 st | 452,0 | 394,6 | 0,971 | 0,0226 | 2,88 | 18,16 | −7,66 | 2,585 | |
+| s115 ×1,08 | 11,55 | 138,4 / 0,47 | 527,7 | 225 | 0,974 | 0,0113 | 2,98 | 20,72 | −5,60 | 2,520 | hụt UTMOS 0,015 |
+| s115 ×1,09 | 11,87 | 134,2 / 1,00 | 466 | 294 | 0,983 | 0,0113 | 3,17 | 19,17 | — | 2,442 | trượt UTMOS, F0 |
+| **s115 ×1,10** | **11,91** | **143,2 / 0,13** | **544,2** | **270,1** | **0,978** | **0,0339** | **2,98** | **19,99** | **−7,50** | **2,587** | **CHỌN — 7/7** |
+| s115 ×1,11 | 12,25 | 138,4 / 0,46 | 503 | 397 | 0,962 | 0,0113 | 3,17 | 17,68 | — | 2,400 | trượt UTMOS |
+| s120 ×1,06 | 11,36 | 146,0 / 0,45 | 490 | 492 | 0,974 | (chưa chấm) | 3,37 | 19,04 | — | 2,531 | trượt UTMOS 0,004 + dur |
+
+Bản chọn: `O/r31b_long0026_s115_ds1.10/jsJx1mHbDS0_0026_s115.wav`, copy sạch
+`O/r31_long0026_selfref_ds110_s115_sel/jsJx1mHbDS0_0026.wav` → `Z/v628_long20_selected`. Chấm bổ sung:
+clarity small b5 CER/WER 0,0339/0,1026 (bản cũ 0,0113/0,0513), medium 0,0113/0,0513 (bản cũ 0,0113/0,0513);
+DNSMOS OVR/SIG/BAK/P808 3,2316/3,4297/4,2039/3,9584 (cũ 3,2464/3,4734/4,1677/4,0066); UTMOSv2 4 lần:
+cũ 3,0039 [3,0787, 3,4762, 2,5898, 2,8708], mới 2,9698 [3,1032, 2,4098, 2,9961, 3,3702] (−0,034, nhiễu);
+fv −7,66→−7,50 (thật −9,02). **Cổng 7 luật: 7/7** so v6.27. Audit long20 tươi (`v628_long_audit.json`,
+chỉ long0026 đổi; 19 clip khác y hệt v6.27): synth 11,91 s, F0 143,248, centroid 544,2, slope 270,086,
+HNR 2,981, energy 19,99, pause 5/3,776 s (thật 8/2,699).
+
+**E. Đánh đổi.** Được: centroid sáng hơn +92 Hz (cdist 0,444→0,176 — hết tối hơn thật nhiều),
+energy +1,83 dB (gần thật 24,98 hơn), SV +0,007, F0 lệch 0,38→0,13 st, dur 12,32→11,91 s (gần thật
+12,11), UTMOS +0,002. Mất: CER 0,0226→0,0339 (b5 0,0113→0,0339), |slope| 395→270 — xa thật 343 hơn
+(sdist 0,202→0,345), HNR 2,88→2,98 (thật 2,24 — xa hơn), DNSMOS OVR −0,015/SIG −0,044/BAK +0,036/
+P808 −0,048, fv −7,66→−7,50, UTMOSv2 4 lần −0,034 (nhiễu).
+
+**F. Demo thêm Đoạn 5 · jsJx 0026 (65→70 WAV).** Builder `demo_long` thêm `jsJx1mHbDS0_0026`; tiêu đề
+“Năm đoạn giảng Pháp dài”; `stage_audio.sh` thêm cặp “0026 5”, count 70; 4 nguồn A (Z/demo_v6_real),
+B (V4_LONG), C (F5_LONG), E (full20 E v6.7 ref0027) đều có sẵn. Site 72 file (70 WAV + index + robots),
+30M; 70 WAV 24 kHz mono PCM16, peak max 0,7015, 0 mẫu cắt; 70/70 corr site↔nguồn = 1,000
+(`audio/long/5_v64.wav` 11,91 s corr 1.000 với s115×1,10; `5_omni.wav` 11,33 s corr 1.000 với E;
+`audio/qa5/v628.wav` corr 1.000 với QA0148 v6.26).
+
+**G. Tổng hợp D v6.28 (6 clip D v6.6 ZeroTTS + 39 clip OmniVoice).** Giảng dài 20: UTMOS **2,829075**
+(v6.27 2,828993), SV **0,953263** (0,952953), CER/WER **0,02262/0,04616** (0,022055/0,044875),
+DNSMOS SIG/OVR/BAK/P808 **3,5706/3,3386/4,1698/3,8307** (3,5728/3,3393/4,1680/3,8331), UTMOSv2
+**2,933563** (2,938907 — hạ do long0026 đo lại 4 lần thay giá trị cũ 3,0767). QA 20 (giữ v6.26): UTMOS
+**3,018631**, SV **0,964107**, CER20/WER20 **0,04308/0,06788**, DNSMOS SIG/OVR/BAK/P808
+**3,5872/3,3559/4,1758/3,8605**, UTMOSv2 **3,085026**. 5 câu ngắn (giữ v6.20): UTMOS **2,598917**,
+CER/WER **0,0080/0,0334**, DNSMOS 3,5134/3,2619/4,1272/3,8082, UTMOSv2 **3,050940**. Artifacts
+`Z/v628_*`, eval/clarity/dns/uv2 ở `round31_scripts/`.
+
+**H. Deploy & kiểm chứng.** Backup `/tmp/vienminh-demo-before-20270102-010154.tgz` (16.973.271 byte)
+trên jp. Container healthy, `/healthz` ok, title v6.28; **72/72 file md5 khớp** local–live; **70/70 audio
+trả 200 `audio/wav`** khớp md5; `X-Robots-Tag: noindex, nofollow`; index md5
+**`f62ce85386297418a20ae5f5775d6048`** (98.121 byte); README **  179112 byte**, md5 **`ca88452a8a33801093cc2e5e2fc4f055`**
+(rsync lên `/opt/vienminh-demo/README.md`). Pytest **3075 passed, 24 skipped, 19 warnings (156,06 s; exit 0)**; ruff 40 lỗi cũ; `bash -n` &
+`git diff --check` sạch; commit vòng 31 sẽ đẩy sau khi điền số.
+
+**I. Hướng tiếp.** (a) long0008 (demo) cần refmix (0025+0008) hoặc nhiều seed s128 khác để giữ UTMOS
+≥2,875 mà kéo SV/F0; (b) QA0103 (UTMOSv2 2,50, CER 0,094) & QA0120 (OVR 3,13) self-ref; (c) QA0131
+(CER 0,070, HNR 3,48 vs thật 1,96); (d) long0017/0029 (U 2,54/2,58); (e) giảm tiếp 6 clip D v6.6 ZeroTTS
+(long 0015/0025/0032; QA 0016/0068/0159); (f) nếu tai thầy thấy long0026 cũ (v6.27) tự nhiên hơn thì trả
+lại bằng git/backup. Nếu thầy thấy bản v6.28 long0026 quá tối/khác: có thể thử thêm scale 1,10 với seed
+khác (s115 là seed duy nhất đạt trong 1,06–1,11 đã thử).
