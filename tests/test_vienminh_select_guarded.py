@@ -15,13 +15,13 @@ from vienminh_select_guarded import (
     select_clip,
 )
 
-REAL = {"f0": 130.0, "cent": 600.0, "dur": 10.0}
+REAL = {"f0": 130.0, "cent": 600.0, "dur": 10.0, "slope": 500.0}
 
 
 def _candidate(name: str = "cand", **overrides) -> dict:
     row = {
         "name": name, "path": f"/{name}.wav", "cer": 0.06, "wer": 0.10,
-        "utmos": 2.60, "sv": 0.94, "f0": 128.0, "cent": 580.0, "dur": 9.5,
+        "utmos": 2.60, "sv": 0.94, "f0": 128.0, "cent": 580.0, "dur": 9.5, "slope": 500.0,
     }
     row.update(overrides)
     return row
@@ -68,7 +68,8 @@ def test_cong_cho_phep_dung_sat_nguong():
     inc, cand = _pair(candidate_overrides={"utmos": 2.55, "sv": 0.92, "cer": 0.08,
                                            "f0": 126.0, "cent": 690.0, "dur": 9.0})
     gates = guard_results(compute_errors(cand, REAL), compute_errors(inc, REAL))
-    assert gates == {"utmos": True, "sv": True, "cer": True, "f0": True, "cent": True, "dur": True}
+    assert gates == {"utmos": True, "sv": True, "cer": True, "f0": True, "cent": True,
+                     "dur": True, "slope": True}
 
 
 def test_qua_cong_nhung_te_hon_thi_giu_incumbent():
@@ -108,3 +109,45 @@ def test_trung_ten_ung_vien_bao_loi():
     inc, cand = _pair()
     with pytest.raises(ValueError, match="trùng tên"):
         select_clip(REAL, inc, [cand, cand])
+
+
+def test_cong_slope_chan_do_doc_f0_sup_nhu_long0019():
+    # long0019 (vòng 14): incumbent 442 cents/s (thật 977); ứng viên 164 → lỗi xấu thêm 1,43 octave.
+    real = {"f0": 140.0, "cent": 610.0, "dur": 9.4, "slope": 977.4}
+    inc = _candidate("INC", f0=134.4, cent=506.0, dur=9.73, slope=442.2)
+    cand = _candidate("new", f0=134.7, cent=601.8, dur=8.80, slope=163.5)
+    gates = guard_results(compute_errors(cand, real), compute_errors(inc, real))
+    assert gates["slope"] is False
+
+
+def test_cong_slope_cho_qua_khi_cai_thien_nhu_qa0120():
+    # QA0120 (vòng 14): 228 → 572 cents/s, thật 550 → lỗi giảm mạnh.
+    real = {"f0": 121.3, "cent": 325.5, "dur": 9.95, "slope": 550.0}
+    inc = _candidate("INC", f0=115.4, cent=333.5, dur=10.08, slope=227.8)
+    cand = _candidate("new", f0=118.3, cent=332.4, dur=9.86, slope=571.9)
+    gates = guard_results(compute_errors(cand, real), compute_errors(inc, real))
+    assert gates["slope"] is True
+
+
+def test_cong_slope_cho_phep_xau_them_dung_0_5_octave():
+    # inc 500 (lỗi 0), cand 500*2**0.5 ≈ 707 (lỗi đúng 0,5) → qua; 708 → trượt.
+    real = {"f0": 130.0, "cent": 600.0, "dur": 10.0, "slope": 500.0}
+    inc = _candidate("INC", slope=500.0)
+    ok = _candidate("ok", slope=500.0 * (2.0 ** 0.5))
+    bad = _candidate("bad", slope=708.0)
+    inc_e = compute_errors(inc, real)
+    assert guard_results(compute_errors(ok, real), inc_e)["slope"] is True
+    assert guard_results(compute_errors(bad, real), inc_e)["slope"] is False
+
+
+def test_thieu_slope_thi_cong_khong_chan_input_cu():
+    real = {"f0": 130.0, "cent": 600.0, "dur": 10.0}
+    inc = _candidate("INC")
+    cand = _candidate("new", slope=0.0)
+    gates = guard_results(compute_errors(cand, real), compute_errors(inc, real))
+    assert gates["slope"] is None
+    inc2 = {k: v for k, v in inc.items() if k != "slope"}
+    cand2 = {k: v for k, v in cand.items() if k != "slope"}
+    best, _, cands = select_clip(real, inc2, [cand2])
+    assert cands[0]["passes"] is True
+    assert best["name"] == "INC"

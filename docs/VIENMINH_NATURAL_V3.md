@@ -2973,3 +2973,84 @@ artifact Hojo + token/fine-tune nằm trong `artifacts/` (gitignored).
 **Kiểm tra vòng 14:** full pytest **3069 passed, 24 skipped** (155,29 s; exit 0); `ruff check
 tools/vienminh_omnivoice_finetune.py` sạch; `ruff check .` còn 40 lỗi cũ ngoài phạm vi; `bash -n
 deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch.
+
+### 9.38 vòng 15 (01/01/2027): cổng slope + fine-tune chỉ audio head (không clip nào qua cổng); fine-tune toàn bộ LR 1e-6 vẫn hại UTMOS
+
+**Bối cảnh.** D v6.11 đang live (21/40 clip E, long giữ D v6.10, QA thêm 0078/0120). Vòng 15
+làm hai việc: (1) bổ sung cổng độ dốc F0 (`slope`) để long0019 không phải veto tay; (2) thử
+fine-tune OmniVoice **chỉ đầu ra âm thanh** (`audio_heads`, 8,40M/612,6M tham số) để thích nghi
+âm sắc mà giữ nguyên LLM/ngữ điệu, rồi thử thêm fine-tune toàn bộ ở LR rất thấp 1e-6.
+**Không có clip mới nào qua cổng 7 luật; D v6.11 giữ nguyên live.**
+
+**A. Cổng slope (`tools/vienminh_select_guarded.py`).**
+- Thêm khoá mặc định `slope = 0,5` (octave). Bản audio có `slope` = |độ dốc F0 trung vị trên
+  các đoạn hữu thanh| (cents/s) và `real.slope`; `slopedist = |log2(slope / real.slope)|`.
+  Ứng viên qua cổng nếu `slopedist <= incumbent.slopedist + 0,5 + eps`. Thiếu trường `slope`
+  (input cũ) → cổng ghi `None` và không chặn. Không thêm slope vào 6 tiêu chí xếp hạng: nếu
+  thêm, QA0078 (WER 0,174→0,087, UTMOS 2,44→2,70) sẽ thua incumbent ở 7 tiêu chí dù rõ ràng
+  tốt hơn; slope là chốt chặn chống phẳng giọng, không phải đích tối ưu.
+- Test `tests/test_vienminh_select_guarded.py`: **16 passed** (thêm 4 test: long0019 442→164
+  so thật 977; QA0120 228→572 so thật 550; biên đúng 0,5 octave; thiếu slope không chặn).
+  `ruff check tools/vienminh_select_guarded.py tests/test_vienminh_select_guarded.py` sạch.
+- Chạy lại dữ liệu v611 có slope (`v611_slope_*_guard_input.json`,
+  `v611_slope_*_guarded_report.json`): long **0/20** (long0019 bị luật slope loại; các clip
+  khác vốn đã trượt), QA **2/20** (0078, 0120 giữ nguyên) ⇒ cổng mới tái lập đúng quyết định
+  v6.11 mà không cần veto tay.
+- Hồi cứu: **12/21 clip E trong D v6.11** có |log2(slope/thật)| > 0,5 octave: long0033 114,9
+  vs 949,6 (−3,05); QA0031 82,9 vs 411,2 (−2,31); QA0141 163,9 vs 489,0 (−1,58); long0027
+  131,3 vs 305,9 (−1,22); long0004 249,2 vs 472,9 (−0,92); QA0158 380,4 vs 605,3 (−0,67);
+  QA0114 394,8 vs 601,0 (−0,61); long0006 173,6 vs 254,6 (−0,55); QA0066 340,0 vs 496,3
+  (−0,55); long0028 425,9 vs 232,4 (+0,87); long0024 480,5 vs 197,7 (+1,28); long0029 296,2
+  vs 113,8 (+1,38). Cổng cũ không có slope nên đã nhận các clip này; chưa revert vì cần tai
+  thầy và slope khá nhiễu theo đoạn hữu thanh — ghi cờ đỏ để nghe lại, ưu tiên các clip lệch
+  > 1 octave (long0033, QA0031, QA0141, long0027).
+
+**B. Fine-tune chỉ `audio_heads` (`--train-scope`).**
+- `tools/vienminh_omnivoice_finetune.py` thêm `--train-scope {all,audio_heads,audio_heads_embed}`;
+  mặc định `all` như cũ. `audio_heads` = 8,40M/612,6M tham số; dùng đúng token train/val vòng
+  14 (6.455 clip / 338 clip), MPS bf16, batch 4096 token, seed 42.
+- Lần 1: 100 bước LR 1e-4, warmup 10, cosine → **62,7 s** (full model vòng 14 mất 494 s);
+  val loss bước 50 = 5,1710, bước 100 = 4,8678. Lần 2 nối tiếp 100 bước LR 5e-5 → 57,3 s;
+  val loss bước 100 (tổng 200) = 4,9584 (xấu hơn) ⇒ chọn ckpt 100.
+- Pilot long5 (ref0025cut, seed 300, s128, g1.5, duration-real; nền = `s128fp16`):
+
+| Bản | UTMOS | SV | F0 lệch (st) | centroid | HNR | \|slope\| | dur (s) | CER / WER | DNSMOS OVR/SIG/P808 | NISQA / TTS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| nền (v6.7) | **2,879** | 0,905 | +1,526 | 617,6 | 2,13 | 523,6 | 7,58 | 0,0217 / 0,0531 | 3,3471 / 3,5894 / 3,7698 | 4,2633 / 4,2497 |
+| head50 | 2,655 | 0,911 | +1,748 | 690,7 | 2,06 | 346,0 | 8,05 | 0,0236 / 0,0521 | 3,2935 / 3,5355 / 3,6773 | — |
+| head100 | 2,840 | 0,913 | +1,900 | 686,8 | 2,08 | 664,2 | 7,50 | 0,0218 / **0,0368** | **3,3824 / 3,6214 / 3,8502** | 4,2669 / 4,0987 |
+| head200 | 2,718 | 0,900 | +2,229 | 658,0 | 2,30 | 539,9 | 8,13 | **0,0196 / 0,0368** | 3,2911 / 3,5287 / 3,6748 | — |
+
+  (head50/head100 = s1 ckpt_0050/ckpt_0100; head200 = s2 ckpt_0100. Nền pilot5: thật centroid
+  695,5, HNR 1,14, |slope| 535,6, F0 118,73 Hz; head100 kéo centroid/HNR/slope gần bản thật
+  hơn nhưng F0 lệch thêm 0,37 st và NISQA-TTS giảm 0,15.)
+- Full20 **giảng dài** head100 ref0025cut s128 seed200: UTMOS **2,651**, SV 0,938, F0 lệch
+  +0,467 st, centroid 561,6 (D 568,4; thật 622,1), HNR 2,26 (D 2,63; thật 1,52), |slope| 467,5
+  (D 417,3; thật 496,1), dur 8,69 (D 9,07; thật 9,69), CER **0,0302** / WER **0,0593** (D
+  0,0413 / 0,0740). Cổng: head100 **1/20** (0027) nhưng thua incumbent khi xếp hạng; base
+  ref0025cut pass 3/20 (đã nằm trong D) ⇒ **chọn 0/20**.
+- Full20 **QA** head100 ref0020 s128 seed100: UTMOS **2,619**, SV 0,961, F0 lệch −0,434 st,
+  centroid 381,9, HNR 2,50, |slope| 388,3, dur 9,24, CER 0,0676 / WER 0,0998 (D QA: 3,035 /
+  0,9545 / 0,0633 / 0,0943). Cổng: head100 **0/20** (UTMOS trượt cả 20).
+- Kết luận: audio-head rất rẻ, cải thiện WER/CER, centroid và slope (pilot), DNSMOS nhỉnh
+  nhẹ, NISQA chất lượng bằng nền, nhưng UTMOS giảm (pilot −0,039; full20 long −0,104), SV
+  giảm nhẹ, F0 lệch thêm, NISQA-TTS −0,151 ⇒ không thắng D theo clip. Artifact:
+  `ft15_head_s1/ckpt_0100` (giữ lại; ckpt_0050, `ft15_head_s2`, các ckpt full LR 1e-6 và
+  `ft_v14_s1` đã xoá để trả đĩa — giữ log), `ft15_pilot5_head_*`,
+  `full20_{long,qa}_head100_*`, `eval_omni_{long5,long20,qa20}_head100/head200`,
+  `clarity_omni_*_head100/head200`, `v612_omni_*_head100_audit.json`,
+  `ft15_pilot5_head_dnsmos.json`, `v612_{long,qa}_guarded_report.json`.
+
+**C. Fine-tune toàn bộ LR 1e-6 (đối chứng).** 100 bước, warmup 10, cosine, seed 42, MPS bf16:
+671,6 s; val loss bước 50 = 4,8551, bước 100 = **4,5853** (vòng 14 LR 1e-5: 4,7475). Pilot5
+cùng ref0025cut/seed300: UTMOS **2,440**, SV 0,913, F0 +1,874 st, centroid 748,4 (thật 695,5),
+HNR 2,01, |slope| 488,4 (thật 535,6), dur 7,91, CER/WER 0,0218/0,0636 ⇒ giảm LR 10× vẫn hại
+UTMOS gần như vòng 14 (2,470) và centroid vượt bản thật; dừng hướng fine-tune toàn bộ. Đã
+xoá checkpoint LR 1e-6 sau khi ghi số (giữ `train_log.jsonl`).
+
+**Kiểm tra vòng 15:** `ruff check tools/vienminh_select_guarded.py tests/test_vienminh_select_guarded.py
+tools/vienminh_omnivoice_finetune.py` sạch; pytest file cổng **16 passed**; full pytest
+**3073 passed, 24 skipped** (153,66 s; exit 0); không đụng 5 config untracked. **Chưa có tai thầy xác nhận hết rè/méo; D v6.11 vẫn
+live, vòng 15 không đổi trang.** Hướng vòng 16: (a) head100 với reference khác (ref0005/
+ref0027/refmix) để hạ F0 lệch; (b) rà các clip E lệch slope > 1 octave, tìm ứng viên thay thế
+hoặc đề xuất revert; (c) quét thêm reference s128 cho 19 clip D66 còn lại.

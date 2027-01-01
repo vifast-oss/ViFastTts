@@ -67,6 +67,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--device", default="mps")
     p.add_argument("--autocast", choices=("bf16", "none"), default="bf16")
     p.add_argument("--resume", default=None, help="Thư mục checkpoint HF để tiếp tục (nạp trọng số, optimizer mới)")
+    p.add_argument(
+        "--train-scope",
+        choices=("all", "audio_heads", "audio_heads_embed"),
+        default="all",
+        help=(
+            "Phần được cập nhật: toàn bộ model (all), chỉ audio_heads, hoặc audio_heads + audio_embeddings. "
+            "Chỉ đầu ra giúp giữ nguyên LLM/ngữ điệu, giảm nguy cơ lệch F0 khi fine-tune."
+        ),
+    )
     return p
 
 
@@ -166,12 +175,25 @@ def main() -> int:
     )
     t0 = time.time()
     model, tokenizer = build_model_and_tokenizer(cfg)
+    if args.train_scope != "all":
+        prefixes = {
+            "audio_heads": ("audio_heads.",),
+            "audio_heads_embed": ("audio_heads.", "audio_embeddings."),
+        }[args.train_scope]
+        for name, param in model.named_parameters():
+            param.requires_grad_(name.startswith(prefixes))
+        trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        print(f"train_scope={args.train_scope} trainable={trainable / 1e6:.2f}M", flush=True)
     device = torch.device(args.device)
     model = model.to(device)
     print(f"built model in {time.time() - t0:.1f}s ({sum(p.numel() for p in model.parameters()) / 1e6:.1f}M, {args.device})", flush=True)
     train_loader = build_loader(str(data_cfg), tokenizer, cfg, evaluation=False)
     val_loader = build_loader(str(data_cfg), tokenizer, cfg, evaluation=True) if args.val_manifest else None
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    opt = torch.optim.AdamW(
+        [p for p in model.parameters() if p.requires_grad],
+        lr=args.lr,
+        weight_decay=args.weight_decay,
+    )
     amp = torch.autocast("mps", dtype=torch.bfloat16) if args.autocast == "bf16" else contextlib.nullcontext()
 
     def val_loss() -> float:

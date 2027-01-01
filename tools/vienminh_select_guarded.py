@@ -3,18 +3,25 @@
 
 Mỗi clip có một bản đang chọn (incumbent) và các seed ứng viên. Ứng viên chỉ được
 vào bảng xếp hạng nếu không làm giảm quá ngưỡng các thước đo tự nhiên/giống giọng/
-độ rõ/âm sắc/nhịp so với bản đang chọn. Sau đó các bản qua cổng (cùng incumbent)
-được xếp hạng bằng nhau trên 6 tiêu chí: CER thấp, UTMOS cao, SV cao, lỗi |F0−thật|
-thấp, lỗi log-centroid thấp, lỗi thời lượng thấp. Điểm thấp nhất thắng.
+độ rõ/âm sắc/nhịp/độ dốc F0 so với bản đang chọn. Sau đó các bản qua cổng (cùng
+incumbent) được xếp hạng bằng nhau trên 6 tiêu chí: CER thấp, UTMOS cao, SV cao,
+lỗi |F0−thật| thấp, lỗi log-centroid thấp, lỗi thời lượng thấp. Điểm thấp nhất thắng.
+
+Cổng ``slope`` (vòng 15): lỗi log2 của |độ dốc F0| so bản thật không được xấu hơn
+incumbent quá 0,5 octave (≈1,41×). Vòng 14 đã gặp long0019: mọi thước khác tốt hơn
+nhưng |slope| 442 → 164 cents/s (thật 977), rất dễ nghe phẳng; cổng cũ không bắt
+được nên phải veto tay. ``slope`` là trường tuỳ chọn trong ``real``/``incumbent``/
+``candidates``; thiếu trường thì cổng ghi ``None`` và không chặn (input cũ).
 
 Input JSON:
 {
   "guards": {"utmos": 0.05, "sv": 0.02, "cer": 0.02, "f0": 0.5, "cent": 0.20, "dur": 0.5},
   "clips": [{
     "id": "...",
-    "real": {"f0": 128.4, "cent": 622.0, "dur": 9.7},
+    "real": {"f0": 128.4, "cent": 622.0, "dur": 9.7, "slope": 496.1},
     "incumbent": {"name": "INC", "path": "...", "cer": 0.06, "wer": 0.1,
-                  "utmos": 2.6, "sv": 0.94, "f0": 128.0, "cent": 565.0, "dur": 8.7},
+                  "utmos": 2.6, "sv": 0.94, "f0": 128.0, "cent": 565.0, "dur": 8.7,
+                  "slope": 417.3},
     "candidates": [{"name": "h1_s300", "path": "...", ...}]
   }]
 }
@@ -36,6 +43,7 @@ DEFAULT_GUARDS = {
     "f0": 0.5,      # lỗi F0 (semitones) không lớn hơn bản cũ quá 0,5 st
     "cent": 0.20,   # lỗi log2 centroid không lớn hơn bản cũ quá 0,20
     "dur": 0.5,     # lỗi thời lượng không lớn hơn bản cũ quá 0,5 s
+    "slope": 0.5,   # lỗi log2 |độ dốc F0| so bản thật không xấu hơn bản cũ quá 0,5 octave
 }
 _EPS = 1e-9  # tránh sai số dấu phẩy động đúng ngay ngưỡng (vd 2.6 - 0.05)
 CRITERIA = ("cer", "utmos", "sv", "f0diff", "centdist", "durdiff")
@@ -47,6 +55,8 @@ def compute_errors(candidate: dict, real: dict) -> dict:
     out["f0diff"] = abs(12.0 * math.log2(out["f0"] / real["f0"]))
     out["centdist"] = abs(math.log2(out["cent"] / real["cent"]))
     out["durdiff"] = abs(out["dur"] - real["dur"])
+    if out.get("slope") is not None and real.get("slope") is not None:
+        out["slopedist"] = abs(math.log2(max(out["slope"], 1e-9) / max(real["slope"], 1e-9)))
     return out
 
 
@@ -55,7 +65,7 @@ def guard_results(candidate: dict, incumbent: dict, thresholds: dict | None = No
     t = dict(DEFAULT_GUARDS)
     if thresholds:
         t.update(thresholds)
-    return {
+    gates = {
         "utmos": candidate["utmos"] >= incumbent["utmos"] - t["utmos"] - _EPS,
         "sv": candidate["sv"] >= incumbent["sv"] - t["sv"] - _EPS,
         "cer": candidate["cer"] <= incumbent["cer"] + t["cer"] + _EPS,
@@ -63,6 +73,11 @@ def guard_results(candidate: dict, incumbent: dict, thresholds: dict | None = No
         "cent": candidate["centdist"] <= incumbent["centdist"] + t["cent"] + _EPS,
         "dur": candidate["durdiff"] <= incumbent["durdiff"] + t["dur"] + _EPS,
     }
+    if "slopedist" in candidate and "slopedist" in incumbent:
+        gates["slope"] = candidate["slopedist"] <= incumbent["slopedist"] + t["slope"] + _EPS
+    else:
+        gates["slope"] = None  # input cũ không có |slope| → không đủ dữ liệu, không chặn
+    return gates
 
 
 def _avg_ranks(pool: list[dict], key: str, higher: bool) -> dict[str, float]:
@@ -94,7 +109,7 @@ def select_clip(real: dict, incumbent: dict, candidates: list[dict],
         seen.add(cand["name"])
         gates = guard_results(cand, inc, thresholds)
         cand["guards"] = gates
-        cand["passes"] = all(gates.values())
+        cand["passes"] = all(gate is not False for gate in gates.values())
         cands.append(cand)
     pool = [inc] + [cand for cand in cands if cand["passes"]]
     ranks = {
