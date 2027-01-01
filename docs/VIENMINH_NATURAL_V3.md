@@ -4121,3 +4121,156 @@ v6.19 (QA0057, QA0105), v6.18 (long0024, long0014); (b) QA0016/0068/0148/0159 v�
 (c) thử lọc tối phổ/EQ nhẹ cho long0024, QA0103, QA0072 (centroid sáng/UTMOSv2 thấp);
 (d) fine-tune OmniVoice nhiều bước hơn/audio-head-embed nhiều seed; (e) đưa DNSMOS/UTMOSv2/fv/
 HNR/energy/pause vào cổng chọn. Goal vẫn mở, chưa mark complete (chưa có tai thầy xác nhận).
+
+### 9.49. Vòng 25 — v6.22: giảm chói cao tần nhẹ cho QA0066 bằng high-shelf 5 kHz
+
+**A. Bối cảnh & rà 40 clip D v6.21.** D v6.21 đang live (vòng 24). Vòng 25 lập bảng 40 clip D
+(20 giảng dài + 20 QA; DNSMOS SIG/OVR/BAK/P808, UTMOS, UTMOSv2, CER/WER, HNR, energy, slope,
+centroid, fv, pause, thời lượng) và rà theo thước rè/méo + rõ chữ + tự nhiên. Nhóm yếu còn lại:
+- **QA0066** (OmniVoice refmix20_114 s64): centroid **581 Hz vs thật 425 Hz** — chói cao tần nhất
+  nhóm QA; HNR 1,69 vs 1,76; fv −7,61 vs −2,12 dB; energy 21,2 vs 24,3 dB; UTMOS 3,0146; SV 0,9753;
+  CER/WER 0,0354/0,1111; DNSMOS OVR/SIG/BAK/P808 3,4473/3,6638/4,2110/3,7464; P808 3,75.
+- **QA0103** (ref0072 s64): UTMOSv2 2,50, P808 3,60, CER 0,094 (D v6.6 nền đã thấp).
+- **QA0148** (D v6.6): CER 0,095, SV 0,920, OVR 3,17, energy 15,9 vs 24,5; **long0015** (D v6.6):
+  OVR 3,06/SIG 3,32, UTMOSv2 2,83, energy 17,6 vs 22,6; **long0024**: OVR 3,10, UTMOSv2 2,59;
+  **long0014**; **QA0053** CER 0,117; **QA0158** centroid 467 vs 409; **QA0020** centroid 547 vs 423.
+Giảng dài v6.21 và 5 câu ngắn giữ nguyên.
+
+**B. Quét lọc hậu kỳ nhẹ trên 9 clip yếu — ~40 biến thể.** Không sinh lại giọng, chỉ EQ hậu kỳ
+zero-phase (`scipy.signal.butter` bậc 2 + `sosfiltfilt`, PCM_16 24 kHz mono):
+- **Lowpass bậc 2 Butterworth**: `y = (1−α)x + α·LPF_fc(x)`, fc 3,0–4,5 kHz, α 0,4–0,7.
+- **High-shelf bậc 2**: `y = x − β·HPF_fc(x)`, fc 4,0–8,0 kHz, β 0,5–0,7 (giảm chói cao tần).
+- **Bandpass trừ dải chói**: `y = x − β·BPF_lo–hi(x)`, 2–4 kHz hoặc 6–8 kHz, β 0,5–0,7.
+Mỗi biến thể chấm UTMOS/SV, CER/WER (Whisper small), DNSMOS, UTMOSv2 và fv (đo như
+`/tmp/naturalness_candidates.py`); UTMOSv2 recheck 2 lần mỗi bản khi kết luận (dao động lớn
+0,1–0,4 mỗi lần; thước này không đủ tin cậy nếu chỉ chấm 1 lần).
+
+**C. QA0066 — chọn high-shelf bậc 2 fc=5 kHz trừ 0,70×HPF(x) (đạt cả 7 luật).** Bản D v6.21 =
+OmniVoice refmix20_114 s64 (`full20_qa_refmix20_114`). Ứng viên chọn
+`artifacts/omnivoice_2027_01_01/r25_qa0066_refmix20_114_hs5000b70/7kWUC2GnBeM_0066.wav`:
+
+| thước | v6.21 | v6.22 | thật |
+|---|---|---|---|
+| UTMOS | 3,0146 | **3,0796** | — |
+| SV | 0,9753 | **0,9767** | — |
+| CER / WER | 0,0354 / 0,1111 | **0,0354 / 0,1111** | — |
+| UTMOSv2 (chấm lại 2 lần mỗi bản) | 3,409 | **3,405** | — |
+| DNSMOS OVR/SIG/BAK/P808 | 3,4473/3,6638/4,2110/3,7464 | **3,4248/3,6476/4,2041/3,7457** | — |
+| centroid (Hz) | 581,0 | **512,9** | 424,7 |
+| HNR | 1,69 | **1,95** | 1,76 |
+| \|slope\| F0 (cents/s) | 340,0 | 340,0 | 496,3 |
+| energy (dB) | 21,19 | **21,82** | 24,33 |
+| pause (số/tổng s) | 2/1,077 | 2/1,067 | 3/2,40 |
+| thời lượng (s) | 7,65 | 7,65 | 8,41 |
+| F0 (Hz) | 148,6 | 147,4 | 142,3 |
+| lệch F0 (st) | 0,75 | **0,61** | — |
+| fv (dB) | −7,61 | −8,11 | −2,12 |
+
+Cổng 7 luật cũ (ngưỡng utmos 0,05 · sv 0,02 · cer 0,02 · f0 0,5 st · cent 0,20 log2 · dur 0,5 ·
+slope 0,5 log2; ứng viên ≤ incumbent + ngưỡng): **đạt cả 7** (`v622_qa_guarded_report.json`, 1
+record QA0066, `passes_7_rule_gate: true`, decision `spectral_dehiss_round25`). Đánh đổi: fv xa
+thật thêm 0,50 dB (lọc làm yếu phần cao tần vốn đã ít nên fv âm hơn), DNSMOS giảm nhẹ
+0,001–0,022, CER/WER và UTMOSv2 không đổi. Lý do chọn mức này: lowpass fc=3000 Hz trộn 0,70 cho
+UTMOS 3,107/centroid 453 Hz/HNR 2,15 (thật 1,76) nhưng fv −10,27; high-shelf 4 kHz ×0,70 cho
+UTMOS 3,098/centroid 494/P808 3,763 nhưng fv −9,25; high-shelf 5 kHz ×0,70 là mức nhẹ nhất còn
+cải thiện rõ centroid (−68 Hz) mà giữ CER, UTMOSv2 và DNSMOS gần như nguyên.
+
+Các clip khác — **không chọn** vì fv/UTMOSv2/centroid/DNSMOS xấu đi hoặc không đủ vững:
+- **QA0103**: lowpass 3000–4500 Hz (α 0,4–0,7), high-shelf 4 kHz b70, bandpass 2–4 kHz (β 0,5–0,7):
+  UTMOS 2,84–2,97 (base 2,891), CER có lúc 0,047 (base 0,094) nhưng fv −8,26…−11,37 (base −7,34);
+  UTMOSv2 recheck 2 lần base 3,005 (2,986/3,024), các bản lọc mean 2,135–2,636 (hs4000b70
+  2,588; lpf3000a70 2,636; lpf3250a70 2,582; lpf4000a50 2,305; lpf4500a40 2,135) → loại.
+- **QA0158**: lowpass 3000/3500 Hz, high-shelf 4 kHz b70: UTMOS 3,34–3,35 (base ~3,33), SV 0,971,
+  CER 0,043, centroid 370–401 (thật 409) nhưng fv −8,55…−10,13 (base −5,44; thật −5,86);
+  UTMOSv2 recheck base 3,300, lọc 2,925–3,075 → loại.
+- **QA0020**: lowpass 3000/3500, high-shelf 4 kHz b70, bandpass 6–8 kHz b70: UTMOS 2,95–2,97,
+  centroid 464–529 (base 547, thật 423), CER giữ 0,0385; fv −9,91 (hs4k) / −10,88 (bp7k) so base
+  −8,91 (thật −7,75); UTMOSv2 recheck 2 lần base 3,283 (3,218/3,348), bp7k 3,235 (3,337/3,132),
+  hs4k 2,924, lpf 2,40/2,772 → loại.
+- **QA0053**: lowpass 3000/3500 Hz: UTMOS 2,944/2,977, CER 0,1165, centroid 368/380, fv −15,48
+  (base −13,44; thật −13,59), UTMOSv2 recheck base 3,256 (3,351/3,161), lọc 3,207 (3,060/3,354)
+  → loại.
+- **QA0148, QA0120, QA0078**: lowpass 3500 Hz: UTMOS 2,903/2,910/2,695, centroid 362/301/315 Hz,
+  UTMOSv2 2,953/3,267/3,000 — không cải thiện tổng thể → giữ.
+- **long0005, long0014, long0024**: lọc lowpass/high-shelf làm tối quá (overshoot centroid), DNSMOS
+  giảm, fv xấu → giữ. QA0066 cũng có lowpass 3500/3000 làm fv −9,02/−10,27.
+
+**D. Sinh mới 15 ứng viên OmniVoice cho QA0148 & long0015 — tất cả bị loại.** Cùng thủ tục vòng 24:
+`s128`, guidance 1,5, duration-real, chấm đủ UTMOS/SV, clarity (Whisper small), DNSMOS, UTMOSv2, audit.
+- **QA0148** (9 ứng viên; self-ref mới `ref_qa_0148_cut10` = 10 s của chính clip, seed100–103;
+  ref0020 seed200–202; ref0114 seed100–101). Gốc D v6.6: UTMOS 2,904, SV 0,920, CER 0,0952,
+  DNSMOS 3,1717/3,5289/3,9637/3,709, energy 15,9 vs 24,5, centroid 398 vs 427.
+  - `self_s102`: UTMOS 2,430, SV 0,966, CER **0,0272**, DNSMOS OVR/SIG/BAK/P808
+    3,3555/3,5986/4,1799/3,6697, UTMOSv2 2,960, centroid 515, slope 410, energy 20,9, HNR 2,86,
+    F0 +0,33 st — **chỉ trượt UTMOS** (giảm 0,47 > 0,05) → loại.
+  - `r114_s100`: UTMOS **3,013**, SV 0,942, CER **0,2585**, DNSMOS 3,3257/3,5628/4,1793/3,6019,
+    UTMOSv2 3,276, centroid 409, slope 261, HNR 2,72, pause 4/0,84 → trượt CER → loại.
+  - Còn lại (`self_s100/101/103`, `r20_s200–202`, `r114_s101`): UTMOS 2,43–2,985, CER 0,122–0,252,
+    DNSMOS OVR 3,32–3,46, đều trượt ≥2 luật. Giữ D v6.6.
+- **long0015** (6 ứng viên; self-ref mới `ref_long_0015_cut10` 9,71 s, seed100–103; ref0025cut
+  seed500–501). Gốc D v6.6: UTMOS 2,838, SV 0,964, CER 0,0088, DNSMOS 3,06/3,32/4,04/3,71,
+  centroid 573 vs 552, energy 17,6 vs 22,6, slope 1228 vs 386, HNR 1,94 vs 0,60.
+  - `self_s103`: UTMOS 2,472, SV 0,989, CER **0,0000**, DNSMOS 3,4245/3,6263/4,2261/3,9361,
+    UTMOSv2 2,523, centroid 441, slope 316, HNR 2,10, F0 +1,16 st → trượt UTMOS và centroid.
+  - `self_s100`: UTMOS 2,583, SV 0,977, CER 0,0702, DNSMOS 3,479/3,6595/4,228/3,9573, UTMOSv2 2,62,
+    centroid 528, slope 431, HNR 2,34, F0 +0,79 st → trượt UTMOS, CER.
+  - `self_s101/s102`, `r25_s500/s501`: UTMOS 2,548–2,577, CER 0,0351–0,1053, UTMOSv2 2,14–3,10,
+    đều trượt UTMOS và CER → giữ D v6.6.
+
+**E. Tổng hợp D v6.22 (fresh).** QA 20: UTMOS **3,017928** (v6.21 3,0146784; D v6.6 2,9732; E v6.7
+2,7852), SV **0,960870** (v6.21 0,9608006), CER20/WER20 **0,04274/0,06649** (giữ v6.21), F0 122,22
+vs thật 126,06 Hz, centroid 403,14 vs 392,46 Hz, HNR 2,460 vs 1,841, |slope| 460,6 vs 508,9, thời
+lượng 9,040 vs 9,552 s, pause 4,30/2,11 vs 6,0/3,07 s, energy 19,59 vs 23,50 dB; DNSMOS
+SIG/OVR/BAK/P808 **3,5817/3,3450/4,1661/3,8678** (v6.21 3,5825/3,3461/4,1664/3,8678); UTMOSv2 QA
+**3,092817** (v6.21 3,087025; QA0066 3,2892 → 3,40505). Giảng dài giữ v6.21: UTMOS **2,771128**,
+SV **0,947630**, CER/WER **0,022055/0,044875**, DNSMOS **3,5514/3,3124/4,1526/3,8258**, UTMOSv2 long
+**2,9055965**; centroid 573,96 vs 622,05 Hz, HNR 2,40 vs 1,52, pause 5,10/2,93 vs 5,4/3,28 s. 5 câu
+ngắn giữ v6.21 (= E v6.7): UTMOS **2,598917**, CER/WER **0,008/0,0334**, UTMOSv2 **3,050940**,
+DNSMOS **3,5134/3,2619/4,1272/3,8082**, thời lượng TB 6,42 s. D v6.22 = **7 clip D v6.6 ZeroTTS
+(3 long: 0015/0025/0032; 4 QA: 0016/0068/0148/0159) + 38 clip OmniVoice (17 long, 16 QA, 5 short)**.
+Audit QA v6.22 chạy lại đủ 20 clip (`v622_qa_audit.json`, exit 0).
+
+**F. Artifact v6.22 (không commit).** `v622_long20_selected` (= v6.21), `v622_qa20_selected` (thay
+QA0066 = `artifacts/omnivoice_2027_01_01/r25_qa0066_refmix20_114_hs5000b70/7kWUC2GnBeM_0066.wav`),
+`v622_short5_selected` (= v6.21); `v622_long_metrics.json`, `v622_qa_metrics.json`,
+`v622_short_metrics.json`, `v622_long_clarity20.json` (set `d622`), `v622_qa_clarity20.json`
+(`d622`), `v622_short_clarity5.json` (`v6`), `v622_long_audit.json` (synth_dir mới),
+`v622_qa_audit.json` (chạy lại 20 clip, exit 0), `v622_long_dnsmos.json`, `v622_qa_dnsmos.json`,
+`v622_short_dnsmos.json`, `v622_*_sources.json`, `v622_*_selected_plan.json`,
+`v622_qa_guarded_report.json` (1 record QA0066, gates cả 7 True, `passes_7_rule_gate: true`,
+decision `spectral_dehiss_round25`), `utmosv2_v622_hybrid.json` (QA0066 = 3,40505 = mean 2 lần
+recheck [3,4039, 3,4062]; QA mean 3,0928172; long/short giữ nguyên). Bản quét lọc:
+`r25_filter_sweep1…6/<rid>/<tag>/<rid>.wav`, `eval_r25_*.json`, `clarity_r25_*.json`,
+`r25_*_dns_uv2.json`, `r25_uv2_recheck*.json`, `r25_uv2_hs.json`, `r25_uv2_final.json`;
+manifest `/tmp/r25_*_one.jsonl`; dirs `r25_qa0148_self_ref0148_s128_g15`,
+`r25_qa0148_ref0020_s128_g15_s200`, `r25_qa0148_ref0114_s128_g15_s100`,
+`r25_long0015_self_ref0015_s128_g15`, `r25_long0015_ref0025cut_s128_g15_s500`,
+`r25_qa0066_refmix20_114_hs5000b70`, `ref_qa_0148_cut10.{wav,txt}`, `ref_long_0015_cut10.{wav,txt}`;
+script vòng 25 ở `artifacts/zerotts_2026_12_31/round25_scripts/` (build_v622_artifacts.py,
+build_v622_new.py, patch_v622_builder{1,2}.py, patch_v622_readme.py, r25_*.py, eval_f5_dirs.py,
+r23_metrics_multi.py, manifest). Bản thật QA0066 demo `demo_v6_real/7kWUC2GnBeM_0066.wav`
+(frame_range [0,789], 8,410 s, peak 0,272, corr 1,0).
+
+**G. Demo & deploy v6.22 (01/01/2027).** Builder `/tmp/build_v622_new.py` (đã điền số pytest);
+`index.html` **84.727 byte**, md5 **`c8dd65eba24a738c6569fb8e5ba3f6ce`**; `stage_audio.sh` v6.22
+(Z_LONG/Z_QA/Z_SHORT `v622_*`, QA demo `"0066 1 qa" "0105 2 qa2" "0131 3 qa3" "0021 4 qa4"`,
+`v622.wav`); 62 file/60 WAV, 24 kHz mono PCM16, peak max 0,6324, 0 mẫu cắt; 60/60 cặp corr
+site↔nguồn ≥ 0,999 (chỉ cân gain); QA0066 v6.22 vs v6.21 corr 0,9969. Deploy: backup
+`/tmp/vienminh-demo-before-20270101-204338.tgz` **15.217.833 byte** (loại README khỏi tar); rsync
+index+compose+nginx+site (`--delete`) → `/opt/vienminh-demo`; `docker compose up -d`; container
+`vienminh-demo` healthy; live https://tts.vifast.org/vienminh-demo/?v=622 — `/healthz` ok, title
+v6.22, **62/62 file md5 khớp** local–live (HTTP + filesystem), **60/60 audio trả 200 `audio/wav`**
+khớp md5, `X-Robots-Tag: noindex, nofollow`; backup xong và index lần 2 sau khi điền số pytest
+(md5 cuối `c8dd65eba24a738c6569fb8e5ba3f6ce`, 84.727 byte). README deploy cập nhật title/link
+`?v=622` + mục Bố cục v6.22, rsync README (md5 `fb55f484db41c7a4302baea72892c0de`, 136.466 byte,
+khớp remote).
+
+**H. Kiểm tra vòng 25 + hướng vòng 26.** full pytest **3075 passed, 24 skipped, 19 warnings**
+(154,94 s; real 158,44 s; exit 0); `.venv/bin/ruff check .` → **40 lỗi cũ** (không thêm);
+`bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; không đổi file Python
+nào trong repo. **Chưa có tai thầy xác nhận v6.19–v6.22** → goal vẫn mở, chưa mark complete.
+Hướng vòng 26: (a) nghe v6.22 (QA0066 giảm chói nhẹ), so v6.21 (QA0131, QA0021), v6.20 (long0008,
+5 câu ngắn); (b) QA0016/0068/0148/0159 và long0015/0025/0032 chờ — thử fine-tune OmniVoice thêm
+bước hoặc ref riêng cho QA0148/long0015, QA0016; (c) nếu tai thầy xác nhận QA0066 tốt hơn, thử
+high-shelf nhẹ hơn cho QA0103/QA0158/QA0020; (d) đưa DNSMOS/UTMOSv2/fv/HNR/energy/pause vào cổng
+chọn; (e) lọc tối phổ cho long0024 (UTMOSv2 2,59).
