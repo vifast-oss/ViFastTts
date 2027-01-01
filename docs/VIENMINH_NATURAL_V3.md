@@ -5224,3 +5224,94 @@ CER 0,070, HNR 3,48 vs thật 1,96), QA0158 (UTMOSv2 thấp), QA0020 (SV 0,934);
 long0008 (SV 0,916, F0 +2,09 st); (d) giảm tiếp 6 clip D v6.6 ZeroTTS (long 0015/0025/0032; QA 0016/0068/0159);
 (e) nếu tai thầy thấy bản QA0103 cũ (ref0072) tự nhiên hơn → trả lại bằng git/backup; phương án s121 đã đo sẵn
 (giữ CER/energy, dur 10,37, centroid 417, UV2 2,9468, nhưng fv +0,45, HNR 3,45, SV 0,958).
+
+### 9.57. Vòng 33 — v6.30: thay QA0120 bằng OmniVoice base self-ref0120 cut10 s128 seed113 ×1,02 (DNSMOS OVR 3,129→3,375/SIG 3,329→3,569/P808 3,973→4,058 tăng cả 4 — bớt ồn/rè, CER/WER b1 0,0815→0,0741, F0 lệch 0,43→0,05 st, SV 0,978→0,980, cổng 7/7 — UTMOS 2,904→2,867, UTMOSv2 8 lần 3,200→3,068, b5/medium kém hơn, centroid 332→347 Hz, |slope| 572→676, HNR 2,10→2,61, energy 21,15→18,76 dB, fv −19,51→−18,98 xa thật hơn); thêm QA0120 làm câu QA thứ 7 demo — 80 WAV
+
+**A. Bối cảnh.** v6.29 (vòng 32) thay QA0103 bằng self-ref0103 s103, đạt 7/7. Vòng 33 rà 20 QA, chọn **QA0120**
+(non-demo; bản v6.11–v6.29 = OmniVoice ref0020 s128 seed100):
+- **DNSMOS OVR 3,1294 / SIG 3,3285 thấp nhất 20 QA** (dấu hiệu ồn/rè), P808 3,973; UTMOS 2,904, SV 0,978,
+  CER/WER small b1 0,0815/0,1212, fv −19,51 (thật −11,89).
+- Bản synth với bản thật: F0 118,3 vs 121,3 Hz, centroid 332,4 vs 325,5, dur 9,86 vs 9,95, |slope| 571,9 vs 550
+  (sát thật), pause 5/3,12 vs 4/3,86, HNR 2,10 vs 1,58, energy 21,15 vs 22,33 dB.
+- Cổng 7 luật: UTMOS ≥2,854; SV ≥0,958; CER ≤0,1015; F0 ±0,93 st; centroid ±0,230 log2; thời lượng ±0,59 s;
+  slopedist ≤0,556. Cửa sổ: F0 115,0–128,1 Hz; centroid 277–382 Hz; dur 9,36–10,54 s; |slope| 374–809.
+
+**B. Ref & 48 seed self-ref s100–147.** `ref_qa_0120_cut10.wav/.txt` = 6,4 s đầu chính bản thật QA0120
+(9,952 s; câu đầu hết ở 6,24 s “...một cái loại thực”, rồi nghỉ đến 7,58 s; text 21 từ đầu manifest “cái đối tượng
+để mà để mà mình nắm bắt thì khi đó mới trở thành ra một cái loại thực”), OmniVoice base, g1.5/s128,
+duration-real, seed 100–147 (8 đợt × 6). Chấm đủ 48 seed eval + clarity small b1: UTMOS **2,491–3,002**
+(trung vị 2,755), SV 0,969–0,988, CER 0,0296–0,1704, F0 lệch 0,01–1,97 st. **Không seed nào đạt cả 7 luật**:
+s113 hụt UTMOS đúng **0,00005** (2,85399 vs 2,85404; còn 6 luật đạt), s130 hụt 0,005; s109 (U 3,002) trượt
+F0/CER/centroid/slope; s127 (2,967) trượt centroid/dur/slope; s140 (2,918) & s147 (2,913) trượt slope.
+
+**C. Duration-scale.** Trên s113: 0,99 → U 2,752 (slope sd 1,79); 1,01 → 2,663; 1,015 → 2,825 (cd 0,367, sd 3,34);
+**1,02 → U 2,867, SV 0,980, CER 0,0741, F0d 0,05, cd 0,090, dd 0,28, sd 0,297 — đạt cả 7 luật**; 1,03 → U 2,858
+nhưng cd 0,270/sd 1,09 trượt. Trên s130: 1,01 → U 2,894 nhưng cd 0,310/sd 0,79 trượt. Chọn **s113 ×1,02**
+(`r33b_qa0120_s113_ds1.02/7kWUC2GnBeM_0120_s113.wav` → copy sạch `r33_qa0120_s113_ds102_sel/`) — duy nhất đạt cổng.
+
+**D. Kết quả (so v6.29).**
+
+| Chỉ số QA0120 | Thật | D v6.29 (ref0020 s128 s100) | **D v6.30 (self-ref0120 s113 ×1,02)** |
+|---|---|---|---|
+| UTMOS / SV | — | 2,904 / 0,9781 | **2,867 / 0,9801** |
+| CER/WER small b1 | — | 0,0815 / 0,1212 | **0,0741 / 0,0909** (≤0,1015) |
+| b5 / medium CER | — | 0,0296 / 0,0000 | 0,0741 / 0,1037 (kém hơn) |
+| F0 (lệch thật) | 121,35 Hz | 118,34 (0,43 st) | **120,99 (0,05 st)** |
+| Centroid (cdist) | 325,5 Hz | 332,4 (0,0303) | 346,5 (0,0902) |
+| &#124;slope&#124; F0 (sdist) | 550,0 | 571,9 (0,0564) | 675,6 (0,2968) |
+| Thời lượng (ddiff) | 9,950 s | 9,86 (0,09) | 10,23 (0,28) |
+| Pause | 4/3,86 s | 5/3,12 | 5/2,37 |
+| HNR | 1,58 | 2,10 | 2,61 (xa hơn) |
+| Energy | 22,33 dB | 21,15 | 18,76 (−2,39) |
+| fv | −11,89 | −19,51 | −18,98 (gần hơn 0,53, vẫn xa ~7 dB) |
+| DNSMOS OVR/SIG/BAK/P808 | — | 3,1294/3,3285/4,1795/3,9733 | **3,3749/3,5688/4,2150/4,0577** |
+| UTMOSv2 8 lần | — | 3,2003 [3,1282, 3,265, 3,2337, 3,1273, 2,9088, 3,3996, 3,4252, 3,1149] | **3,0682** [3,6654, 3,1123, 2,7, 2,3813, 2,9136, 3,4333, 3,214, 3,1259] |
+
+**Cổng 7 luật: đạt cả 7.** Đánh đổi: UTMOS −0,037 (sát ngưỡng), UTMOSv2 8 lần −0,132 (4 lần đầu −0,224 —
+nhiễu; hybrid thay giá trị cũ 3,3953 một lần), b5/medium CER kém hơn, centroid/slope xa thật hơn (vẫn trong
+cổng), HNR +0,51, energy −2,39 dB, fv còn xa thật ~7 dB, dur dài hơn thật 0,28 s. Đổi lại: DNSMOS OVR +0,246,
+SIG +0,240, P808 +0,084, BAK +0,036 (**cải thiện rõ nhất ở OVR/SIG — hai thước “rè/ồn”**), CER b1 −0,0074
+(tốt hơn), F0 sát thật (0,05 st), SV +0,002, fv +0,53.
+
+**E. Demo thêm câu QA thứ 7 · QA0120 (75→80 WAV).** Builder `qa_demo_cfg` thêm
+`('7kWUC2GnBeM_0120', '10', 'qa7', 'v630.wav', …)`, H3 “Câu trả lời · QA0120 (MỚI — demo v6.30: …)”; mục
+“Trả lời Phật tử” từ 6→7 câu (5 long + 7 QA + 5 ngắn = 80 WAV). `stage_audio.sh` thêm `qa7` + spec
+“0120 7 qa7”, count 80; 4 nguồn A (Z/demo_v6_real), B (V4_QA v4f_clean_qa20), C (F5_QA qa20_q0044_trim_D),
+E (O_QA_FULL full20_qa_g15_s64_ref0020) đều có sẵn. Site 82 file (80 WAV + index + robots), 35M; 80 WAV
+24 kHz mono PCM16, peak max 0,7015, 0 mẫu cắt; 80/80 corr site↔nguồn = 1,000 (`audio/qa7/v630.wav` 10,23 s
+corr 1,000 với s113×1,02; `qa7/omni.wav` 10,08 s corr 1,000 với E v6.7; `qa7/real.wav` 9,95 s; `qa7/f5.wav`;
+`audio/qa6/v630.wav` corr 1,000 với QA0103 v6.29; `audio/long/5_v64.wav` corr 1,000 với long0026 v6.28).
+
+**F. Tổng hợp D v6.30 (6 clip D v6.6 ZeroTTS + 39 clip OmniVoice).** Giảng dài 20 (giữ v6.28): UTMOS
+**2,829075**, SV **0,953263**, CER/WER **0,02262/0,04616**, DNSMOS SIG/OVR/BAK/P808
+**3,5706/3,3386/4,1698/3,8307**, UTMOSv2 **2,933563**. QA 20: UTMOS **3,031087** (v6.29 3,032951), SV
+**0,964617** (0,964520), CER20/WER20 **0,0433/0,07113** (0,04367/0,072645), DNSMOS SIG/OVR/BAK/P808
+**3,6006/3,3728/4,1827/3,8864** (3,5886/3,3605/4,1809/3,8822), UTMOSv2 **3,091521** (3,107873), dur TB
+9,08535 (9,06685). Audit QA20 tươi (synth_dir `v630_qa20_selected`; 19 clip còn lại giống hệt): centroid
+405,0→405,7 (thật 392,5), HNR 2,584→2,609 (thật 1,841), |slope| 406,6→411,8 (thật 508,9), pause 4,4/2,075→
+4,4/2,037 (thật 6,0/3,066), energy 19,611→19,492 (thật 23,497), F0 123,19→123,32 (thật 126,06), dur 9,067→9,085
+(thật 9,552). 5 câu ngắn (giữ v6.20): UTMOS **2,598917**, CER/WER **0,0080/0,0334**, DNSMOS
+3,5134/3,2619/4,1272/3,8082, UTMOSv2 **3,050940**. Artifacts `Z/v630_*`, eval/clarity/dns/uv2 ở `round33_scripts/`.
+
+**G. Docs & builder.** `build_v630_new.py` là builder v6.30 (patch từ v6.29: đổi version, dữ liệu
+v629→v630 (so sánh v628→v629), QA0120 thêm tuple/H3/labels/dnote, thêm bảng QA0120 + mục tổng hợp QA
++ ghi chú UTMOSv2, HERO/META/chips/notes; giữ nguyên nhãn + dữ liệu lịch sử long0026 (v6.27/v6.28),
+QA0103 (v6.28/v6.29), long0031 v6.27, QA0148 v6.26; bảng QA0120 đọc dữ liệu v629/v630, cột nguồn v6.30).
+HTML 117.831 byte, 80 audio tag, `?v=630` 80 lần, không placeholder.
+
+**H. Deploy & kiểm chứng.** Backup `/tmp/vienminh-demo-before-20270102-022602.tgz` (20.331.369 byte) trên
+jp. Container healthy, `/healthz` ok, title v6.30; **82/82 file md5 khớp** local–live; **80/80 audio trả 200
+`audio/wav`** khớp md5; `X-Robots-Tag: noindex, nofollow`; index md5
+**`41cbdc04072ac795b3fed29a6fe8431b`** (117.831 byte); README **  193706 byte**, md5 **`2e716036298cb5644d67fb6a04dd7a0a`**
+(rsync lên `/opt/vienminh-demo/README.md`). Pytest **3075 passed, 24 skipped, 19 warnings (154,99 s; exit 0)**; ruff 40 lỗi cũ; `bash -n` &
+`git diff --check` sạch; commit vòng 33 sẽ đẩy sau khi điền số.
+
+**I. Hướng tiếp.** (a) QA0120 vừa thay: UTMOS 2,867 sát ngưỡng, UTMOSv2 −0,132, b5/medium kém hơn, energy
+18,8 vs 22,3 dB, HNR 2,61 vs 1,58, fv −18,98 vs −11,89 — nếu tai thầy thấy s113×1,02 chưa ổn, thử ref đầy đủ
+9,95 s (`ref_qa_0120`) hoặc lọc hậu kỳ; giữ bản cũ làm phương án; (b) QA0078 (U 2,70, CER 0,089, OVR 3,18 —
+self-ref 24 seed đã trượt), QA0131 (U 2,82, CER 0,070, HNR 3,48 vs thật 1,96, P808 3,708 — self-ref 24 seed đã
+trượt), QA0053 (CER 0,116), QA0057 (F0d 1,59 st, UTMOSv2 2,96), QA0072 (CER 0,078, UTMOSv2 2,56);
+(c) long0015 (OVR 3,06/SIG 3,32, F0d 1,97 st, D v6.6 ZeroTTS), long0017/0029 (U 2,54/2,58), long0008
+(SV 0,916, F0 +2,09 st), long0005 (SV 0,924), long0034 (cd 0,580, F0d 1,07); (d) giảm tiếp 6 clip D v6.6 ZeroTTS
+(long 0015/0025/0032; QA 0016/0068/0159); (e) nếu tai thầy thấy bản QA0120 cũ tự nhiên hơn → trả lại bằng
+git/backup.
