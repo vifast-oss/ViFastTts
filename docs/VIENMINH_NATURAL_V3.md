@@ -3626,3 +3626,126 @@ bước hơn, hoặc VoxCPM2 `denoise`/reference khác; thử IndexTTS2-Việt h
 OmniVoice, lấy chất giọng thật); (b) đưa fv/HNR/năng lượng/số pause vào cổng chọn + hiệu chuẩn tai
 người; (c) chờ tai thầy nghe v6.17 để quyết định giữ/thay tiếp long0031 (đánh đổi F0, thời lượng)
 và QA0103 (UTMOS, centroid); goal vẫn mở, chưa mark complete.
+
+### 9.45 vòng 21 (01/01/2027): rà tự nhiên 40 clip; thay long0024, long0014; thử kNN-VC, VoxCPM2 denoise, IndexTTS2
+
+**A. Rà lại 40 clip D v6.17 theo thước tự nhiên** (fv = dB frame xát − dB frame nguyên âm, cùng
+cách đo `/tmp/naturalness_candidates.py`; HNR, energy, pause, centroid, |slope|, F0):
+- Giảng dài, lệch fv (D − thật): **0024 +16,2 dB** (D +3,0 vs thật −13,2; HNR 2,69 vs 1,56;
+  energy 19,6 vs 23,4; 6,62 vs 8,20 s), **0014 +5,9 dB** (D −6,4 vs thật −12,3; HNR 2,23 vs 1,33;
+  energy 18,8 vs 26,3; 7,49 vs 9,78 s; 3,24 vs 2,04 âm tiết/s), 0015 +3,5 (D v6.6), 0031 +3,3
+  (đã sửa v6.17), 0032 +3,0 (D v6.6), 0005 +3,0, 0025 +1,9 (D v6.6), 0026 +1,4.
+- QA, lệch fv: **0148 +8,2 dB** (D −4,3 vs thật −12,5; D v6.6 ZeroTTS), **0057 +7,8** (D v6.6),
+  **0016 +5,8** (D v6.6), **0105 +5,3** (D v6.6), 0103 +0,0 (đã sửa v6.17); các clip QA còn lại
+  lệch ≤ +0,4 dB.
+- QA0148 chưa thay: D v6.6 hiện tại có HNR 1,34 (thật 1,59) gần thật hơn hẳn ứng viên OmniVoice
+  (2,35–3,03); energy 15,9 dB (thật 24,5; ứng viên 16,8–18,5), pause 5/2,84 s (thật 10/3,10) —
+  chưa có ứng viên nào thắng đủ các mặt.
+- Quét ứng viên có sẵn cho long0014 và long0024 bằng `/tmp/naturalness_candidates.py` (gồm các bộ
+  pilot12–19, head100, headmix, ref0005/0025cut/0027, refmix, LoRA, headembed; bảng
+  `/tmp/cand_long0014.txt`, `/tmp/cand_long0024.txt`).
+
+**B. D v6.18 (thay 2 clip giảng dài so v6.17; QA và câu ngắn giữ nguyên).**
+- **long0024** → `full20_long_head100_refmix_s128_g15_s300` (audio-head ckpt0100 +
+  refmix(0005+0027), s128 seed300, duration-real; thay ref0027 s64): UTMOS 3,0931→**2,6319**,
+  SV 0,9644→**0,9649**, CER/WER 0,0196/0,0714→**0,000/0,000**; HNR 2,69→**2,09**
+  (thật 1,56), fv +3,01→**−10,26 dB** (thật −13,21), centroid 621,4→**690,0 Hz**
+  (thật 534,7; sáng hơn thật 155 Hz), |slope| 480,5→**349,5** (thật 197,7),
+  energy 19,64→**25,12 dB** (thật 23,41), pause 4/2,19→**5/2,77 s** (thật 3/4,30),
+  thời lượng 6,62→**7,43 s** (thật 8,20), F0 lệch 0,25→**0,41 st**.
+  **Cổng 7 luật cũ: chỉ trượt UTMOS** (giảm 0,461 > 0,05); 6 luật còn lại đạt.
+  UTMOSv2 2,7750→2,5855; DNSMOS SIG/OVR/BAK/P808 3,3554/3,1572/4,1940/3,6421→
+  3,3094/3,1030/4,1748/3,6274.
+- **long0014** → `ft19_pilot5_headembed_s128_s300` (fine-tune headembed, s128 seed300,
+  duration-real; thay ref0027 s64): UTMOS 2,8743→**2,6076**, SV 0,8452→**0,8504**,
+  CER/WER vẫn **0,000/0,000**; HNR 2,23→**1,68** (thật 1,33), fv −6,41→**−14,62 dB**
+  (thật −12,28; vượt quá thật 2,3 dB), centroid 751,6→**828,2 Hz** (thật 787,0),
+  |slope| 458,7→**553,1** (thật 379,0 — xấu hơn), energy 18,78→**21,19 dB** (thật 26,28),
+  pause 4/2,03→**4/3,54 s** (thật 7/3,85), thời lượng 7,49→**8,43 s** (thật 9,78),
+  F0 lệch 0,86→**0,25 st**. **Cổng 7 luật cũ: chỉ trượt UTMOS** (giảm 0,266 > 0,05);
+  6 luật còn lại đạt. UTMOSv2 2,8831→2,5937; DNSMOS SIG/OVR/BAK/P808
+  3,3483/3,1110/4,1371/3,8573→3,5168/3,2840/4,1338/3,6909.
+- **Tổng D v6.18 — giảng dài:** UTMOS **2,7553** (v6.17 2,7917), SV **0,9493** (0,9490),
+  CER/WER **0,0271/0,0540** (0,0280/0,0575), F0 126,35 vs thật 128,43 Hz, centroid 575,21 vs
+  622,05, HNR 2,43 vs 1,52, |slope| 456,48 vs 496,14, thời lượng 9,34 vs 9,69 s, pause
+  5,05/2,89 vs 5,4/3,28 s, energy 18,63 vs 23,01 dB; DNSMOS SIG/OVR/BAK/P808
+  **3,5416/3,2955/4,1355/3,8303**; UTMOSv2 long **2,906895** (2,930842).
+- **Tổng D v6.18 — QA (không đổi):** UTMOS **3,0260**, SV **0,9586**, CER20/WER20
+  **0,0560/0,0792**, F0 121,45 vs thật 126,06 Hz, centroid 399,46 vs 392,46, HNR 2,42 vs 1,84,
+  |slope| 464,20 vs 508,92, thời lượng 8,77 vs 9,55 s, pause 4,10/2,04 vs 6,0/3,07 s; DNSMOS
+  SIG/OVR/BAK/P808 **3,5767/3,3360/4,1503/3,8781**; UTMOSv2 QA **3,095922**.
+- Tổng: vẫn **28 clip E** (16 long, 12 QA) + **12 clip D v6.6** (long 0008, 0015, 0025, 0032;
+  QA 0016, 0021, 0057, 0068, 0105, 0131, 0148, 0159); câu ngắn D v6.0; E v6.7 nguyên vẹn.
+  Chỉ 2 clip đổi so v6.17: long0024, long0014.
+
+**C. Thử engine/tham số mới (đều chưa đưa vào D).**
+- **kNN-VC** (`OpenVoiceOS-Model-Exports/knn-vc`, ONNX, reference 24 clip thật từ train, WavLM
+  layer6, k=4, HiFi-GAN): phát hiện ONNX vocoder xuất sai **256 mẫu/khung** thay vì 320 do
+  strides `[8,8,2,2]` (đúng `[10,8,2,2]`, pads `[5,4,1,1]`); đã vá, đối chiếu Torch gốc
+  (`max_abs` 8e-6…3,7e-5). Pilot5 giảng dài: base UTMOS **2,879**, SV 0,905, F0 +1,53 st,
+  CER/WER 0,0217/0,0531, HNR 2,13, centroid 618, |slope| 524, energy 19,7; kNN: UTMOS
+  **2,243**, SV **0,876**, F0 **+4,47 st**, CER/WER **0,0998/0,1919**, HNR 1,99, centroid
+  **494** (thật 696), |slope| 684 (thật 536), energy 20,4. long0031 fv −4,16 (v6.17 −9,92,
+  thật −13,20); QA0103 fv −1,11 (v6.17 −7,34, thật −7,36). **Loại.**
+- **VoxCPM2 `denoise=True`** (ZipEnhancer): nạp 195 s, sau đó >5 phút không ra clip đầu (log chỉ
+  tới “loaded in 195.0s”; ZipEnhancer CPU-only) → đã dừng. Chưa có số đo. VoxCPM2 không
+  denoise vòng 20 đã kém (UTMOS 2,262/SV 0,883/CER 0,0799/0,1622/HNR 0,16) → không dùng.
+- **IndexTTS2-Việt** (`dinhthuan/index-tts-2-vietnamese`, zero-shot): cài venv riêng
+  `/Users/mps/dvchd/venvs/indextts2` (torch 2.16.0, transformers 4.52.1, modelscope 1.40.3);
+  tải 3,9 GB checkpoint + 2,8 GB model phụ vào `artifacts/indextts2_2027_01_01/{model,hf_cache}`
+  (w2v-bert-2.0, MaskGCT semantic codec, campplus, BigVGAN); vá `torch.jit.script` bị bỏ ở
+  torch 2.16 bằng alias `torch.jit._script.script` trong `/tmp/run_indextts.py`. Pilot long0031
+  trên MPS, 2 reference: **ref0025cut** → 4,75 s (thật 9,69 s; 4,67 âm tiết/s), F0 181,5 Hz
+  (+4,18 st), HNR 3,78 (thật 2,27), fv −5,97 (thật −13,20), centroid 472,7 (thật 653,2),
+  energy 14,5 (thật 22,4), pause 2/0,58 s (thật 4/3,78), UTMOS **2,372**, SV **0,912**;
+  **ref0027** → 4,99 s (4,35 âm tiết/s), F0 159,6 Hz (+1,96 st), HNR 2,92, fv −6,58, centroid
+  506,7, energy 20,0, pause 3/0,70, UTMOS **2,261**, SV **0,952**. D v6.17 cùng clip: 8,94 s,
+  UTMOS 2,747, SV 0,951. ASR vẫn đúng chữ; **chưa vượt D v6.17/OmniVoice** (quá nhanh, F0 cao,
+  HNR/fv/energy còn lệch) → chưa dùng; còn thử điều khiển nhịp/punctuation vòng sau.
+
+**D. Shortlist long0014 (không chọn ứng viên kém rõ tiếng hơn).** Chọn **headembed s128
+seed300** vì giữ đúng tiếng “mặn” (CER 0), SV +0,005, chỉ trượt UTMOS. So sánh: **ft14 ck50
+s128 seed300** tự nhiên hơn (HNR 1,15; fv −11,98; energy 25,57; pause 5/3,39; thời lượng 8,77)
+nhưng UTMOS 2,366, SV 0,822 (giảm 0,023 > ngưỡng 0,02), centroid 964 (quá sáng) → loại.
+**head100_refmix s128 seed300** đẹp nhất về tự nhiên (fv −16,51; HNR 1,87; centroid 810;
+|slope| 371; energy 26,55; pause 7/3,56; thời lượng 9,37) nhưng Whisper small và medium đều
+nghe “mặn”→“mạnh” (CER 0,077) → loại vì rõ tiếng. `ref0025cut g15` cũng nghe “mạnh”;
+`full20_long_ref0025cut_s128_g15_s400` có CER 0,013 nhưng UTMOS 2,568, SV 0,827, |slope| 750
+(quá cao so thật 379) → loại.
+
+**E. Artifact vòng 21 (local, không commit):** `artifacts/zerotts_2026_12_31/v618_long20_selected`,
+`v618_qa20_selected`, `v618_long_metrics.json`, `v618_qa_metrics.json`,
+`v618_long_clarity20.json`, `v618_qa_clarity20.json`, `v618_long_audit.json`,
+`v618_qa_audit.json`, `v618_long_dnsmos.json`, `v618_qa_dnsmos.json`,
+`v618_long_sources.json`, `v618_long_selected_plan.json`, `v618_long_guarded_report.json`,
+`utmosv2_v618_hybrid.json`; `artifacts/knnvc_2027_01_01/` (kNN-VC ONNX đã vá + log pilot5);
+`artifacts/indextts2_2027_01_01/` (repo + model 3,9 GB + hf_cache 2,8 GB + 2 pilot);
+`artifacts/indextts2_2027_01_01/repo` đã clone; `eval_indextts2_long0031.json`. Script vòng 21
+được lưu ở `artifacts/zerotts_2026_12_31/round21_scripts/` (build_v618_new.py, ripple,
+build_v618_artifacts2.py, run_indextts.py, prefetch_indextts_aux.py, cand_long0014.txt,
+cand_long0024.txt, cand_qa0148.txt; bản gốc cũng ở `/tmp`).
+
+**F. Demo & deploy v6.18.** Demo giảng dài đổi thành **0031/0027/0024/0014** (thay 0026/0005;
+hai clip mới thay 0024, 0014 được đưa vào demo để thầy nghe ngay); QA giữ
+**0053/0072/0103/0078**. Builder `/tmp/build_v618_new.py`; `index.html` **76.263 byte**, md5
+`09441992494f00ef1ee19aa2452c92d2`; 60 tag/60 nguồn `?v=618` (QA dùng `v618.wav`); stage 62
+file/60 WAV, 24 kHz mono, peak tối đa **0,6639**, 0 clipping; đối chiếu audio demo mới:
+3_real/3_v64/3_omni (long0024) và 4_real/4_v64/4_omni (long0014) khớp đúng nguồn (corr 1,0).
+Backup `/tmp/vienminh-demo-before-20270101-175620.tgz` (**15.150.595 byte**); container
+`vienminh-demo` healthy; `/healthz` ok; title v6.18; **62/62 md5 khớp** local–live (index +
+robots + 60 WAV, kiểm cả HTTP lẫn filesystem); **60/60 audio trả 200 `audio/wav`** khớp md5;
+`X-Robots-Tag: noindex, nofollow`; live `https://tts.vifast.org/vienminh-demo/?v=618`.
+
+**Kiểm tra vòng 21:** full pytest **3075 passed, 24 skipped** (155,40 s; exit 0; chỉ
+docs/README/index/stage_audio.sh đổi, không đổi file Python nào trong repo);
+`.venv/bin/ruff check .` còn đúng **40 lỗi cũ** ngoài phạm vi (exit 1, không file Python nào
+sửa); `bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; không đụng 5
+config untracked. Trang v6.18 kiểm: 62/62 md5 local–live (HTTP + filesystem), 60/60 audio 200
+`audio/wav` khớp md5, title v6.18, `X-Robots-Tag: noindex, nofollow`, `/healthz` ok, container
+`vienminh-demo` healthy.
+
+**Hướng vòng 22:** (a) chờ tai thầy nghe v6.18 (long0024, long0014) để quyết định giữ/thay;
+(b) nếu còn theo tự nhiên-first, xem tiếp QA0148/QA0057/0016/0105 và long0015/0032 (D v6.6) hoặc
+long0005/0026; (c) IndexTTS2 thử reference khác/punctuation/điều khiển nhịp hoặc dừng nếu không
+thắng; (d) fine-tune OmniVoice nhiều bước hơn/audio-head-embed nhiều seed; (e) đưa
+fv/HNR/energy/pause vào cổng chọn. Goal vẫn mở, chưa mark complete.
