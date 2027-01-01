@@ -4683,3 +4683,152 @@ QA0078 (CER 0,089, OVR 3,18), QA0103 (CER 0,094, UTMOSv2 2,50), QA0131 (CER 0,07
 long0017/0029 (UTMOS 2,54/2,58), long0023 (CER 0,121), QA0053 (CER 0,117), long0027 (CER 0,073),
 long0034 (CER 0,066); (e) 5 câu ngắn s128: thử thêm seed/ref (s100 UTMOS +0,11 nhưng UTMOSv2
 −0,04); (f) đưa DNSMOS/UTMOSv2/fv/HNR/energy/pause vào cổng chọn.
+
+### 9.52. Vòng 28 — v6.25: thay QA0148 (OmniVoice self-ref0148 s128 seed114; SV 0,92→0,98, F0 sát thật; cổng 6/7 — CER hụt 0,0004)
+
+**A. Bối cảnh & chọn mục tiêu.** D v6.24 đang live (vòng 27). Vòng 28 rà các clip yếu còn lại của
+D v6.24 theo thước rè/méo + giống giọng thật + rõ chữ: QA0078 (UTMOS 2,702, CER 0,089, DNS OVR 3,18),
+QA0131 (CER 0,070, HNR 3,48 vs thật 1,96, P808 3,71), long0023 (CER 0,121), QA0120 (CER 0,082,
+OVR 3,13), QA0103 (UTMOSv2 2,50, CER 0,094), QA0148 (D v6.6 ZeroTTS: SV 0,920, UTMOS 2,904,
+CER 0,095, F0 118,0 vs thật 135,1 Hz — lệch 2,34 st, centroid 398 vs 427, |slope| 1283 vs 688,
+energy 15,87 vs 24,52 dB, DNSMOS OVR/SIG/BAK/P808 3,172/3,529/3,964/3,709), long0029 (UTMOS 2,576,
+F0 lệch 2,92 st), long0015 (đã thử vòng 25), long0017/0026. Chọn QA0148 vì bản cũ là D v6.6
+ZeroTTS yếu ở nhiều thước (SV, F0, slope, energy, DNS OVR) và cổng cho phép cải thiện rõ.
+
+Ngưỡng cổng 7 luật cho QA0148 so bản cũ (real F0 135,08; centroid 426,9; dur 10,79; slope 687,8):
+UTMOS ≥ 2,854; SV ≥ 0,900; CER ≤ 0,1152; F0 lệch ≤ 2,84 st (114,6–159,2 Hz); centroid lệch ≤ 0,302 log2
+(346–526 Hz); thời lượng lệch ≤ 0,66 s (10,13–11,45 s); slopedist ≤ 1,399 (|slope| 261–1814).
+
+**B. Tự tham chiếu 24 seed cho 5 clip — kết quả âm tính (giữ nguyên các clip đó).** Mỗi clip dùng
+OmniVoice base, reference = chính bản thật của clip (self-ref), s128, g1.5, duration-real, seed 100–123
+(4 đợt × 6 clip; `tools/vienminh_omnivoice_synth.py`), chấm UTMOS/SV (`/tmp/eval_f5_dirs.py`), clarity
+small beam1 (`tools/vienminh_clarity_audit.py`), đối chiếu cổng bằng `tools/vienminh_select_guarded.py`.
+
+- **QA0078** (ref `ref_qa_0078_cut10.wav` 9,47 s tạo từ bản thật; chấm thêm 12 ứng viên OmniVoice cũ):
+  24 seed, **không bản nào qua**: centroid bản sinh 416–547 Hz &gt; ngưỡng ≤408 (bản cũ 356), CER small
+  0,040–0,198 (ngưỡng ≤0,109). Tốt nhất s104 (UTMOS 2,858, SV 0,976, dur 9,32, F0 +0,39, centroid 416,
+  slope 225) trượt centroid + slope (slope &lt; 340) + CER 0,198; s123 centroid 378 (đạt) nhưng UTMOS 2,600,
+  F0 +0,84, dur 7,23, slope 448, CER 0,168 đều trượt; s107 (UTMOS 2,751) centroid 453 trượt; không seed nào
+  CER small 0 (thấp nhất 0,0396 — s105/s106/s111/s118). 12 ứng viên cũ cao nhất UTMOS 2,752 (ref0114 g15) trượt F0 +1,65 st + centroid 457; ref0072
+  s128 s200 (UTMOS 2,694) trượt centroid 413 (cdist 0,368 &gt; 0,350); refmix_s300 s128 s150 CER 0,000
+  nhưng UTMOS 2,448, SV 0,923.
+- **QA0131** (ref `ref_qa_0131.wav` 8,58 s): 24 seed, **không bản nào qua**: CER small b1 0,07–0,30
+  (ngưỡng ≤0,090), UTMOS 2,43–2,79 (ngưỡng ≥2,766). s106 UTMOS 2,786, SV 0,956, F0 +0,28, centroid 502,
+  slope 430, HNR 2,86 — qua 6/6 luật đầu nhưng CER 0,220; s113 UTMOS 2,783 nhưng CER 0,200 + slope 144;
+  s122 UTMOS 2,776, CER 0,140, F0 +1,19; s104 CER 0,070 (đạt) nhưng UTMOS 2,430, slope 139 (sdist 2,844).
+  Kết luận: self-ref QA0131 làm rõ chữ kém hơn (Whisper bỏ “thì thì thì”, “chưa chưa”), loại.
+- **long0023** (ref `ref_long_0023.wav` 8,13 s; sinh s100–111, chấm s100–105): UTMOS 2,23–2,57 (bản cũ
+  2,844), thời lượng 6,42–7,39 s (ngưỡng ≥7,59), CER 0,077–0,143, centroid 358–425, slope 151–620. Kém
+  toàn diện — dừng, giữ bản cũ.
+- **long0029** (ref `ref_long_0029_cut10.wav` 10,0 s + text cắt theo word-timestamps của Whisper small:
+  hết chữ “tử,” 9,88 s, “vẫn” kế tiếp 10,18 s): s100–105 (cut10, không scale): UTMOS 2,27–2,49,
+  dur 9,67–10,34 (dưới ngưỡng 10,74), F0 132,8–141,7 (thật 139,9), centroid 448–563, slope 65–176 (đạt
+  31–419; s102 424, s104 780 trượt), SV 0,949–0,969. Thử thêm duration-scale 1,15 (s100–105): dur
+  10,51–12,30 (4/6 vào cửa sổ 10,74–12,14), F0 132,8–141,7, centroid 448–563, SV 0,949–0,969 nhưng
+  **UTMOS vẫn 2,27–2,49 &lt; ngưỡng 2,526** — loại; giữ bản cũ (ref0005 s128, UTMOS 2,576).
+- **QA0148** (ref `ref_qa_0148_cut10.wav` 9,72 s + text tương ứng, có sẵn từ vòng 25): 24 seed — chi tiết ở C–D.
+
+**C. Kết quả 24 seed self-ref QA0148** (so bản cũ v6.24 = D v6.6 ZeroTTS: UTMOS 2,9040, SV 0,9201,
+small CER 0,0952, F0 117,98 vs thật 135,08 Hz (+2,34 st), centroid 397,7 vs 426,9, |slope| 1282,5 vs
+687,8, dur 10,63 vs 10,79 s, pause 5/2,84 vs thật 10/3,10 s, HNR 1,34 vs thật 1,59, energy 15,87 vs thật
+24,52 dB, fv −4,27 vs thật −12,47 dB, DNSMOS OVR/SIG/BAK/P808 3,1717/3,5289/3,9637/3,7090,
+UTMOSv2 2 lần chấm lại 3,0170 [2,9820, 3,0520]; file hybrid cũ ghi 3,1692 một lần).
+
+Manifest `/tmp/r28_qa0148_self6*.jsonl` (id `7kWUC2GnBeM_0148_sN`, dùng frame_range gốc 10,79 s);
+`/tmp/r28_qa0148_one.jsonl` cho chấm; wav ở `artifacts/omnivoice_2027_01_01/r28_qa0148_selfref_s128_g15_s{100,106,112,118}`.
+UTMOS/SV: `eval_r28_qa0148_s{100,106,112,118}.json`; clarity small beam1:
+`clarity_r28_qa0148_s{100,106,112,118}_small.json`; small beam5 + medium cho 4 bản:
+`clarity_r28_qa0148_small_beam5.json`, `clarity_r28_qa0148_medium.json`; DNSMOS:
+`r28_qa0148_dns.json`; UTMOSv2 2 lần: `r28_uv2_qa0148.json`; fv 7 bản: `/tmp/r28_fv_0148.json`
+(real −12,47; cũ −4,27; s114 −7,79; s120 −2,18; s123 −7,20; s112 −9,48; s117 −6,94; s105 −6,62).
+
+| Seed | UTMOS | SV | CER small b1 | F0 lệch (st) | Centroid (Hz) | \|slope\| | Dur (s) | Pause | HNR | Energy (dB) | fv (dB) | Cổng 7 luật |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 100 | 2,656 | 0,981 | 0,157 | −0,11 | 483,7 | 538,4 | 10,85 | 7/2,66 | 2,55 | 20,58 | — | FAIL utmos,cer |
+| 101 | 2,803 | 0,981 | 0,197 | −0,60 | 441,8 | 452,4 | 10,84 | 5/2,70 | 2,80 | 17,60 | — | FAIL utmos,cer |
+| 102 | 2,430 | 0,966 | 0,027 | +0,33 | 515,4 | 410,0 | 10,82 | 7/2,44 | 2,86 | 20,86 | — | FAIL utmos |
+| 103 | 2,687 | 0,981 | 0,225 | −0,10 | 463,8 | 58,7 | 10,91 | 6/2,78 | 2,65 | 18,90 | — | FAIL utmos,cer,slope |
+| 104 | 2,793 | 0,962 | 0,211 | −0,69 | 494,4 | 166,8 | 10,83 | 6/2,28 | 2,65 | 20,25 | — | FAIL utmos,cer,slope |
+| 105 | 2,871 | 0,978 | 0,238 | −0,93 | 457,6 | 36,8 | 10,55 | 5/2,50 | 2,40 | 19,71 | −6,62 | FAIL cer,slope |
+| 106 | 2,841 | 0,980 | 0,211 | +0,20 | 521,3 | 20,6 | 10,93 | 5/2,36 | 2,58 | 19,27 | — | FAIL utmos,cer,slope |
+| 107 | 2,756 | 0,978 | 0,231 | +0,19 | 445,8 | 506,6 | 10,86 | 6/2,18 | 2,86 | 19,77 | — | FAIL utmos,cer |
+| 108 | 2,785 | 0,954 | 0,157 | −0,62 | 506,9 | 185,9 | 10,88 | 8/2,34 | 2,49 | 20,55 | — | FAIL utmos,cer,slope |
+| 109 | 2,781 | 0,964 | 0,150 | +0,72 | 467,7 | 273,2 | 10,89 | 6/2,90 | 2,83 | 19,17 | — | FAIL utmos,cer |
+| 110 | 2,565 | 0,982 | 0,184 | −0,22 | 461,6 | 112,2 | 10,86 | 6/2,41 | 2,67 | 18,64 | — | FAIL utmos,cer,slope |
+| 111 | 2,650 | 0,962 | 0,191 | −0,56 | 464,2 | 320,3 | 10,90 | 8/2,88 | 2,61 | 21,35 | — | FAIL utmos,cer |
+| 112 | 2,917 | 0,969 | 0,150 | +0,35 | 540,6 | 124,7 | 10,81 | 6/2,85 | 2,47 | 20,73 | −9,48 | FAIL cer,cent,slope |
+| 113 | 2,744 | 0,958 | 0,150 | −0,34 | 463,4 | 157,3 | 10,95 | 5/2,94 | 2,68 | 19,69 | — | FAIL utmos,cer,slope |
+| 114 | 2,908 | 0,983 | 0,116 | −0,08 | 510,6 | 524,7 | 10,81 | 5/2,28 | 2,68 | 21,21 | −7,79 | **CHỌN** (6/7 — CER hụt 0,0004) |
+| 115 | 2,727 | 0,984 | 0,225 | +0,25 | 465,8 | 582,7 | 10,93 | 7/2,68 | 2,37 | 21,00 | — | FAIL utmos,cer |
+| 116 | 2,829 | 0,974 | 0,245 | +0,63 | 508,1 | 139,2 | 10,94 | 6/2,61 | 2,70 | 18,64 | — | FAIL utmos,cer,slope |
+| 117 | 2,886 | 0,975 | 0,157 | −0,18 | 510,7 | 45,2 | 10,87 | 6/2,54 | 2,52 | 19,67 | −6,94 | FAIL cer,slope |
+| 118 | 2,600 | 0,974 | 0,184 | −0,89 | 449,9 | 130,1 | 10,86 | 6/2,37 | 2,83 | 18,37 | — | FAIL utmos,cer,slope |
+| 119 | 2,616 | 0,960 | 0,225 | +0,98 | 508,3 | 95,6 | 10,76 | 5/2,46 | 2,43 | 17,28 | — | FAIL utmos,cer,slope |
+| 120 | 2,861 | 0,969 | 0,231 | +0,91 | 498,2 | 457,9 | 10,95 | 8/3,12 | 2,54 | 22,14 | −2,18 | FAIL cer |
+| 121 | 2,608 | 0,974 | 0,218 | −0,94 | 436,3 | 185,7 | 10,87 | 6/2,46 | 2,68 | 19,20 | — | FAIL utmos,cer,slope |
+| 122 | 2,698 | 0,980 | 0,170 | −0,74 | 424,4 | 438,1 | 10,88 | 5/2,41 | 2,63 | 17,91 | — | FAIL utmos,cer |
+| 123 | 2,727 | 0,985 | 0,102 | −0,26 | 462,2 | 89,8 | 10,90 | 6/2,50 | 2,63 | 20,66 | −7,20 | FAIL utmos,slope |
+
+**D. Chọn s114 + cổng 7 luật.** `s114` (`r28_qa0148_selfref_s128_g15_s112/7kWUC2GnBeM_0148_s114.wav`,
+copy sạch `r28_qa0148_selfref_s128_g15_s114/7kWUC2GnBeM_0148.wav`): UTMOS 2,9040→**2,9079** (+0,004),
+SV 0,9201→**0,9828** (+0,063), UTMOSv2 chấm lại 2 lần 3,0170→**3,1646** ([2,9215, 3,4076]; file hybrid
+cũ 3,1692 một lần — chênh trong nhiễu), DNSMOS OVR/SIG/BAK/P808 3,1717/3,5289/3,9637/3,7090→
+**3,4040/3,6388/4,1762/3,4878** (OVR +0,23, SIG +0,11, BAK +0,21, **P808 −0,22**), F0 134,48 vs thật
+135,08 Hz (−0,08 st; cũ 117,98 → +2,34 st), centroid 510,6 vs thật 426,9 Hz (cũ 397,7; cdist 0,258
+≤ ngưỡng 0,302 — sáng hơn thật), |slope| 524,7 vs thật 687,8 (cũ 1282,5; sdist 0,391 ≤ 1,399),
+thời lượng 10,81 vs thật 10,79 s (cũ 10,63), pause 5/2,28 s (thật 10/3,10; cũ 5/2,84), HNR 2,68 vs
+thật 1,59 (cũ 1,34), energy 21,21 vs thật 24,52 (cũ 15,87), fv −7,79 vs thật −12,47 (cũ −4,27).
+**CER/WER:** small b1 0,0952→**0,1156** / 0,1111→0,1389 (ngưỡng 0,1152 — **hụt 0,0004**); small b5
+0,0136→0,1769 / 0,0278→0,2222 (Whisper small beam5 nghe “bẫy”→“7”); medium 0,0476→**0,0136** /
+0,0556→0,0278 (tốt hơn). **Cổng 7 luật: đạt 6/7 — chỉ trượt CER** (`v625_qa_guarded_report.json`:
+`gates={utmos: True, sv: True, cer: False, f0: True, cent: True, dur: True, slope: True}`). Chọn theo
+tiền lệ long0014 s117 (v6.23, 6/7 trượt slope 1,069 &gt; 1,045): cải thiện lớn về giống giọng thật và
+rè/méo; khai báo rõ P808, beam5, CER 0,0004, ít khoảng lặng hơn, HNR cao hơn.
+
+**E. Vì sao không chọn bản khác QA0148.** s120 (UTMOS 2,861, SV 0,969, F0 +0,91, centroid 498, slope 458,
+DNSMOS 3,3149/3,5406/4,1771/3,5826, UV2 [3,0732, 3,2513]→3,1623) trượt CER 0,2313; s123 (SV 0,985,
+CER 0,102 ≤ ngưỡng, small b5 0,1088, medium 0,0340, DNSMOS 3,3928/3,6121/4,2149/3,7910, fv −7,20,
+UV2 [2,8874, 3,2910]→3,0892) nhưng UTMOS 2,727 &lt; 2,854 và |slope| 90 &lt; 261 — 2 luật; s112
+(UTMOS 2,917, SV 0,969, DNSMOS 3,3430/3,5497/4,1906/3,5939, UV2 3,4656, fv −9,48) trượt centroid 541
+&gt; 526, slope 125 &lt; 261, CER 0,1497; s117 (UTMOS 2,886, SV 0,975, DNSMOS 3,4215/3,6508/4,2006/3,8987,
+UV2 3,3587) trượt CER 0,1565 + slope 45; s106 (UTMOS 2,841, SV 0,980) trượt UTMOS/CER/slope; s102
+CER 0,0272 nhưng UTMOS 2,430, slope 410. Tiêu chí: UTMOS không giảm + SV + F0 sát thật + DNS OVR/SIG/BAK
+tăng; chấp nhận CER hụt 0,0004, P808 −0,22, beam5 kém hơn.
+
+**F. Demo thêm QA0148 làm câu QA thứ 5.** Trước đây demo chỉ phát 0066/0105/0131/0021 nên thay QA0148
+sẽ không nghe được; v6.25 thêm cụm `qa5` (`audio/qa5/{real,old,f5,v625,omni}.wav`): A = bản thật cắt
+frame_range 10,79 s (`artifacts/zerotts_2026_12_31/demo_v6_real/7kWUC2GnBeM_0148.wav`), B = v4f
+(`artifacts/naturalness_2026_12_28/v4f_clean_qa20`), C = F5 (`artifacts/f5tts_2026_12_31/qa20_q0044_trim_D`),
+D = v6.25 s114, E = E v6.7 (`artifacts/omnivoice_2027_01_01/full20_qa_g15_s64_ref0020`). `stage_audio.sh`
+thêm `"0148 5 qa5"`, `Z_LONG/Z_QA/Z_SHORT` → `v625_*`, QA file D → `v625.wav`, kiểm **65 WAV** (trước 60:
+(4 long + 5 QA) × 5 + 5 short × 4 = 65). Site 67 file (index + robots + 65 WAV). README/hero ghi rõ
+QA0148 là câu QA thứ 5 của demo.
+
+**G. Tổng D v6.25 + deploy.** **6 clip D v6.6 ZeroTTS** (3 giảng dài: 0015, 0025, 0032; 3 QA: 0016,
+0068, 0159) + **39 clip OmniVoice** (17 giảng dài, 17 QA, 5 câu ngắn). Giảng dài 20 clip: UTMOS
+**2,827737**, SV **0,953140**, CER/WER 0,022055/0,044875, DNSMOS SIG/OVR/BAK/P808
+3,5684/3,3275/4,1541/3,8367, UTMOSv2 2,953929 — giống v6.24. QA 20 clip: UTMOS **3,018119** (v6.24
+3,017928), SV **0,964003** (0,960870), CER20/WER20 **0,043760/0,067880** (0,042740/0,066490), DNSMOS
+SIG/OVR/BAK/P808 **3,5872/3,3566/4,1767/3,8567** (3,5817/3,3450/4,1661/3,8678), UTMOSv2 **3,092583**
+(3,092817). 5 câu ngắn: UTMOS **2,598917**, CER/WER 0,0080/0,0334, DNSMOS SIG/OVR/BAK/P808
+3,5134/3,2619/4,1272/3,8082, UTMOSv2 3,050940 — giống v6.20–v6.24.
+
+Backup `/tmp/vienminh-demo-before-20270101-231625.tgz` (15.068.274 byte) trên jp. rsync index + compose +
+nginx + site --delete, `docker compose up -d`: container `vienminh-demo` healthy, `/healthz` ok, title v6.25.
+**67/67 file md5 khớp** local–live (65 WAV + index + robots); **65/65 audio trả 200 `audio/wav`** khớp md5;
+`X-Robots-Tag: noindex, nofollow`. `index.html` **91.988 byte**, md5 **`2ed0914457d5a3e7f28f45dfc33edea8`**;
+README **  162041 byte**, md5 **`b1fb723e98439bb72a3bafba0cd2b84b`** (rsync lên `/opt/vienminh-demo/README.md`). Site 65 WAV
+24 kHz mono PCM16, peak max 0,6324, 0 mẫu cắt; 65/65 corr site↔nguồn = 1,000; QA0148 thật 10,79 s,
+D 10,81 s, E 10,84 s, v4f 10,71 s, F5 14,20 s. `stage_audio.sh` `bash -n` sạch; `git diff --check` sạch;
+ruff 40 lỗi cũ; pytest **3075 passed, 24 skipped, 19 warnings (155,34 s; exit 0)**.
+
+**H. Giới hạn & việc còn lại.** Còn 6/45 clip D v6.6 ZeroTTS (long: 0015, 0025, 0032; QA: 0016, 0068,
+0159); clip yếu khác: long0015 (OVR 3,06/SIG 3,32), long0017/0029 (UTMOS 2,54/2,58; self-ref chưa qua),
+QA0103 (UTMOSv2 2,50, CER 0,094), QA0120 (OVR 3,13, CER 0,082), QA0078 (CER 0,089; self-ref 24 seed
+không qua), long0023 (CER 0,121; self-ref kém), QA0131 (CER 0,070, HNR 3,48; self-ref CER kém).
+S114 cần tai thầy nghe kỹ: “nhát học / pháp dụ dỗ / cái bẫy” (beam5 nghe “bẫy”→“7”), P808 giảm 0,22,
+ít khoảng lặng hơn, HNR cao hơn, centroid sáng hơn thật. Đích tai người chưa xác nhận. Hướng tiếp:
+(a) thử self-ref cho long0017/0026/QA0103/QA0120 với nhiều ref (cut10 dài hơn, refmix) và thêm thước
+rõ chữ beam5/medium vào cổng để tránh chọn bản kém rõ; (b) thử ref khác cho QA0148 để kéo CER b5 và P808;
+(c) giảm tiếp D v6.6 ZeroTTS (QA0016/0068/0159, long0015/0025/0032); (d) cân nhắc thêm biến thể lọc nhẹ
+cho QA0148 nếu tai thầy thấy s114 hơi chói/sạch quá.
