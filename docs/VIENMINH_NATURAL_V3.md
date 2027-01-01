@@ -3327,3 +3327,123 @@ không đụng 5 config untracked. Hướng vòng 19: tìm ứng viên cho QA005
 QA0057 chỉ thiếu UTMOS 0,021; QA0021 thiếu UTMOS 0,035; QA0148 thiếu CER 0,062 + duration 0,059)
 và các clip E lệch slope nặng (long0033, QA0031, QA0141, long0006, long0024, QA0053); lưu ý
 UTMOSv2 đang giảm ở QA0053/0072 nên cần thầy nghe trước khi quyết định giữ/thay.
+
+### 9.43 vòng 19 (01/01/2027): D v6.16 = D v6.15 + long0031, QA0103 (cổng 7 luật); thử fine-tune audio_heads_embed và LoRA attention
+
+**Hướng vòng 19:** thầy chưa xác nhận hết rè/méo nên D vẫn cập nhật từng clip theo cổng 7 luật
+(so D v6.15), đồng thời thử hai hướng fine-tune mới. Bộ target QA10 (0021, 0057, 0105, 0148, 0016,
+0068, 0131, 0159, 0103, 0031) và long10 (0008, 0015, 0025, 0031, 0032, 0033, 0006, 0024, 0027, 0034)
+được dùng để quét nhanh trên các clip D66 còn lại.
+
+**Kết quả sinh thêm vòng 19 (UTMOS/SV/CER/WER trên target; cổng so D v6.15):**
+
+| Bộ | Ứng viên | UTMOS | SV | CER / WER | Qua cổng |
+|---|---|---:|---:|---:|---|
+| QA10 | base ref0020 s128 seed400 | 2,723 | — | 0,0452 / 0,0834 | 0/10 |
+| QA10 | base ref0020 s128 seed500 | 2,837 | 0,960 | 0,0590 / 0,0878 | 0/10 |
+| QA10 | **base ref0020 s128 seed600** | 2,781 | 0,949 | 0,0556 / 0,0862 | **1/10 (QA0103)** |
+| QA10 | base ref0072 s128 seed300 | 2,841 | 0,968 | 0,0691 / 0,1081 | 0/10 |
+| QA10 | ref_qa_0057 s128 seed300 | 2,856 | 0,953 | 0,0596 / 0,0936 | 0/10 |
+| long10 | base ref0031cut s128 seed300 | 2,690 | 0,939 | 0,0473 / 0,0631 | **1/10 (long0031)** |
+| long10 | headmix s128 seed400 | 2,602 | 0,938 | 0,0769 / 0,1179 | 0/10 |
+| full20 long | base ref0025cut s128 seed400 | 2,770 | 0,942 | 0,0293 / 0,0536 | 0/20 |
+
+So lại toàn bộ pool QA cũ (ref0020 s100/s200/s300, refmix s300, ref0072 s200, ref0114 s100,
+head100 ref0020/refmix) với D v6.15: **0/20** clip đổi thêm (các bộ này trước đây chọn theo D v6.6
+nên không vượt D v6.15). Chi tiết ứng viên không qua cổng: QA ref0057 seed300 0/10 (trượt UTMOS 8,
+F0 3, slope 3, CER 2, SV 1, centroid 1); QA ref0072 seed300 0/10 (UTMOS 8, F0 1, slope 3, CER 2,
+centroid 2); QA ref0020 seed400/500 tương tự — chủ yếu trượt UTMOS. Long headmix s400 0/10 (CER 7,
+slope 4, SV 4, UTMOS 6, F0 4). Artifact: các thư mục `qa10_ref0020_s400/s500/s600_s128_g15`,
+`qa10_ref0072_s300_s128_g15`, `qa10_ref0057_s300_s128_g15`, `long10_ref0031cut_s300_s128_g15`,
+`long10_headmix_s400_s128_g15`, `full20_long_ref0025cut_s128_g15_s400` cùng `eval_omni_*`/
+`clarity_omni_*`/`v616_omni_*_audit.json` tương ứng; báo cáo cổng `v616_qa10_*_guarded_report.json`,
+`v616_long10_*_guarded_report.json`, `v616_long10_lora_guarded_report.json`.
+
+**A. Hai clip đổi ở D v6.16 (số cũ → mới, so D v6.15):**
+
+| Clip | Nguồn E | UTMOS | SV | CER / WER | Lỗi F0 (st) | Thời lượng thật/cũ/mới (s) | Centroid thật/cũ/mới (Hz) | \|slope\| thật/cũ/mới |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| long0031 | base ref0031cut s128 seed300 | 2,622 → 2,583 | 0,953 → 0,945 | 0,023/0,048 → **0,000/0,000** | 0,36 → 0,42 | 9,69 / 6,27 / **9,52** | 653,2 / 791,6 / **524,7** | 915,2 / 591,7 / 614,8 |
+| QA0103 | base ref0020 s128 seed600 | 3,184 → 3,168 | 0,973 → 0,958 | 0,153/0,238 → **0,141/0,1905** | 0,52 → 0,50 | 11,07 / 5,56 / **8,59** | 411,1 / 372,2 / **413,8** | 184,9 / 903,2 / 638,1 |
+
+- **long0031** (`long10_ref0031cut_s300_s128_g15`, ref `ref_long_0031_cut10` s128 seed300,
+  duration-real) qua cả 7 luật: UTMOS −0,039 (ngưỡng 0,05), SV −0,008 (0,02); CER/WER về 0,000,
+  thời lượng 9,52 s sát thật 9,69 (từ 6,27), centroid 791,6 → 524,7 Hz (thật 653,2 — vẫn thấp),
+  |slope| 591,7 → 614,8 (thật 915,2 — vẫn thấp). **UTMOSv2 của clip tăng 2,7425 → 3,1106** (rất
+  mạnh) nhưng **DNSMOS OVR 3,3706 → 3,1915, SIG 3,5979 → 3,5583, BAK 4,1445 → 3,9572, P808
+  3,9104 → 4,0248** (3 chỉ số giảm, P808 tăng) — tín hiệu trái chiều cần tai thầy.
+- **QA0103** (`qa10_ref0020_s600_s128_g15`, ref `ref_qa_0020` s128 seed600, duration-real) qua cả
+  7 luật: UTMOS −0,016 (ngưỡng 0,05), SV −0,015 (0,02); CER/WER 0,141/0,1905 (WER giảm 0,048),
+  F0 lệch 0,52 → 0,50 st, centroid 372,2 → 413,8 Hz (thật 411,1 — gần như khớp), thời lượng
+  5,56 → 8,59 s (thật 11,07 — vẫn thiếu 2,48 s), |slope| 903,2 → 638,1 (thật 184,9 — vẫn lệch
+  1,79 octave). **UTMOSv2 2,9059 → 2,9310** (tăng, khác QA0053/0072 v6.15 giảm).
+
+**B. Tổng D v6.16 (đo trực tiếp trên `v616_long20_selected` và `v616_qa20_selected`):**
+- **Giảng dài:** UTMOS **2,7835** (v6.15 2,7854), SV **0,9488** (0,9492), CER/WER
+  **0,0280/0,0575** (0,0292/0,0599), F0 126,98 vs thật 128,43 Hz, centroid 564,63 vs 622,05,
+  HNR 2,52 vs 1,52, |slope| 437,98 vs 496,14, thời lượng 9,28 vs 9,69 s, pause 5,0/2,83 vs
+  5,4/3,28; DNSMOS SIG/OVR/BAK/P808 **3,5347 / 3,2888 / 4,1381 / 3,8452** (v6.15 3,5366 / 3,2978 /
+  4,1474 / 3,8395); UTMOSv2 long **2,942544** (2,924141).
+- **QA:** UTMOS **3,0399** (3,0407), SV **0,9580** (0,9587), CER20/WER20 **0,0583/0,0840**
+  (0,0589/0,0863), F0 121,34 vs thật 126,06 Hz, centroid 396,85 vs 392,46, HNR 2,44 vs 1,84,
+  |slope| 471,38 vs 508,92, thời lượng 8,75 vs 9,55 s, pause 4,20/1,97 vs 6,0/3,07; DNSMOS
+  SIG/OVR/BAK/P808 **3,5779 / 3,3392 / 4,1545 / 3,9025** (3,5799 / 3,3422 / 4,1548 / 3,8956);
+  UTMOSv2 QA **3,117589** (3,116337).
+- Tổng: **28 clip E** (16 long + 12 QA), **12 clip D v6.6 ZeroTTS** (4 long: 0008, 0015, 0025,
+  0032; 8 QA: 0016, 0021, 0057, 0068, 0105, 0131, 0148, 0159). D66 đổi trong vòng 19: long0031,
+  QA0103. E QA 12: 0020, 0031, 0053, 0066, 0072, 0078, 0103, 0114, 0120, 0141, 0152, 0158. E long 16:
+  0004, 0005, 0006, 0014, 0017, 0019, 0020, 0023, 0024, 0026, 0027, 0028, 0029, 0031, 0033, 0034.
+- Artifact: `v616_long20_selected` (copy v6.15 + long0031), `v616_long_selected_plan.json`
+  ({long0031}), `v616_long_sources.json`, `v616_long_guarded_report.json`,
+  `v616_long_metrics.json`, `v616_long_clarity20.json` (set d616), `v616_long_audit.json`,
+  `v616_long_dnsmos.json`; `v616_qa20_selected` (copy v6.15 + QA0103), `v616_qa_selected_plan.json`,
+  `v616_qa_sources.json`, `v616_qa_guarded_report.json`, `v616_qa_metrics.json`,
+  `v616_qa_clarity20.json`, `v616_qa_audit.json`, `v616_qa_dnsmos.json`; `utmosv2_v616_hybrid.json`;
+  log ripple `v616_ripple.log`, `v616_long_ripple.log`; log cổng `v616_qa10_ref0020_s600_guarded_report.json`,
+  `v616_long10_ref0031cut_s300_guarded_report.json`.
+
+**C. Hai hướng fine-tune mới (chưa đưa vào D):**
+- **`audio_heads+audio_embeddings`** (`tools/vienminh_omnivoice_finetune.py --train-scope
+  audio_heads_embed`, 16,79M tham số trainable, 100 bước, LR 1e-4, warmup 10, val_loss 4,7657,
+  235,8 s): pilot5 (cùng ref0025cut, s128 seed300) UTMOS **2,610** (nền 2,879; head100 cũ 2,840),
+  SV 0,919 (0,905/0,913), F0 +1,441 st (+1,526/+1,900), centroid 655,32 (617,56/686,78; thật 695,54),
+  |slope| 408,25 (523,56/664,15; thật 535,56), thời lượng 8,18 (7,58/7,50; thật 9,36), HNR 2,03
+  (2,13/2,08; thật 1,14), CER/WER 0,0201/0,0413 (0,0217/0,0531; 0,0218/0,0368). UTMOS tụt 0,27
+  so nền → loại; đã xoá checkpoint `ft19_head_embed_s1`, giữ log `ft19_head_embed_s1.log`, pilot
+  `ft19_pilot5_headembed_s128_s300` và `eval_omni_long5_ft19_headembed.json`,
+  `clarity_omni_long5_ft19_headembed.json`, `v616_omni_long5_headembed_audit.json`.
+- **LoRA attention rank 8** (script `/tmp/ft19_lora.py`: Qwen3 q/k/v/o, 112 module, rank 8, alpha 16,
+  2,29M tham số trainable, 50 bước, LR 3e-5, warmup 5, bf16, ~149 s; checkpoint gộp
+  `artifacts/omnivoice_2027_01_01/ft19_lora_r8_a50/ckpt_merged` 2,3 GB + `lora_state.pt`):
+  - pilot5: UTMOS **2,824**, SV 0,910, F0 +1,538 st, centroid 659,7, |slope| 482,79, thời lượng
+    7,84, HNR 2,09, pause 3,6/2,54, CER/WER 0,0217/0,0531 — so nền UTMOS −0,055, centroid/duration
+    tốt hơn nhưng chưa rõ thắng (`eval_omni_long5_ft19_lora.json`, `clarity_omni_long5_ft19_lora.json`,
+    `v616_omni_long5_lora_audit.json`, pilot `ft19_pilot5_lora_r8_a50_s128_s300`).
+  - **long10 LoRA** (cùng ckpt, ref0025cut s128 seed300, `long10_lora_r8_a50_s128_s300`): UTMOS
+    **2,751**, SV **0,937**, F0 +0,143 st, centroid 558,77 (thật 641,25), |slope| 413,65 (thật
+    578,48), thời lượng 8,50 (thật 9,53), pause 3,50/2,31 (thật 5,5/3,47), HNR 2,43 (thật 1,48),
+    syllables/s 3,23 (thật 2,62), **CER/WER 0,026/0,0498** — cổng 7 luật so D v6.15: **0/10** (trượt
+    UTMOS 4, SV 4, F0 5, duration 4, CER 2, slope 1); chưa đưa vào D. Files:
+    `eval_omni_long10_lora_s300.json`, `clarity_omni_long10_lora_s300.json`,
+    `v616_omni_long10_lora_s300_audit.json`, `v616_long10_lora_guarded_report.json`.
+
+**D. Demo & deploy v6.16.** Demo long **0031/0027/0026/0005** (0031 mới thay; 0027/0026 từ v6.14,
+0005 từ v6.12); QA **0053/0072/0103/0078** (0103 mới thay; 0053/0072 từ v6.15, 0078 từ v6.11).
+Builder `/tmp/build_v616_page.py`; `index.html` **73.871 byte**, md5 bản cuối
+`159e1c50e86f3cf73f5e96c3accc1993`; 60 tag/60 nguồn `?v=616`; stage 62 file/60 WAV, 24 kHz mono,
+peak tối đa **0,7534**, 0 clipping. Bản thật demo mới: tạo `demo_v6_real/jsJx1mHbDS0_0031.wav`
+(9,69 s) cắt `frame_range` [0, 909] từ holdout; `demo_v6_real/7kWUC2GnBeM_0103.wav` (11,068 s) đã
+có từ trước. Backup `/tmp/vienminh-demo-before-20270101-155701.tgz` (**15.820.450 byte**);
+container `vienminh-demo` healthy; `/healthz` ok; title v6.16; **62/62 md5 khớp** local–live;
+**60/60 audio 200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`; live
+`https://tts.vifast.org/vienminh-demo/?v=616`. Sau khi cập nhật chữ trong index (kết quả LoRA
+long10, UTMOSv2/DNSMOS long0031) đã rsync lại và kiểm md5 bản cuối; audio không đổi.
+
+**Kiểm tra vòng 19:** full pytest **3075 passed, 24 skipped** (167,48 s; exit 0; `ruff check .`
+còn đúng 40 lỗi cũ ngoài phạm vi, không có file Python repo nào đổi trong vòng này);
+`bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; không đụng 5 config
+untracked. Hướng vòng 20: tìm ứng viên cho D66 còn lại — QA0021 (v6.15 thiếu UTMOS 0,035),
+QA0057 (thiếu UTMOS 0,021; ref0057 s300 bị UTMOS −0,227), QA0148 (thiếu CER 0,062 + duration 0,059),
+QA0159 (thiếu UTMOS 0,391), QA0016/0068/0105/0131 và long0008/0015/0025/0032; cân nhắc LoRA/head-embed
+chỉ nếu UTMOS không tụt; chờ tai thầy xác nhận để quyết định giữ/thay long0031 (DNSMOS giảm) và
+QA0053/QA0072 (UTMOSv2 giảm).
