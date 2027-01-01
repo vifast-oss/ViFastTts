@@ -2683,3 +2683,173 @@ cần sự đồng ý của thầy cho việc nhân bản giọng nói. Các ref
 (một số trùng clip đích/self-reference nêu trên); bước chọn seed/reference/nhịp dùng bản thật nên
 là best-of-N cho bộ eval/demo, không phải bộ chọn tự động cho văn bản mới. Chưa fine-tune
 OmniVoice (disk còn ~4,1–4,3 GB, chưa có pipeline LoRA).
+
+### 9.36 vòng 13 (01/01/2027): OmniVoice s128 + NISQA chẩn đoán, D v6.10 = D v6.9 + 6 clip s128 qua cổng (tổng 20 clip E)
+
+**Bối cảnh.** Sau v6.9, chưa có tai thầy xác nhận hết rè/méo. Vòng 13 rà các hướng mới: (1) engine
+khác — VieNeu v4 là cloud/đóng, V-TTS (74,8M, CC BY-NC 4.0) và VietVoice-TTS (MIT, model 1,5 GB)
+chưa thử vì ổ đĩa còn ~4,1 GB và chưa có bằng chứng vượt OmniVoice/ZeroTTS; (2) tối ưu tham số sinh
+OmniVoice (số bước, guidance) và chọn seed/reference qua cổng; (3) thêm NISQA để chẩn đoán “rè/méo”
+theo chiều noisiness/coloration/discontinuity/TTS naturalness. Không nới cổng, không sửa Python repo;
+script builder/guard vẫn là tạm trong `/tmp`.
+
+**A. Pilot cấu hình OmniVoice (long5 ref0025cut, seed300, g1.5 nền).** Cùng 5 clip, duration-real:
+
+| Cấu hình | UTMOS | SV | Lệch F0 (st) | centroid (Hz) | \|slope\| | thời lượng (s) | HNR | Ghi chú |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| s64 g1.5 (nền) | 2,806 | 0,916 | +1,634 | 591,7 | 409,6 | 8,05 | 2,17 | nhanh nhất |
+| s64 g1.0 | 2,877 | 0,911 | +1,662 | 649,5 | 379,9 | 7,69 | 2,07 | UTMOS tốt, slope phẳng |
+| s64 g1.2 | **2,883** | 0,910 | +1,711 | 623,9 | 254,0 | 7,75 | 2,19 | slope quá phẳng |
+| **s128 g1.5** | 2,879 | 0,905 | **+1,526** | 617,6 | **523,6** | 7,58 | 2,13 | F0/slope sát thật nhất |
+
+Thật first5: F0 118,73 Hz, centroid 695,5 Hz, |slope| 535,6, thời lượng 9,36 s. s128 tăng UTMOS
+0,073, giảm SV 0,011 (vẫn trong ngưỡng −0,02 nếu so bản cũ đủ tốt), F0/|slope| sát thật hơn rõ, nhưng
+thời lượng ngắn hơn s64 0,47 s. Chọn **s128 + g1.5** cho các ứng viên vòng 13; đây là đánh đổi độ
+giống giọng (SV) nhẹ lấy ngữ điệu/tự nhiên.
+
+**B. Full20 s128 (guidance 1,5, duration-real; seed theo lô).** Bốn set:
+
+| Bộ / ref (seed) | UTMOS | SV | Lệch F0 (st) | centroid | \|slope\| | HNR | CER / WER | dur | pause | NISQA chất lượng / TTS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| long ref0005 (100) | 2,775 | 0,926 | −1,252 | 560,4 | 383,0 | 2,46 | **0,0283 / 0,0538** | 9,60 | 5,4 / 2,59 | 4,139 / **4,350** |
+| long ref0025cut (200) | 2,775 | 0,943 | **+0,176** | 528,6 | 449,8 | 2,36 | 0,0328 / 0,0553 | 8,86 | 4,4 / 2,66 | **4,393** / 4,227 |
+| QA ref0114 (100) | 2,856 | 0,958 | +0,214 | 471,7 | 407,6 | 2,57 | 0,0639 / 0,0897 | 9,19 | 3,55 / 1,56 | 4,341 / 4,249 |
+| QA ref0072 (200) | 2,838 | 0,956 | −0,750 | **388,1** | 461,5 | 2,82 | 0,0879 / 0,1188 | 9,27 | 3,75 / 1,73 | 4,337 / 4,219 |
+
+Không set nào thay cả bộ D: UTMOS full20 của cả bốn đều thấp hơn D v6.9 (long 2,707; QA 3,006), QA
+ref0114/ref0072 thấp hơn 0,15–0,17; chỉ long ref0005/ref0025cut bằng hoặc nhỉnh hơn D v6.9 0,07 nhưng
+SV thấp hơn 0,005–0,023 và F0/centroid lệch. Vì vậy vẫn chọn **per-clip qua cổng**. Ref0005 s128 có
+centroid tối (560 vs thật 622), F0 thấp −1,25 st nhưng CER/duration/NISQA-TTS tốt nhất; ref0025cut
+s128 F0 gần thật, SV tốt hơn, NISQA chất lượng cao nhất; QA ref0114 s128 sáng hơn thật (centroid 472
+vs 392); QA ref0072 s128 centroid khớp thật (388) nhưng CER kém hơn D v6.9.
+
+**C. NISQA chẩn đoán (chỉ nội bộ; weights CC-BY-NC-SA-4.0).** NISQA v2 (chất lượng tổng và các chiều
+noisiness/coloration/discontinuity/loudness) và NISQA-TTS (naturalness) trên 20 clip long/QA:
+
+- Long chất lượng/TTS: thật **2,392 / 3,834**; D v6.9 **4,028 / 4,287**; E v6.7 **3,958 / 4,273**;
+  s128 ref0005 **4,139 / 4,350**; s128 ref0025cut **4,393 / 4,227**.
+- QA chất lượng/TTS: thật **3,461 / 4,124**; D v6.9 **4,422 / 4,347**; E v6.7 **4,451 / 4,329**;
+  s128 ref0114 **4,341 / 4,249**; s128 ref0072 **4,337 / 4,219**.
+- Chiều thấp nhất của D v6.9 long là các clip ZeroTTS-only 0031 (MOS 3,15), 0027 (3,39), 0023 (3,43),
+  0019 (3,68), 0015 (3,69), 0025 (TTS 3,99); QA 0078 (3,54), 0031 (4,01), 0114 (4,05), 0103 (4,21),
+  0131 (4,28); QA TTS kém 0053 (3,99), 0078 (4,08), 0031 (4,08). Nhiều clip trùng với nhóm UTMOS/CER
+yếu của D. E v6.7 nhỉnh hơn D ở một số clip D-only (0031, 0023, 0027, 0019) ⇒ ưu tiên thay các clip này.
+- Tổng NISQA D v6.10 so D v6.9: long chất lượng 4,03→4,13, NISQA-TTS 4,29→4,27 (giảm nhẹ 0,017);
+  QA 4,42→4,44 và 4,35→4,36. Riêng QA0031 tăng (chất lượng 4,01→4,38; TTS 4,08→4,34), QA0158 gần
+  như giữ (4,57→4,59; 4,33→4,30) dù UTMOS/CER tăng mạnh. NISQA không được đưa vào cổng/ranking
+(chưa được kiểm định với tai thầy; điểm synthetic đều cao hơn thật do lệch miền).
+
+**D. Cổng v6.10 so với D v6.9.** Cùng ngưỡng v6.6 + xếp hạng 6 tiêu chí. Kết quả:
+
+- long ref0005 s128 seed100: **2/20** pass (0023, 0028); trượt UTMOS 9, F0 9, SV 7, CER 3, centroid 1,
+  duration 1.
+- long ref0025cut s128 seed200: **3/20** pass (chọn 0020, 0027; 0023 cũng pass nhưng thua ref0005 khi
+  xếp hạng); trượt UTMOS 7, CER 6, F0 10, duration 3, SV 4, centroid 1.
+- QA ref0114 s128 seed100: **1/20** pass (0158); trượt UTMOS 15, SV 2, CER 6, centroid 8, F0 3, duration 2.
+- QA ref0072 s128 seed200: **1/20** pass (0031); trượt UTMOS 16, CER 6, F0 3, SV 2, centroid 4.
+
+Tổng **6 clip** (long 4, QA 2) — bảng cũ→mới (thật trong ngoặc):
+
+| Clip | Nguồn E | UTMOS | SV | CER / WER | F0 (Hz) | centroid (Hz) | dur (s) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| long 0020 | ref0025cut s128 s200 | 2,544→**2,678** | 0,960→0,945 | 0,007/0,029→**0,000/0,000** | 117,8→**126,2** (128,6) | 566→541 (669) | 10,50→10,55 (10,46) |
+| long 0023 | ref0005 s128 s100 | 2,408→**2,844** | 0,919→**0,962** | 0,110/0,143→0,121/**0,238** | 128,2→127,7 (129,9) | **788→510** (429) | 7,62→**8,09** (8,13) |
+| long 0027 | ref0025cut s128 s200 | 2,545→**2,833** | 0,970→0,961 | **0,211/0,259→0,110/0,111** | 131,1→132,4 (131,2) | **430→546** (716) | 8,23→**8,03** (8,01) |
+| long 0028 | ref0005 s128 s100 | 2,677→**2,790** | 0,952→0,948 | 0,053/0,088→0,053/**0,147** | 142,7→123,4 (134,4) | 459→**476** (479) | 10,95→**10,48** (10,28) |
+| QA 0031 | ref0072 s128 s200 | 3,000→2,995 | **0,929→0,979** | 0,021/0,045→0,021/0,045 | 117,1→115,7 (116,8) | **359→301** (320) | **5,94→8,01** (8,69) |
+| QA 0158 | ref0114 s128 s100 | 2,955→**3,326** | 0,957→**0,966** | **0,111/0,207→0,043/0,138** | 132,9→129,6 (135,7) | 439→467 (409) | 8,79→**9,08** (9,28) |
+
+Đọc kỹ các đánh đổi: long0023 UTMOS/SV/centroid/duration cải thiện mạnh nhưng **WER xấu đi
+0,143→0,238** (CER 0,110→0,121 vẫn trong ngưỡng +0,02); long0028 WER 0,088→0,147 (CER giữ 0,053);
+QA0158 centroid sáng hơn thật (467 vs 409), QA0031 centroid tối hơn thật (301 vs 320) và UTMOS giảm
+nhẹ 0,005, SV tăng mạnh 0,050; long0020 F0 về gần thật, CER/WER về 0, nhưng centroid xa thật hơn
+(541 vs 669 so bản cũ 566); long0027 CER/WER giảm gần một nửa, centroid về gần thật hơn (546 vs 716),
+SV giảm 0,009. Báo cáo gốc: `v610_long_guarded_report.json`, `v610_qa_guarded_report.json`; plan
+`v610_long_selected_plan.json`, `v610_qa_selected_plan.json`; nguồn `v610_{long,qa}_sources.json`.
+Self-reference cũ vẫn áp dụng (ref0025cut từ clip 0025; ref0072 là audio QA0072; refmix chứa QA0020;
+ref0114 là audio QA0114). Tất cả là best-of-N trên bộ eval/demo.
+
+**E. Đo trực tiếp D v6.10 (thư mục hỗn hợp 20 long + 20 QA; trước cân mức trang).** D v6.10 = D v6.6
+ZeroTTS + 20 clip E (12 long, 8 QA); 20 clip D v6.6 (8 long, 12 QA); câu ngắn D v6.0; E v6.7 giữ nguyên.
+Thư mục `v610_long20_selected`, `v610_qa20_selected` (md5 từng clip đổi khớp nguồn E).
+
+| Chỉ số | Thật | D v6.6 | D v6.9 | **D v6.10** | E v6.7 |
+|---|---:|---:|---:|---:|---:|
+| UTMOS · long20 | 1,81 | 2,6605 | 2,7068 | **2,7553** | 2,6158 |
+| SV · long20 | — | 0,9433 | 0,9482 | **0,9489** | 0,9362 |
+| CER / WER · long20 | 0,150 / 0,239 | 0,0608 / 0,0976 | 0,0462 / 0,0751 | **0,0413 / 0,0740** | 0,0332 / 0,0563 |
+| F0 (Hz) · long20 | 128,43 | 128,90 | 126,85 | 126,35 | 127,00 |
+| centroid (Hz) · long20 | 622,05 | 564,84 | 576,88 | 568,35 | 614,81 |
+| HNR · long20 | 1,52 | 2,78 | 2,71 | 2,63 | 2,34 |
+| \|slope\| F0 · long20 | 496,14 | 525,63 | 476,56 | 417,28 | 438,11 |
+| thời lượng · long20 (s) | 9,69 | 8,71 | 9,08 | 9,07 | 8,78 |
+| pause (số/tổng s) · long20 | 5,40 / 3,28 | 3,55 / 2,37 | 4,3 / 2,55 | 4,55 / 2,50 | 4,60 / 2,30 |
+| DNSMOS SIG/OVR/BAK/P808 · long | — | 3,49/3,20/4,04/3,77 | 3,503/3,246/4,110/3,810 | **3,519/3,273/4,132/3,829** | 3,50/3,27/4,17/3,80 |
+| UTMOS · QA20 | 1,97 | 2,9732 | 3,0057 | **3,0240** | 2,7852 |
+| SV · QA20 | — | 0,9515 | 0,9517 | **0,9546** | 0,9580 |
+| CER / WER · QA20 | 0,197 / 0,299 (10) | 0,0849 / 0,1178 | 0,0692 / 0,1021 | **0,0658 / 0,0987** | 0,0690 / 0,0934 |
+| F0 (Hz) · QA20 | 126,06 | 118,51 | 121,34 | 121,11 | 118,36 |
+| centroid (Hz) · QA20 | 392,46 | 365,54 | 391,14 | **389,62** | 362,90 |
+| HNR · QA20 | 1,84 | 2,41 | 2,37 | 2,40 | 2,58 |
+| \|slope\| F0 · QA20 | 508,92 | 573,90 | 490,68 | 437,10 | 464,03 |
+| thời lượng · QA20 (s) | 9,55 | 8,26 | 8,44 | 8,55 | 9,37 |
+| pause (số/tổng s) · QA20 | 6,00 / 3,07 | 3,95 / 1,89 | 4,2 / 1,87 | 4,10 / 1,84 | 4,55 / 2,38 |
+| DNSMOS SIG/OVR/BAK/P808 · QA | — | 3,55/3,29/4,11/3,87 | 3,569/3,319/4,128/3,869 | **3,576/3,331/4,135/3,879** | 3,56/3,32/4,15/3,89 |
+
+QA10 của D v6.10: CER **0,0659** / WER **0,0976** (không đổi so v6.9; QA20 giảm nhẹ 0,0692/0,1021 →
+0,0658/0,0987). Median CER/WER: long 0,0223/0,0728, QA 0,0406/0,0901, missing 0. Audit: long range
+7,10 vs 7,15, syllables 2,95 vs 2,65; QA range 8,36 vs 8,79, syllables 3,39 vs 2,90. So D v6.9, D v6.10
+tăng UTMOS long +0,0485, QA +0,0183; SV long +0,0007, QA +0,0029; CER/WER long giảm 0,0049/0,0011,
+QA giảm 0,0034/0,0034; DNSMOS tăng nhẹ cả hai bộ; QA centroid tiến gần thật (391,1→389,6 vs 392,5);
+nhưng **|slope| long giảm 59,3 (417 vs 477, thật 496), QA giảm 53,6 (437 vs 491, thật 509)**; F0 long
+hơi xa thêm 0,5 Hz (126,35 vs 126,85; thật 128,43), F0 QA xa thêm 0,23 Hz; centroid long xa thêm 8,5 Hz;
+HNR QA xa thật hơn 0,03; pause count QA giảm nhẹ (4,2→4,1 nhịp). Vì vậy v6.10 là cải thiện rõ về
+UTMOS/CER/SV/DNSMOS/UTMOSv2 và sửa các clip yếu (0023, 0027, 0020, QA0031/0158), nhưng ngữ điệu bằng phẳng
+hơn (slope thấp hơn thật) và WER một số clip tăng — cần tai thầy nghe kỹ nhịp/ngữ điệu, không chỉ nhìn
+UTMOS. Artifact: `v610_{long,qa}_{metrics,audit,dnsmos}.json`, `v610_{long,qa}_clarity20.json`,
+`eval_v610_{long,qa}.json`.
+
+**F. UTMOSv2 & NISQA tổng.** UTMOSv2 D v6.10 (ghép 20 clip D v6.6 + 20 clip E, chấm thêm 6 clip E mới):
+long **2,9115** (D v6.9 2,8121; D v6.6 2,6965; E v6.7 2,9280), QA **3,0959** (D v6.9 3,0801; D v6.6
+2,9976; E v6.7 3,1301), short 2,2886 (D v6.0). UTMOSv2 long tăng +0,099, QA +0,016 — cả hai vẫn thấp
+hơn E v6.7 (2,928/3,130). NISQA tổng D v6.10: long chất lượng 4,128 / TTS 4,270; QA 4,442 / 4,358
+(D v6.9 4,028/4,287 và 4,422/4,347). Tức NISQA chất lượng tăng, TTS long giảm nhẹ 0,017. Không thước
+máy nào thay được tai thầy. Artifact: `utmosv2_v610_hybrid.json` (script tạm `/tmp/utmosv2_v610_hybrid.py`).
+
+**G. Trang & deploy v6.10 (01/01/2027 09:59:57 JST).** Dựng lại `deploy/vienminh_demo/index.html` bằng
+`/tmp/build_v610_page.py`: lần đầu 68.887 byte, md5 **5b18a45a51c3403e98cba32066c59513**; bản cuối sau
+khi thêm ghi chú đánh đổi WER (10:04:34 JST) 69.268 byte, md5 **d141e3911e79517f44c0bc3ad428b209**, 60 audio tag/60 nguồn
+duy nhất, tất cả `?v=610`. Trang thêm **2 demo mới**: giảng dài **0023** (Đoạn 4, E s128 ref0005) và
+trả lời **0158** (QA0158, E s128 ref0114), mỗi clip đủ A–E; vẫn giữ 3 long demo cũ 0017/0025/0032 và
+3 QA demo cũ 0066/0068/0072. `stage_audio.sh` đổi D long/QA sang `v610_long20_selected`/
+`v610_qa20_selected`, thêm real/B/C/E cho 0023/0158, kiểm 60 WAV. Stage: 62 file (index + robots + 60
+WAV), site 24 MB, 24 kHz mono, peak tối đa **0,6645**, 0 mẫu cắt đỉnh; staged `audio/long/4_v64.wav`
+(long0023) corr **1,00000** với `v610_long20_selected/jsJx..._0023.wav`; `audio/qa4/v610.wav`
+(QA0158) corr **1,00000** với `v610_qa20_selected/7kWU..._0158.wav`; real 4 và qa4 cũng corr 1,00000
+với bản cắt `demo_v6_real`. Backup `/tmp/vienminh-demo-before-20270101-095957.tgz` (13.561.781 byte
+≈ 12,9 MB); container `vienminh-demo` healthy; `/healthz` ok; title v6.10; **62/62 file md5 khớp**
+local–live; **60/60 audio trả 200 `audio/wav`**; đường cũ `audio/long/1_v63.wav`, `audio/long/1_v6.wav`,
+`audio/long/1_v61.wav`, `audio/qa/v61.wav`, `audio/qa4/v64.wav` đều **404**; đường mới
+`audio/long/4_v64.wav`, `audio/long/4_omni.wav`, `audio/qa4/v610.wav`, `audio/qa4/omni.wav` và các
+đường chính `audio/long/1_v64.wav`, `audio/qa/v62.wav`, `audio/qa3/v64.wav`, `audio/short/1_omni.wav`
+trả **200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`; `index.html` local/live md5 lần đầu
+`5b18a45a51c3403e98cba32066c59513` (68.887 byte). Sau đó bổ sung ghi chú đánh đổi WER (long0023,
+long0028, long0027, QA0158) vào builder, dựng lại index 69.268 byte và rsync lại **chỉ index**
+(10:04:34 JST, backup index cũ trên jp `/tmp/vienminh-demo-index-v610a-5b18a45a.html`); md5 mới
+local/live **`d141e3911e79517f44c0bc3ad428b209`**; kiểm lại **62/62 file md5 khớp**, **60/60 audio trả
+200 `audio/wav`**. Trang đang phát v6.10 tại
+https://tts.vifast.org/vienminh-demo/?v=610. Kiểm tra: full pytest **3069 passed, 24 skipped**
+(156,61 s; exit 0), `ruff check
+tools/vienminh_omnivoice_synth.py` sạch, `ruff check .` còn 40 lỗi cũ ngoài phạm vi (vòng này không sửa
+file Python repo), `bash -n deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch. Không đụng
+5 config untracked của thầy. **Chưa có tai thầy xác nhận hết rè/méo; D v6.10 là bước cải thiện có cổng
+(thêm 6 clip, tổng 20 clip E trong D), còn các tradeoff slope/WER/NISQA-TTS nêu trên — không phải kết
+luận hoàn tất.**
+
+**Giấy phép & phạm vi.** OmniVoice code/model card Apache-2.0 nhưng dataset Dolly-Audio
+CC-BY-NC-SA-4.0 (nghiên cứu/phi thương mại); E và các clip E trong D v6.10 chỉ dùng nội bộ/nghe thử,
+cần sự đồng ý của thầy cho việc nhân bản giọng nói. NISQA v2/NISQA-TTS weights
+CC-BY-NC-SA-4.0 chỉ dùng chẩn đoán nội bộ, không đưa vào sản phẩm/trang. Các reference lấy từ clip
+trong bộ eval/demo (một số trùng clip đích/self-reference nêu trên); bước chọn seed/reference/nhịp dùng
+bản thật nên là best-of-N cho bộ eval/demo, không phải bộ chọn tự động cho văn bản mới. Chưa fine-tune
+OmniVoice (disk còn ~4,1 GB, chưa có pipeline LoRA).

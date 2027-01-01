@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.9 — D cập nhật thêm 4 clip OmniVoice qua cổng (tổng 15 clip E), E v6.7 thử nghiệm
+# Trang nghe thử Viên Minh v6.10 — D cập nhật thêm 6 clip OmniVoice s128 qua cổng (tổng 20 clip E), E v6.7 thử nghiệm
 
-Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=69**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=610**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -10,6 +10,89 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
   (audio không commit), kiểm đủ 50 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
+
+## Bố cục v6.10 (01/01/2027) — D cập nhật thêm 6 clip OmniVoice s128 qua cổng (tổng 20 clip E)
+
+v6.10 **cập nhật D** (E v6.7 giữ nguyên; câu ngắn D vẫn v6.0): giữ D v6.6 ZeroTTS cho **20/40 clip**
+giảng dài + trả lời (8 giảng dài, 12 QA), dùng **20 clip** OmniVoice E qua **cổng bảo vệ** (12 giảng dài,
+8 QA). So với D v6.9, v6.10 thay thêm **6 clip**, cùng ngưỡng v6.6 (UTMOS ≥ cũ − 0,05; SV ≥ cũ − 0,02;
+CER ≤ cũ + 0,02; lỗi F0 ≤ cũ + 0,5 st; lỗi log-centroid ≤ cũ + 0,20; lỗi thời lượng ≤ cũ + 0,5 s), rồi
+xếp hạng 6 tiêu chí:
+
+- **Giảng dài 4/20 clip mới:** **0020, 0027** dùng OmniVoice **ref0025cut s128 seed200**; **0023, 0028**
+  dùng **ref0005 s128 seed100** (guidance 1,5, duration-real). 8 clip còn lại giữ D v6.6; tổng 12/20 clip E.
+- **Trả lời 2/20 clip mới:** **0031** dùng **ref0072 s128 seed200**; **0158** dùng **ref0114 s128 seed100**
+  (thay bản s64 ở v6.8/v6.9). 12 clip giữ QA v6.4; tổng 8/20 clip E.
+- **Cấu hình vòng 13:** pilot long5 ref0025cut, seed300: s64 g1.5 UTMOS 2,806 / SV 0,916 / F0 lệch thật
+  +1,634 st / centroid 591,7 / |slope| 409,6 / 8,05 s; s64 g1.0 2,877 / 0,911 / +1,662 / 649,5 / 379,9;
+  s64 g1.2 2,883 / 0,910 / +1,711 / 623,9 / 254,0; **s128 g1.5 2,879 / 0,905 / +1,526 / 617,6 / 523,6**. Chọn
+  s128 vì F0/|slope| sát thật nhất, chấp nhận SV giảm nhẹ 0,011.
+- **Full20 s128:** long ref0005 seed100 UTMOS 2,775 / SV 0,926 / F0 119,21 / CER 0,0283 / WER 0,0538 /
+  9,60 s; long ref0025cut seed200 UTMOS 2,775 / SV 0,943 / F0 129,54 / CER 0,0328 / WER 0,0553 / 8,86 s;
+  QA ref0114 seed100 UTMOS 2,856 / SV 0,958 / F0 127,56 / CER 0,0639 / WER 0,0897 / 9,19 s;
+  QA ref0072 seed200 UTMOS 2,838 / SV 0,956 / F0 120,61 / CER 0,0879 / WER 0,1188 / 9,27 s.
+  Cổng qua: long ref0005 **2/20** (0023, 0028), ref0025cut **3/20** (chọn 0020, 0027; 0023 cũng qua
+  nhưng thua ref0005 khi xếp hạng), QA ref0114 **1/20** (0158), ref0072 **1/20** (0031).
+- **Số đo trực tiếp D v6.10 (trước cân mức trang):**
+  - Giảng dài 20: UTMOS **2,7553** (D v6.9 2,7068; D v6.6 2,6605; E v6.7 2,6158), SV **0,9489**
+    (D v6.9 0,9482; D v6.6 0,9433; E 0,9362), CER **0,0413** / WER **0,0740** (D v6.9 0,0462/0,0751;
+    D v6.6 0,0608/0,0976; E 0,0332/0,0563), F0 126,35 vs thật 128,43 Hz, centroid 568,35 vs thật
+    622,05 Hz, HNR 2,63 (thật 1,52), |slope| **417,28** (D v6.9 476,56; thật 496,14 — flatter, tradeoff),
+    thời lượng 9,07 vs thật 9,69 s, pause 4,55/2,50 s (thật 5,40/3,28).
+  - Trả lời 20: UTMOS **3,0240** (D v6.9 3,0057; D v6.6 2,9732; E v6.7 2,7852), SV **0,9546**
+    (D v6.9 0,9517; D v6.6 0,9515; E 0,9580), CER20 **0,0658** / WER20 **0,0987** (D v6.9
+    0,0692/0,1021; D v6.6 0,0849/0,1178; E 0,0690/0,0934), QA10 CER 0,0659 / WER 0,0976 (giữ như v6.9),
+    F0 121,11 vs thật 126,06 Hz, centroid **389,62** vs thật 392,46 Hz, HNR 2,40 (thật 1,84), |slope|
+    **437,10** (D v6.9 490,68; thật 508,92 — flatter, tradeoff), thời lượng 8,55 vs thật 9,55 s,
+    pause 4,10/1,84 s (thật 6,00/3,07).
+  - DNSMOS long **3,519/3,273/4,132/3,829**; QA **3,576/3,331/4,135/3,879** (D v6.9 long 3,503/3,246/
+    4,110/3,810; QA 3,569/3,319/4,128/3,869).
+  - UTMOSv2 (ghép 20 clip D v6.6 + 20 clip E, chấm thêm 6 clip mới): long **2,9115** (D v6.9 2,8121;
+    D v6.6 2,6965; E v6.7 2,9280), QA **3,0959** (D v6.9 3,0801; D v6.6 2,9976; E v6.7 3,1301), short 3,101.
+  - NISQA (chẩn đoán nội bộ): long chất lượng **4,128** / NISQA-TTS 4,270 (D v6.9 4,028/4,287 — TTS
+    giảm nhẹ 0,017); QA 4,442/4,358 (D v6.9 4,422/4,347).
+- **QA0066 (demo) và QA0068/QA0072:** QA0066 giữ bản v6.9 (OmniVoice refmix20_114, centroid 581 Hz vs
+  thật 425 — vẫn sáng hơn thật); QA0068 giữ QA v6.3, QA0072 giữ QA v6.4; QA0158 là demo mới v6.10.
+- **Demo v6.10:** thêm **2 clip mới** vào trang: giảng dài **0023** (Đoạn 4) và trả lời **0158** (QA0158);
+  giữ 3 long demo cũ 0017/0025/0032 và 3 QA demo cũ 0066/0068/0072. Tổng **60 WAV** (4×5 long + 4×5 QA
+  + 20 short), 4 long/4 QA, file index+robots+60 WAV = **62 file**.
+- **Self-reference/đánh đổi:** long0023 UTMOS 2,41 → 2,84, SV 0,919 → 0,962, centroid **788 → 510 Hz**
+  (thật 429), thời lượng 7,62 → 8,09 s (thật 8,13) nhưng CER 0,110 → 0,121 và WER 0,143 → 0,238 (trong
+  ngưỡng CER +0,02; WER xấu hơn); long0028 WER 0,088 → 0,147 (CER giữ 0,053); long0027 CER **0,211 → 0,110**, UTMOS 2,55 → 2,83; QA0158 UTMOS
+  2,96 → 3,33, CER **0,111 → 0,043**, WER 0,207 → 0,138; QA0031 SV **0,929 → 0,979**, thời lượng
+  5,94 → 8,01 s (thật 8,69), UTMOS 3,000 → 2,995. Reference vẫn lấy từ bộ eval (ref0005/ref0027/
+  ref0114/ref0072/refmix20_114/ref0020/ref0025cut) — best-of-N cho eval/demo, không phải bộ chọn tự động.
+- **File/artifact:** `artifacts/omnivoice_2027_01_01/` có thêm `full20_long_ref0005_s128_g15_s100`,
+  `full20_long_ref0025cut_s128_g15_s200`, `full20_qa_ref0114_s128_g15_s100`,
+  `full20_qa_ref0072_s128_g15_s200`, `pilot13_*`; `artifacts/zerotts_2026_12_31/` có
+  `v610_{long,qa}_guard_input.json`, `v610_{long,qa}_guarded_report.json`,
+  `v610_{long,qa}_selected_plan.json`, `v610_{long,qa}_sources.json`, `v610_long20_selected`,
+  `v610_qa20_selected`, `v610_{long,qa}_{metrics,audit,dnsmos}.json`,
+  `v610_{long,qa}_clarity20.json`, `eval_v610_{long,qa}.json`, `utmosv2_v610_hybrid.json`.
+  Chi tiết: `docs/VIENMINH_NATURAL_V3.md` mục 9.36.
+
+**Deploy v6.10 (01/01/2027 09:59:57 JST):** backup `/tmp/vienminh-demo-before-20270101-095957.tgz`
+(13.561.781 byte ≈ 12,9 MB); container `vienminh-demo` healthy; `/healthz` ok; title v6.10;
+**62/62 file md5 khớp** local–live (index + robots + 60 WAV); **60/60 audio trả 200 `audio/wav`**;
+các đường cũ `audio/long/1_v63.wav`, `audio/long/1_v6.wav`, `audio/long/1_v61.wav`, `audio/qa/v61.wav`,
+`audio/qa4/v64.wav` đều **404**; các đường mới `audio/long/4_v64.wav`, `audio/long/4_omni.wav`,
+`audio/qa4/v610.wav`, `audio/qa4/omni.wav` trả **200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`;
+**md5 `index.html` local/live `d141e3911e79517f44c0bc3ad428b209`** (69.268 byte; lần đầu
+`5b18a45a51c3403e98cba32066c59513` 68.887 byte, sau đó bổ sung ghi chú đánh đổi WER vào builder và
+rsync lại **chỉ index** lúc 10:04:34 JST — backup index cũ trên jp
+`/tmp/vienminh-demo-index-v610a-5b18a45a.html`; kiểm lại 62/62 md5 khớp, 60/60 audio 200
+`audio/wav`, `/healthz` ok, container healthy); site 24 MB, 60 WAV
+24 kHz mono, peak tối đa **0,6645**, 0 mẫu cắt đỉnh. Stage đủ 62 file/60 WAV; `audio/long/4_v64.wav`
+(long0023) tương quan 1,00000 với nguồn D v6.10, `audio/qa4/v610.wav` (QA0158) tương quan 1,00000 với
+nguồn D v6.10. Trang đang phát v6.10 tại https://tts.vifast.org/vienminh-demo/?v=610 — chờ thầy nghe
+nhất là long0023, long0027, QA0158 và QA0031 so D v6.10 với E v6.7/A. **Chưa có tai thầy xác nhận hết
+rè/méo; D v6.10 là bước cải thiện có cổng (6 clip mới, tổng 20 clip E trong D), không phải kết luận
+hoàn tất.**
+
+**Kiểm tra v6.10:** full pytest **3069 passed, 24 skipped** (156,61 s; exit 0); `ruff check
+tools/vienminh_omnivoice_synth.py` sạch; `ruff check .` còn 40 lỗi cũ ngoài phạm vi (vòng này không
+sửa file Python nào trong repo); `bash -n deploy/vienminh_demo/stage_audio.sh` và `git diff --check`
+sạch. Không đụng 5 config untracked.
 
 ## Bố cục v6.9 (01/01/2027) — D cập nhật thêm 4 clip OmniVoice qua cổng (tổng 15 clip E)
 

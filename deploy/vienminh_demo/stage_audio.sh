@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Dựng site tĩnh (index + audio) từ artifacts local để rsync lên jp.
-# Bản v6.9 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.9 (D v6.6 + 15 clip E OmniVoice qua cổng: 8 giảng dài, 7 trả lời; câu ngắn giữ v6.0) · E v6.7 OmniVoice (thử nghiệm).
+# Bản v6.10 (01/01/2027): A thật · B v4f cũ · C v5.1 F5 · D v6.10 (D v6.6 + 20 clip E OmniVoice qua cổng: 12 giảng dài, 8 trả lời; câu ngắn giữ v6.0) · E v6.7 OmniVoice (thử nghiệm).
 #   E: giảng dài/QA/câu ngắn dùng OmniVoice 775M fine-tune tiếng Việt (ref long0027 / QA0020, 64 bước, guidance 1,5,
 #   duration theo bản thật nếu có); demo dùng seed tốt nhất trong 100–400 cho 6 clip long/QA. Dataset Dolly-Audio
 #   CC-BY-NC-SA-4.0: chỉ thử nghiệm/phi thương mại.
-#   D v6.9: 8 clip giảng dài (v6.8: 0004, 0006, 0014, 0017, 0024, 0029, 0033; v6.9 thêm 0026) + 7 clip QA
-#   (v6.8: 0120, 0141, 0152, 0158; v6.9 thêm 0020, 0066, 0114) dùng OmniVoice E qua cổng; 25/40 clip giữ D v6.6 ZeroTTS.
-#   Long demo 0017/0025/0032: 0017 giờ là E ref0005 (qua cổng v6.8), 0025/0032 vẫn ZeroTTS v6.4;
-#   QA demo 0066 đổi ở v6.9 sang E refmix20_114 (tên file vẫn v62.wav), 0068 (giữ v6.3), 0072 (QA v6.4);
+#   D v6.10: 12 clip giảng dài (v6.8/v6.9: 0004, 0006, 0014, 0017, 0024, 0026, 0029, 0033; v6.10 thêm 0020, 0023, 0027, 0028)
+#   + 8 clip QA (v6.8/v6.9: 0020, 0066, 0114, 0120, 0141, 0152, 0158; v6.10 thêm 0031, thay 0158 bằng bản s128) dùng
+#   OmniVoice E qua cổng; 20/40 clip giữ D v6.6 ZeroTTS.
+#   Demo thêm 2 clip mới v6.10: long 0023 và QA 0158 (4 long + 4 QA, tổng 60 WAV).
+#   Long demo 0017/0025/0032: 0017 giữ E ref0005 (v6.8), 0025/0032 giữ ZeroTTS v6.4;
+#   QA demo 0066 giữ E refmix20_114 (v6.9), 0068 (giữ v6.3), 0072 (giữ QA v6.4);
 #   short: 5 câu giữ bản v6.0 (C = F5 v5.1, D = ZeroTTS).
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
@@ -34,25 +36,29 @@ O="artifacts/omnivoice_2027_01_01"
 O_LONG="$O/v67_demo_long_selected"
 O_QA="$O/v67_demo_qa_selected"
 O_SHORT="$O/short5_g15_s64_refqa_0020"
-Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0032/0066/0068/0072 cắt đúng frame_range
-Z_LONG="$Z/v69_long20_selected"
-Z_QA="$Z/v69_qa20_selected"
+O_LONG_FULL="$O/full20_long_g15_s64_ref0027"   # E v6.7 cho demo mới long 0023
+O_QA_FULL="$O/full20_qa_g15_s64_ref0020"       # E v6.7 cho demo mới QA 0158
+Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0023/0032/0066/0068/0072/0158 cắt đúng frame_range
+Z_LONG="$Z/v610_long20_selected"
+Z_QA="$Z/v610_qa20_selected"
 Z_SHORT="$Z/v6_short5_A"
 
 rm -rf "$SITE/audio"
-mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/qa2" "$SITE/audio/qa3" "$SITE/audio/short"
+mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/qa2" "$SITE/audio/qa3" "$SITE/audio/qa4" "$SITE/audio/short"
 cp deploy/vienminh_demo/index.html "$SITE/index.html"
 chmod 644 "$SITE/index.html"
 printf 'User-agent: *\nDisallow: /\n' > "$SITE/robots.txt"
 
-for pair in "0017 1" "0025 2" "0032 3"; do
+for pair in "0017 1" "0025 2" "0032 3" "0023 4"; do
   i=${pair% *}
   n=${pair#* }
+  omni_src="$O_LONG"
+  if [ "$i" = "0023" ]; then omni_src="$O_LONG_FULL"; fi
   cp "$Z_REAL/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_real.wav"
   cp "$V4_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_old.wav"
   cp "$F5_LONG/jsJx1mHbDS0_$i.wav" "$SITE/audio/long/${n}_f5.wav"
   cp "$Z_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_v64.wav"
-  cp "$O_LONG/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_omni.wav"
+  cp "$omni_src/jsJx1mHbDS0_$i.wav"  "$SITE/audio/long/${n}_omni.wav"
 done
 
 cp "$Z_REAL/7kWUC2GnBeM_0066.wav" "$SITE/audio/qa/real.wav"
@@ -75,6 +81,13 @@ cp "$F5_QA/7kWUC2GnBeM_0072.wav"  "$SITE/audio/qa3/f5.wav"
 cp "$Z_QA/7kWUC2GnBeM_0072.wav"   "$SITE/audio/qa3/v64.wav"
 cp "$O_QA/7kWUC2GnBeM_0072.wav"   "$SITE/audio/qa3/omni.wav"
 
+# QA0158 mới ở v6.10: A thật, B v4f, C F5, D OmniVoice s128 ref0114 (qua cổng), E v6.7 full20 ref0020.
+cp "$Z_REAL/7kWUC2GnBeM_0158.wav" "$SITE/audio/qa4/real.wav"
+cp "$V4_QA/7kWUC2GnBeM_0158.wav"  "$SITE/audio/qa4/old.wav"
+cp "$F5_QA/7kWUC2GnBeM_0158.wav"  "$SITE/audio/qa4/f5.wav"
+cp "$Z_QA/7kWUC2GnBeM_0158.wav"   "$SITE/audio/qa4/v610.wav"
+cp "$O_QA_FULL/7kWUC2GnBeM_0158.wav" "$SITE/audio/qa4/omni.wav"
+
 for i in 0 1 2 3 4; do
   cp "$V4_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_old.wav"
   cp "$F5_SHORT/text_$i.wav" "$SITE/audio/short/$((i + 1))_f5.wav"
@@ -83,8 +96,8 @@ for i in 0 1 2 3 4; do
 done
 
 count=$(find "$SITE/audio" -type f -name '*.wav' | wc -l | tr -d ' ')
-if [ "$count" -ne 50 ]; then
-  echo "Thiếu audio: có $count / 50 file WAV" >&2
+if [ "$count" -ne 60 ]; then
+  echo "Thiếu audio: có $count / 60 file WAV" >&2
   exit 1
 fi
 
