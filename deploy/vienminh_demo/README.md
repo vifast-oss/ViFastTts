@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.16 — D thêm giảng dài long0031, trả lời QA0103 qua cổng 7 luật (tổng 28 clip E), E v6.7 thử nghiệm
+# Trang nghe thử Viên Minh v6.17 — D sửa long0031, QA0103 theo tiêu chí tự nhiên (tổng 28 clip E), E v6.7 thử nghiệm
 
-Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=616**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=617**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -10,6 +10,70 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
   (audio không commit), kiểm đủ 60 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
+
+## Bố cục v6.17 (01/01/2027) — D sửa long0031, QA0103 theo tiêu chí tự nhiên (tổng 28 clip E)
+
+v6.17 **cập nhật D** sau khi thầy nghe v6.16 và nói vẫn còn hơi rè/méo (E v6.7 giữ nguyên; câu ngắn
+D vẫn v6.0): vẫn **12 clip D v6.6 ZeroTTS + 28 clip E** (16 giảng dài, 12 QA), nhưng thay đúng
+**2 clip vừa thêm ở v6.16** bằng bản tự nhiên hơn theo các thước đo mới:
+
+- **Chẩn đoán (đo 8 clip demo A/D/E + 20 long + 20 QA):** D/E không cắt đỉnh/click, noise floor
+  thấp hơn thật (−60…−70 dB so −48…−61 dB) ⇒ rè không phải hiss/clipping. Lệch chính: **HNR quá
+  cao/đều** (long D 2,52 vs thật 1,52; QA D 2,44 vs 1,84), **phụ âm xát quá to so với nguyên âm**
+  (fv = dB frame xát − dB frame nguyên âm; long0031 thật −13,2 / D v6.16 −4,7 dB; QA0103 thật −7,4
+  / D −0,4 dB; hai clip v6.16 mới đều nằm nhóm lệch nhất), năng lượng hẹp hơn (18–22 vs thật
+  22–27 dB), nhiều clip tối hơn thật, QA0103 nói nhanh/ít ngắt hơn thật (2,54 vs 1,90 âm tiết/s;
+  pause 6/2,45 s vs 11/4,76 s). UTMOS thật ~1,88–1,97 còn D/E 2,6–3,2 ⇒ tối ưu UTMOS đơn thuần có
+  thể đi ngược “giống giọng thật”. Cổng 7 luật cũ **không có HNR, fv, năng lượng, số pause**.
+- **long0031** (`long10_headmix_s400_s128_g15`, headmix, g1.5/s128 seed400, duration-real; thay
+  v6.16 ref0031cut s300): UTMOS 2,5828→**2,7467**, SV 0,9454→**0,9507**, CER/WER 0,000/0,000;
+  HNR 3,12→**2,44** (thật 2,27), fv −4,70→**−9,92** dB (thật −13,20), centroid 524,7→**591,0** Hz
+  (thật 653,2), |slope| 614,8→**1021,5** (thật 915,2), energy 18,70→**21,77** dB (thật 22,40),
+  pause 6/3,84→6/2,91 s (thật 4/3,78), thời lượng 9,52→**8,94 s** (thật 9,69), F0 139,13→126,77 Hz
+  (thật 142,56; lỗi 0,42→**2,03 st**). **Cổng 7 luật cũ: trượt F0 và thời lượng** (5 luật còn lại
+  đạt). UTMOSv2 3,1106→2,8765; DNSMOS SIG/OVR/BAK/P808 3,5583/3,1915/3,9572/4,0248→
+  3,5743/3,2058/3,9293/3,9077.
+- **QA0103** (`full20_qa_ref0072_g15`, base ref0072, s64, g1.5, duration-real; thay v6.16 ref0020
+  s600): UTMOS 3,1676→**2,8910**, SV 0,9582→**0,9706**, CER/WER 0,1412/0,1905→**0,0941/0,0952**;
+  HNR 2,36→**2,05** (thật 2,15), fv −0,39→**−7,34** dB (thật −7,36), centroid 413,8→466,2 Hz
+  (thật 411,1), |slope| 638,1→494,5 (thật 184,9), energy 21,58→23,14 dB (thật 25,70), pause
+  6/2,45→4/3,67 s (thật 11/4,76), thời lượng 8,59→8,97 s (thật 11,07), F0 121,01→123,08 Hz
+  (thật 124,52; lỗi 0,50→**0,20 st**). **Cổng 7 luật cũ: chỉ trượt UTMOS** (giảm 0,277 > 0,05);
+  6 luật còn lại đạt. UTMOSv2 2,9310→2,4976; DNSMOS SIG/OVR/BAK/P808
+  3,6254/3,3885/4,1806/4,0853→3,6005/3,3251/4,0984/3,5972.
+- **Số trực tiếp D v6.17 — giảng dài:** UTMOS **2,7917** (v6.16 2,7835), SV **0,9490** (0,9488),
+  CER/WER **0,0280/0,0575** (0,0280/0,0575), F0 126,36 vs thật 128,43 Hz, centroid 567,95 vs
+  622,05, HNR 2,49 vs 1,52, |slope| 458,31 vs 496,14, thời lượng 9,25 vs 9,69 s, pause 5,0/2,78
+  vs 5,4/3,28 s; DNSMOS SIG/OVR/BAK/P808 **3,5355/3,2895/4,1367/3,8393** (3,5347/3,2888/4,1381/
+  3,8452); UTMOSv2 long **2,930842** (2,942544).
+- **Số trực tiếp D v6.17 — QA:** UTMOS **3,0260** (3,0399), SV **0,9586** (0,9580), CER20/WER20
+  **0,0560/0,0792** (0,0583/0,0840), F0 121,45 vs thật 126,06 Hz, centroid 399,46 vs 392,46, HNR
+  2,42 vs 1,84, |slope| 464,20 vs 508,92, thời lượng 8,77 vs 9,55 s, pause 4,10/2,04 vs 6,0/3,07 s;
+  DNSMOS SIG/OVR/BAK/P808 **3,5767/3,3360/4,1503/3,8781** (3,5779/3,3392/4,1545/3,9025); UTMOSv2
+  QA **3,095922** (3,117589).
+- **Thử engine/tham số/hậu kỳ vòng 20 (đều chưa thắng nền OmniVoice fine-tune 2,879/0,905):**
+  OmniVoice base 2,441; VieNeu v3 Turbo 2,331/0,888/CER 0,1109; VoxCPM2 ultimate 2,262/0,883/HNR
+  0,16, clone clip 0004 2,362/0,936; tắt postprocess_output chỉ tăng im lặng đầu clip (0004 lead
+  3,61 s, speech 2,58 s ≈ nền 2,56), speed 0,80/0,75 vẫn nhanh (5,22/5,52 s), dấu câu + duration-real
+  2,911/0,897/dur 7,82; de-esser cải thiện fv ít nhưng kéo |slope|/centroid xa hơn; WORLD tăng
+  aperiodicity hay dịch F0 đều giảm UTMOS/SV (headmix dịch +2,03 st: UTMOS 2,747→2,210,
+  SV 0,951→0,942). Artifact local vòng 20: `artifacts/zerotts_2026_12_31/round20_scripts/`.
+- **Không qua cổng 7 luật cũ ở 2 clip** (long0031: F0, thời lượng; QA0103: UTMOS) — đây là quyết
+  định **ưu tiên tự nhiên** theo yêu cầu của thầy, ghi rõ để thầy quyết định; con chưa có tai thầy
+  xác nhận đã hết rè/méo, goal vẫn để mở.
+- **Trang:** 60 tag/60 nguồn audio đều `?v=617`; demo giảng dài **0031/0027/0026/0005**, QA
+  **0053/0072/0103/0078** (cùng danh sách v6.16, chỉ 0031 và 0103 đổi file D). Tất cả 60 WAV
+  24 kHz mono, peak tối đa **0,7534**, 0 mẫu cắt đỉnh; site 24 MB.
+- **Kiểm tra:** không đổi file Python nào trong repo (chỉ `index.html`, `stage_audio.sh`, README/docs); full pytest **3075 passed, 24 skipped** (154,65 s; exit 0); `ruff check .` còn đúng **40 lỗi cũ** ngoài phạm vi; `bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; không đụng 5 config untracked.
+
+**Deploy v6.17 (01/01/2027 17:09:45 JST):** backup `/tmp/vienminh-demo-before-20270101-170945.tgz`
+(**15.126.531 byte**); container `vienminh-demo` healthy; `/healthz` ok; title v6.17; **62/62 file
+md5 khớp** local–live (index + robots + 60 WAV); **60/60 audio trả 200 `audio/wav`** khớp md5;
+`X-Robots-Tag: noindex, nofollow`; **md5 `index.html` bản cuối `cdc5b5e8c968eb2e1141772ce46fb998`**
+(75.993 byte). Trang đang phát v6.17 tại https://tts.vifast.org/vienminh-demo/?v=617 — kính mời
+thầy nghe **long0031 (Đoạn 1)** và **QA0103 (mục 06 QA, `qa3`)** để xem hướng tự nhiên-first có
+đúng tai hơn không; sau đó quyết định giữ hay thay tiếp (long0031 đánh đổi F0 −2,03 st và thời lượng
+−0,75 s; QA0103 UTMOS −0,277, centroid +55 Hz so thật).
 
 ## Bố cục v6.16 (01/01/2027) — D thêm long0031, QA0103 qua cổng 7 luật (tổng 28 clip E)
 

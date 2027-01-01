@@ -3447,3 +3447,182 @@ QA0057 (thiếu UTMOS 0,021; ref0057 s300 bị UTMOS −0,227), QA0148 (thiếu 
 QA0159 (thiếu UTMOS 0,391), QA0016/0068/0105/0131 và long0008/0015/0025/0032; cân nhắc LoRA/head-embed
 chỉ nếu UTMOS không tụt; chờ tai thầy xác nhận để quyết định giữ/thay long0031 (DNSMOS giảm) và
 QA0053/QA0072 (UTMOSv2 giảm).
+
+### 9.44 vòng 20 (01/01/2027): chẩn đoán rè/méo (HNR, fv, pause, energy); thử engine/tham số mới; D v6.17 thay long0031, QA0103 theo tiêu chí tự nhiên (vượt cổng 7 luật cũ)
+
+**Bối cảnh.** Thầy nghe bản v6.16 và nói giọng vẫn hơi bị rè, méo, chưa tối ưu; yêu cầu tự
+phân tích, tự cải thiện, có thể cài công cụ mới hoặc làm lại. Vòng 20 không thêm clip mới mà
+đi tìm nguyên nhân cảm giác rè/méo, thử engine/tham số/hậu kỳ, rồi sửa đúng **2 clip vừa thêm ở
+v6.16** (long0031, QA0103) — hai clip nằm trong nhóm lệch cân bằng phụ âm xát/nguyên âm nặng nhất.
+
+**A. Chẩn đoán vì sao nghe rè/méo (đo 8 clip demo A/D/E + toàn bộ 20 long + 20 QA).**
+
+- **Không phải hiss nền hay clipping:** D/E không cắt đỉnh, không click; noise floor D/E còn thấp
+  hơn bản thật (−60…−70 dB so −48…−61 dB); peak tối đa trên trang 0,7534, 0 clipping. Cái lệch
+  nằm ở cấu trúc giọng:
+- **HNR quá cao/đều so với thật:** long D 2,52 vs thật 1,52; QA D 2,44 vs thật 1,84; 8 clip demo
+  thật HNR 1,45–2,82 còn D 2,0–3,4. Jitter/glottalization thấp hơn thật. Giọng tổng hợp sạch/đều
+  hơn giọng thật vốn có hơi thở, dễ nghe thành buzz/robot (“rè”).
+- **Phụ âm xát quá to so với nguyên âm:** đo `fv = dB(frame zcr>0,22) − dB(frame zcr<0,12)`
+  (khung có tiếng, p90−35 dB; D−A dương = xát to hơn thật so với nguyên âm). long0031 thật
+  **−13,2** dB / D v6.16 **−4,7** dB / E v6.7 −8,7; QA0103 thật **−7,4** / D **−0,4** / E −1,9.
+  Tổng 20 long: D −9,4 vs thật −9,5 nhưng phân tán mạnh; D−A từng clip: 0024 +16,2 · 0031 +8,5 ·
+  0014 +5,9 · 0015 +3,5 · 0005/0032 +3,0 · 0025 +1,9 · 0008 −1,5 … 0027 −6,1 dB. QA D −10,0 vs
+  thật −7,6; D−A: 0148 +8,2 · 0057 +7,8 · 0103 +7,0 · 0016 +5,8 · 0105 +5,3 · 0120 −7,6 … 0114 −10,8.
+  Hai clip v6.16 vừa thêm đều nằm nhóm lệch nhất ⇒ khớp phản hồi “bản mới”.
+- **Nguyên âm tối/ồn hơn:** spectral flatness nguyên âm long D/E 0,0012 vs thật 0,0006; tỷ lệ năng
+  lượng >4 kHz trong nguyên âm long D 0,0237 / E 0,0318 vs thật 0,0189; centroid nhiều clip thấp
+  hơn thật. Năng lượng động (energy range) D/E 18–22 dB vs thật 22–27 dB.
+- **Nhịp:** QA0103 D v6.16 nói nhanh, ít ngắt hơn thật (8,59 s / 2,54 âm tiết/s / pause 6 nhịp
+  2,45 s vs thật 11,07 s / 1,90 / 11 nhịp 4,76 s; energy range 21,6 vs 25,7 dB). long0031 nhịp
+  tốt (9,52 vs 9,69 s; 2,28 vs 2,17 âm tiết/s; pause 6/3,84 vs 4/3,78 s) nhưng centroid 525 vs
+  653 Hz, |slope| 615 vs 915, fv −4,7 vs −13,2 dB.
+- **UTMOS đang thưởng cho giọng sạch/đều:** UTMOS các clip thật ~1,88–1,97 còn D/E 2,6–3,2; tối ưu
+  UTMOS đơn thuần có thể đi ngược “giống giọng thật”. **Cổng 7 luật hiện tại không có HNR, fv,
+  năng lượng, số pause** — đúng điểm mù khiến v6.16 chọn 2 clip này. Ghi chú: đo 1 clip thật 0004
+  HNR 0,48 là clip rất thở; D/OmniVoice 2,36, VoxCPM2 0,34–0,35.
+
+**B. Engine mới thử (pilot 5 clip giảng dài 0004, 0005, 0006, 0008, 0014; ref long0025cut,
+s128, g1.5, duration-real, seed300; nền = OmniVoice fine-tune đang dùng):**
+
+| Engine | UTMOS | SV | F0 lệch (st) | CER / WER | Thời lượng (s) | Âm tiết/s | HNR | Centroid (Hz) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| OmniVoice fine-tune (nền) | **2,879** | 0,905 | +1,53 | 0,0217 / 0,0531 | 7,58 | 3,01 | 2,13 | 617,6 |
+| OmniVoice base (`k2-fsa/OmniVoice`) | 2,441 | 0,891 | +2,47 | 0,0747 / 0,1359 | 4,26 | 5,18 | 2,28 | 582,9 |
+| VieNeu v3 Turbo (3.8.3, 131M, 48 kHz, Apache-2.0) | 2,331 | 0,888 | +3,55 | 0,1109 / 0,1974 | 5,47 | 3,85 | 1,63 | 742,1 |
+| VoxCPM2 ultimate (2B, 48 kHz, Apache-2.0) | 2,262 | 0,883 | +1,57 | 0,0799 / 0,1622 | 6,69 | 3,13 | 0,16 | 489,7 |
+| VoxCPM2 clone (chỉ clip 0004) | 2,362 | 0,936 | +3,37 | — | 4,16 | — | 0,35 | 552,3 |
+
+- **OmniVoice base** (`k2-fsa/OmniVoice`, cache 3,27 GB): quá nhanh, CER/WER cao, bỏ.
+- **VieNeu v3 Turbo** (`pnnbao-ump/VieNeu-TTS-v3-Turbo`, cài `vieneu 3.8.3` trong `.venv` chính;
+  phải dereference symlink snapshot HF `b5daee…` thành file thật vì ONNX external-data):
+  `tools/vienminh_vieneu_synth.py`; UTMOS/SV/F0/CER đều kém nền, bỏ.
+- **VoxCPM2** (`openbmb/VoxCPM2`, 2B, 48 kHz, 30 ngôn ngữ, Apache-2.0, hỗ trợ LoRA/SFT 5–10 phút
+  audio; venv riêng `/Users/mps/dvchd/venvs/voxcpm`: `voxcpm 2.0.3`, torch hạ 2.14.1 để có
+  `torch.jit.script`, model ~5 GB): ultimate cloning UTMOS 2,262/SV 0,883, HNR 0,16 (quá thở/ồn),
+  |slope| 180,7, centroid 489,7, thời lượng 6,69; clone mode clip 0004 UTMOS 2,362/SV 0,936/HNR 0,35
+  (F0 +3,37 st) — chưa thắng, bỏ. Chưa thử `denoise=True`/reference khác (để vòng sau).
+- Các hướng đã loại trước đây: F5 ViVoice 6000h là C v5.1; Qwen3-TTS không hỗ trợ tiếng Việt;
+  VieNeu v4 đóng. Ứng viên chưa thử: `dinhthuan/index-tts-2-vietnamese` (Apache-2.0),
+  `fishaudio/s2-pro` (license other), kNN-VC (`bshall/knn-vc`, HF
+  `OpenVoiceOS-Model-Exports/knn-vc` ONNX 16k MIT) — hướng voice conversion giữ prosody.
+
+**C. Tham số/hậu kỳ OmniVoice (pilot5, ref long0025cut s128 seed300 nếu không ghi khác).**
+
+- **Tắt `postprocess_output`** (`pilot20_long5_ref0025cut_s128_s300_nopost`): UTMOS 2,916 / SV
+  0,911 / F0 +1,56 st / CER 0,0217 / dur 9,55 / pause 3,4–3,91 s / HNR 2,10 / centroid 618,3,
+  nhưng thời lượng tăng chủ yếu do **im lặng đầu clip** (0004 lead 3,61 s, speech 2,58 s ≠ nền
+  2,56 s; các clip khác tương tự) ⇒ không phải sửa nhịp thật, không dùng.
+- **Speed 0,80/0,75** (không ép duration): 5,22/5,52 s; 4,57/4,06 âm tiết/s; pause 1,2/0,57 và
+  2,8/1,17 s; F0 132,4/136,5; vẫn nhanh hơn thật 9,36 s/2,19 ⇒ bỏ.
+- **Dấu câu theo ngắt thật (Whisper timestamp) + duration-real** (`pilot20_long5_punct_..._dr`):
+  UTMOS 2,911 / SV 0,897 / F0 +1,89 st / dur 7,82 / sps 2,94 / pause 3,6/2,67 / centroid 643 /
+  |slope| 279 (thật 536) — không thắng; punct + speed 0,80: UTMOS 2,892 / SV 0,922 / dur 5,31;
+  punct + speed 0,50: UTMOS 2,843 / SV 0,908 / dur 7,42 / pause 4/2,57 (chú ý manifest chạy
+  thực tế là bản có dấu câu) — không thắng.
+- **De-esser động trên STFT** (`/tmp/deess.py`): bản rộng (cutoff 3500, max 6 dB) QA0103 UTMOS
+  3,168→3,185, SV 0,958→0,958, HNR 2,36→2,46, centroid 413,8→406,9, |slope| 638→686; long0031
+  UTMOS 2,583→2,579, SV 0,945→0,948, HNR 3,12→3,26, centroid 524,7→496,1, |slope| 615→383 (xa
+  thật 915 hơn). Bản tinh (cutoff 4000, r0 0,25, r1 0,60, max 5 dB; chỉ đo fv): QA0103
+  −0,4→−1,5 dB, long0031 −4,7→−6,4 dB, long0024 +3,0→+0,6 dB — cải thiện ít, chưa tới thật.
+  Chưa dùng.
+- **WORLD tăng aperiodicity** long0031 (scale 1,5/2,0/power 0,7): HNR 3,12→2,91/2,92/3,02 nhưng
+  UTMOS 2,583→2,385/2,346/2,427, SV 0,945→0,947/0,945/0,952, |slope| 615→538/773/1224 — không
+  dùng.
+- **WORLD dịch F0** đầu ra để sửa độ lệch cao độ ứng viên: headmix s400 +2,03 st (F0 142,56 Hz)
+  UTMOS 2,747→2,210, SV 0,951→0,942, |slope| 1022→1534; head100_refmix s300 +1,42 st UTMOS
+  2,542→2,140, SV 0,919→0,925 — loại. Vì vậy v6.17 chấp nhận F0 lệch 2,03 st ở long0031 thay
+  vì kéo cao độ bằng vocoder.
+
+**D. Shortlist tự nhiên (chọn trong các ứng viên đã sinh ở vòng 16–19, đo thêm HNR/fv/năng lượng/pause).**
+
+QA0103 (thật: HNR 2,15 · fv −7,36 · centroid 411,1 · |slope| 184,9 · dur 11,07 s · pause 11/4,76 s ·
+F0 124,52 Hz · sps 1,90; UTMOS clip thật 2,09):
+
+| Ứng viên QA0103 | UTMOS | SV | CER / WER | HNR | fv (dB) | Centroid | \|slope\| | Dur (s) | Pause (số/tổng) | F0 (Hz) / lệch |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v6.16 ref0020 s600 | 3,168 | 0,958 | 0,1412 / 0,1905 | 2,36 | −0,39 | 413,8 | 638,1 | 8,59 | 6 / 2,45 | 121,01 / 0,50 st |
+| **v6.17 ref0072 s64** | 2,891 | **0,971** | **0,0941 / 0,0952** | **2,05** | **−7,34** | 466,2 | 494,5 | 8,97 | 4 / 3,67 | **123,08 / 0,20 st** |
+| ref0114 s100 | 2,932 | 0,972 | 0,1059 / 0,1905 | 2,06 | −6,88 | 485,1 | 628,9 | 9,35 | 6 / 3,23 | 133,61 / 1,22 st |
+| head100 ref0020 s100 | 2,760 | 0,967 | 0,1647 / 0,2381 | 2,11 | −1,94 | 394,6 | 297,1 | 10,06 | 7 / 4,15 | 123,12 / 0,20 st |
+| ref0020 s200 | 2,847 | 0,964 | 0,0588 / 0,0476 | 2,14 | — | 396,3 | 511,3 | 8,40 | 5 / 2,62 | 122,18 / 0,33 st |
+| refmix20_114 | 2,663 | 0,975 | 0,0941 / 0,1429 | 2,33 | −2,62 | 511,8 | 200,0 | 9,53 | 8 / 3,41 | 123,50 / 0,14 st |
+
+Chọn **ref0072 s64** vì kết hợp tốt nhất giữa fv gần như khớp thật, HNR sát thật, F0 lệch 0,20 st,
+CER/WER và SV tốt hơn v6.16; ref0114 s100 có CER/F0 kém hơn; head100 ref0020 s100 có nhịp tốt hơn
+nhưng CER/WER cao và fv kém; ref0020 s200 rõ hơn (CER 0,059/WER 0,048) nhưng vẫn ngắn 8,40 s.
+
+long0031 (thật: HNR 2,27 · fv −13,20 · centroid 653,2 · |slope| 915,2 · dur 9,69 s · pause 4/3,78 s ·
+F0 142,56 Hz · sps 2,17 · energy range 22,4 dB; UTMOS clip thật 1,96):
+
+| Ứng viên long0031 | UTMOS | SV | HNR | fv (dB) | Centroid | \|slope\| | Dur (s) | Pause | F0 (Hz) / lệch | Energy (dB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v6.16 ref0031cut s300 | 2,583 | 0,945 | 3,12 | −4,70 | 524,7 | 614,8 | 9,52 | 6 / 3,84 | 139,13 / 0,42 st | 18,70 |
+| **v6.17 headmix s400** | **2,747** | **0,951** | **2,44** | **−9,92** | 591,0 | 1021,5 | 8,94 | 6 / 2,91 | 126,77 / 2,03 st | **21,77** |
+| head100_refmix s300 | 2,542 | 0,919 | 2,99 | −11,36 | 572,3 | 381,0 | 9,59 | 4 / 3,04 | 131,30 / 1,42 st | 22,8 |
+| ref0005 s100 | 2,947 | 0,870 | 2,66 | −13,93 | 622,2 | 395,5 | 9,38 | 6 / 2,96 | 118,52 / 3,20 st | 19,07 |
+| ref0005 g15 (s64) | 2,867 | 0,903 | 2,65 | −12,86 | 600,1 | 133,6 | 9,65 | 6 / 3,25 | 118,51 / 3,20 st | 20,95 |
+| g15 s64 ref0027 | 2,505 | 0,920 | 2,95 | −8,74 | 622,1 | 1049,5 | 7,92 | 3 / 1,59 | 134,50 / 1,01 st | 18,98 |
+| ref0025cut s400 | 2,792 | 0,916 | 2,96 | −12,82 | 434,7 | 315,6 | 8,16 | 4 / 3,26 | 130,94 / 1,47 st | 19,6 |
+
+Chọn **headmix s400** vì cân bằng tự nhiên tốt nhất: HNR 2,44 (gần 2,27), fv −9,9 (từ −4,7), centroid
+591 (từ 525), |slope| 1022 (gần 915), energy 21,8 (gần 22,4), UTMOS/SV đều tăng, CER/WER vẫn 0;
+đổi lại F0 lệch 2,03 st và thời lượng 8,94 s (lệch 0,75 s). Lưu ý F0 trung vị thật 20 clip long là
+130,9 Hz (dải 113–143), nên 126,8 Hz vẫn trong dải giọng thầy, nhưng thấp hơn riêng clip 0031.
+Thang khoảng cách tự nhiên tham khảo (trọng số tự chọn, càng thấp càng gần thật) xếp headmix s400
+5,89 < head100_refmix 7,56 < ref0025cut g15 7,70 < ref0025cut s400 9,41 < ref0031cut s300 14,70.
+Không ứng viên nào thắng mọi thước; chọn theo ưu tiên “tự nhiên trước” thầy đặt ra.
+
+**E. Quyết định v6.17 — vượt cổng 7 luật cũ ở 2 clip, ghi rõ đánh đổi.**
+
+- **long0031** (`long10_headmix_s400_s128_g15`, headmix, g1.5/s128 seed400, duration-real; thay v6.16):
+  UTMOS 2,5828→2,7467, SV 0,9454→0,9507, CER/WER 0,000/0,000→0,000/0,000; HNR 3,12→2,44, fv
+  −4,70→−9,92 dB, centroid 524,7→591,0 Hz (thật 653,2), |slope| 614,8→1021,5 (thật 915,2), energy
+  18,70→21,77 dB (thật 22,40), pause 6/3,84→6/2,91 s (thật 4/3,78), duration 9,52→8,94 s (thật
+  9,69), F0 139,13→126,77 Hz (thật 142,56; lỗi 0,42→2,03 st). **Cổng 7 luật cũ:** trượt F0 và
+  thời lượng (lỗi dur 0,75 > 0,17+0,5 s); 5 luật còn lại đạt. UTMOSv2 3,1106→2,8765; DNSMOS
+  SIG/OVR/BAK/P808 3,5583/3,1915/3,9572/4,0248→3,5743/3,2058/3,9293/3,9077.
+- **QA0103** (`full20_qa_ref0072_g15`, base ref0072, s64, g1.5, duration-real; thay v6.16):
+  UTMOS 3,1676→2,8910, SV 0,9582→0,9706, CER/WER 0,1412/0,1905→0,0941/0,0952; HNR 2,36→2,05
+  (thật 2,15), fv −0,39→−7,34 dB (thật −7,36), centroid 413,8→466,2 Hz (thật 411,1), |slope|
+  638,1→494,5 (thật 184,9), energy 21,58→23,14 dB (thật 25,70), pause 6/2,45→4/3,67 s (thật
+  11/4,76), duration 8,59→8,97 s (thật 11,07), F0 121,01→123,08 Hz (thật 124,52; lỗi 0,50→0,20 st).
+  **Cổng 7 luật cũ:** chỉ trượt UTMOS (giảm 0,277 > 0,05); 6 luật còn lại đạt (centroid lỗi
+  0,0094→0,1815 log2 vẫn trong ngưỡng +0,20). UTMOSv2 2,9310→2,4976; DNSMOS
+  SIG/OVR/BAK/P808 3,6254/3,3885/4,1806/4,0853→3,6005/3,3251/4,0984/3,5972.
+- **Tổng D v6.17 (đo trực tiếp trên `v617_long20_selected` / `v617_qa20_selected`):**
+  - Giảng dài: UTMOS **2,7917** (v6.16 2,7835), SV **0,9490** (0,9488), CER/WER
+    **0,0280/0,0575** (0,0280/0,0575), F0 126,36 vs thật 128,43 Hz, centroid 567,95 vs 622,05,
+    HNR 2,49 vs 1,52, |slope| 458,31 vs 496,14, thời lượng 9,25 vs 9,69 s, pause 5,0/2,78 vs
+    5,4/3,28 s; DNSMOS SIG/OVR/BAK/P808 **3,5355/3,2895/4,1367/3,8393** (v6.16
+    3,5347/3,2888/4,1381/3,8452); UTMOSv2 **2,930842** (2,942544).
+  - QA: UTMOS **3,0260** (v6.16 3,0399), SV **0,9586** (0,9580), CER20/WER20
+    **0,0560/0,0792** (0,0583/0,0840), F0 121,45 vs thật 126,06 Hz, centroid 399,46 vs 392,46,
+    HNR 2,42 vs 1,84, |slope| 464,20 vs 508,92, thời lượng 8,77 vs 9,55 s, pause 4,10/2,04 vs
+    6,0/3,07 s; DNSMOS SIG/OVR/BAK/P808 **3,5767/3,3360/4,1503/3,8781** (3,5779/3,3392/4,1545/
+    3,9025); UTMOSv2 **3,095922** (3,117589).
+  - Tổng: vẫn **28 clip E** (16 long, 12 QA) + **12 clip D v6.6** (4 long: 0008, 0015, 0025, 0032;
+    8 QA: 0016, 0021, 0057, 0068, 0105, 0131, 0148, 0159); câu ngắn D v6.0; E v6.7 nguyên vẹn.
+    Chỉ 2 clip đổi so v6.16: long0031, QA0103. Artifact: `v617_long20_selected`,
+    `v617_qa20_selected`, `v617_*_metrics.json`, `v617_*_clarity20.json`, `v617_*_audit.json`,
+    `v617_*_dnsmos.json`, `v617_*_sources.json`, `v617_*_selected_plan.json`,
+    `v617_*_guarded_report.json`, `utmosv2_v617_hybrid.json`; script vòng 20 lưu local ở
+    `artifacts/zerotts_2026_12_31/round20_scripts/` (không commit).
+
+**F. Demo & deploy v6.17.** Demo giữ nguyên danh sách: long **0031/0027/0026/0005**, QA
+**0053/0072/0103/0078**. Builder `/tmp/build_v617_new.py` (dữ liệu
+`/tmp/build_v617_data.py` + HTML `/tmp/build_v617_html.py`); `index.html` **75.993 byte**, md5
+`cdc5b5e8c968eb2e1141772ce46fb998`; 60 tag/60 nguồn `?v=617` (QA dùng `v617.wav`); stage 62
+file/60 WAV, 24 kHz mono, peak tối đa **0,7534**, 0 clipping. Backup
+`/tmp/vienminh-demo-before-20270101-170945.tgz` (**15.126.531 byte**); container `vienminh-demo`
+healthy; `/healthz` ok; title v6.17; **62/62 md5 khớp** local–live (index + robots + 60 WAV);
+**60/60 audio 200 `audio/wav`** khớp md5; `X-Robots-Tag: noindex, nofollow`; live
+`https://tts.vifast.org/vienminh-demo/?v=617`.
+
+**Kiểm tra vòng 20:** full pytest **3075 passed, 24 skipped** (154,65 s; exit 0; chỉ docs/README/index/stage_audio.sh đổi, không đổi file Python repo nào); `.venv/bin/ruff check .` còn đúng **40 lỗi cũ** ngoài phạm vi (exit 1, không file Python nào sửa); `bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; không đụng 5 config untracked.
+
+**Hướng vòng 21:** (a) sửa tận gốc ở model: fine-tune `audio_heads_embed`/LoRA attention nhiều
+bước hơn, hoặc VoxCPM2 `denoise`/reference khác; thử IndexTTS2-Việt hoặc kNN-VC (giữ prosody
+OmniVoice, lấy chất giọng thật); (b) đưa fv/HNR/năng lượng/số pause vào cổng chọn + hiệu chuẩn tai
+người; (c) chờ tai thầy nghe v6.17 để quyết định giữ/thay tiếp long0031 (đánh đổi F0, thời lượng)
+và QA0103 (UTMOS, centroid); goal vẫn mở, chưa mark complete.
