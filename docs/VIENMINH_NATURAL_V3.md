@@ -2851,5 +2851,125 @@ CC-BY-NC-SA-4.0 (nghiên cứu/phi thương mại); E và các clip E trong D v6
 cần sự đồng ý của thầy cho việc nhân bản giọng nói. NISQA v2/NISQA-TTS weights
 CC-BY-NC-SA-4.0 chỉ dùng chẩn đoán nội bộ, không đưa vào sản phẩm/trang. Các reference lấy từ clip
 trong bộ eval/demo (một số trùng clip đích/self-reference nêu trên); bước chọn seed/reference/nhịp dùng
-bản thật nên là best-of-N cho bộ eval/demo, không phải bộ chọn tự động cho văn bản mới. Chưa fine-tune
-OmniVoice (disk còn ~4,1 GB, chưa có pipeline LoRA).
+bản thật nên là best-of-N cho bộ eval/demo, không phải bộ chọn tự động cho văn bản mới. Vòng 13 chưa
+fine-tune OmniVoice (disk còn ~4,1 GB, chưa có pipeline LoRA); vòng 14 đã thử, xem 9.37.
+
+### 9.37 vòng 14 (01/01/2027): thử Hojo-TTS-Light-V2 Việt, quét dtype/tham số OmniVoice, fine-tune OmniVoice trên 16,87 h giọng thật bằng token MPS
+
+**Bối cảnh.** Thầy vẫn nghe D v6.10 có vẻ hơi rè/méo. Vòng 14 đi bốn hướng: (A) kiểm lại dtype và tham số
+sinh OmniVoice ở 128 bước; (B) thử engine mới Hojo-TTS-Light-V2-Vietnamese; (C) fine-tune chính OmniVoice
+trên dữ liệu giọng thật Viên Minh (lần đầu có token + pipeline huấn luyện chạy được trên M6); (D) sinh thêm
+ứng viên OmniVoice s128 với reference chưa thử để cổng chọn clip. Không sửa Python lõi repo; thêm tool
+`tools/vienminh_omnivoice_finetune.py` (ruff sạch).
+
+**A. Dtype/tham số sinh OmniVoice (pilot long5 ref0025cut, seed300, s128, g1.5, duration-real; nền fp16 s128 UTMOS 2,879 / SV 0,905 / F0 +1,526 st / centroid 617,6 / \|slope\| 523,6 / 7,584 s / HNR 2,13).**
+
+| Cấu hình | UTMOS | SV | Lệch F0 (st) | centroid (Hz) | \|slope\| | thời lượng (s) | HNR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| fp16 s128 (nền) | **2,879** | 0,905 | +1,526 | 617,6 | 523,6 | 7,584 | 2,13 |
+| float32 s128 | 2,794 | 0,906 | +1,607 | 640,2 | 708,5 | 7,546 | 2,05 |
+| bfloat16 s128 | 2,759 | **0,923** | +1,541 | 632,9 | 496,9 | 7,864 | 2,14 |
+| fp16 s128, t_shift 0,05 | 2,715 | 0,917 | +1,757 | 617,0 | 349,4 | 7,426 | 2,18 |
+| fp16 s128, position_temperature 2,0 | 2,852 | 0,912 | +1,392 | 670,7 | 297,9 | 7,412 | 1,83 |
+
+⇒ fp16, t_shift 0,1, position_temperature 5,0, guidance 1,5, s128 vẫn tốt nhất về UTMOS; float32/bf16 không
+giảm rè, t_shift thấp/p-temp 2 làm slope phẳng hơn nhiều (297–349 so với thật 536). Giữ nguyên cấu hình E.
+Artifact: `pilot14_long5_s128_{f32,bf16,tshift005,ptemp2}`, `pilot14p_*_audit.json`,
+`eval_omni_long5_pilot14_{dtype,params}.json`.
+
+**B. Engine mới Hojo-TTS-Light-V2-Vietnamese (`qnaug`, 29/12/2026, Apache-2.0, 0,97 GB, 24 kHz, zero-shot clone không cần transcript reference).** Chạy được trên MPS qua venv phụ `.venv_hojo` (transformers 4.57.3, peft 0.19.1, lightning 2.6.6, wandb…), nạp 34 s, sinh ~3–10 s/clip; pilot long5 với 2 reference `ref0025cut`/`ref0005`, `readings=3` mặc định:
+
+- **h25 (ref0025cut):** UTMOS 2,665 / SV 0,877 / CER 0,0448 / WER 0,0831; F0 141,3 Hz (+3,01 st); centroid 742,2; HNR 1,37; thời lượng 4,816 s (thật 9,36), active 4,20 s, pause 0,4 lần/0,226 s, 4,88 âm tiết/s (thật 2,19; 6,0 pause/3,39 s).
+- **h05 (ref0005):** UTMOS 2,783 / SV 0,845 / CER 0,0389 / WER 0,0736; F0 129,6 Hz (+1,53 st); centroid 736,7; HNR 1,21; thời lượng 4,864 s, active 4,18 s, pause 0,2 lần/0,06 s, 4,89 âm tiết/s.
+- So OmniVoice s128 cùng 5 clip: UTMOS **2,879**, SV **0,905**, CER **0,0217**, WER **0,0531** (HNR 2,13; centroid 617,6). Hojo đọc đúng câu (Whisper lệch nhẹ “buổi/bối”) nhưng nói nhanh gần gấp đôi, gần như không ngắt; HNR/centroid gần bản thật hơn (thật HNR 1,14; centroid 695,5) nhưng UTMOS/SV/CER đều kém hơn. Model không có tham số tốc độ/độ dài (chỉ `stop_threshold`, `lead_frames`); `stop_threshold 0,2` không được thử vì đã thua rõ ở các thước chính. **Không chọn đưa lên trang.**
+- Artifact: `artifacts/hojo_2027_01_01/` (model 924 MB, pilot14_long5_ref0025cut_r3_s0, pilot14_long5_ref0005_r3_s0, test_mps_*), `eval_omni_long5_pilot14_hojo.json`, `clarity_omni_long5_pilot14_hojo.json`, `pilot14_h{25,05}_audit.json`. Model/weights chỉ để thử nghiệm, license của repo Apache-2.0; dataset huấn luyện theo model card gồm DongLaoAudio-Vi-5000h và các bộ khác, chưa rà license từng bộ.
+
+**C. Fine-tune OmniVoice trên giọng thật (16,87 h train / 0,90 h val).**
+
+- **Trích token Higgs trên MPS.** Encoder của Higgs tokenizer chạy được trên MPS (decoder mới không); trích
+  train 6.455 clip / 60.740 s / 16,87 h → 7 shard 42 MB, 0 lỗi, 22 phút; val 338 clip / 3.242 s → 1 shard,
+  0 lỗi, 2 phút 17 s. Kiểm 20 clip: token MPS khớp CPU bit-for-bit (maxdiff 0); CPU 20 clip 2 phút 24 s so MPS 52 s.
+  Artifact: `artifacts/omnivoice_2027_01_01/ft_tokens/{train,val}/data.lst` (token int16 8 codebook × ~25 Hz).
+- **Tool `tools/vienminh_omnivoice_finetune.py`:** nạp token shard qua đúng `WebDatasetReader` /
+  `OmniVoiceSampleProcessor` / `StreamLengthGroupDataset` / `PaddingDataCollator` của OmniVoice; DataLoader
+  `num_workers=0` (spawn không pickle được lambda của builder); MPS autocast bf16; AdamW + cosine + warmup;
+  lưu checkpoint HF (`model.save_pretrained`, 2,45 GB/ckpt) nạp lại được bằng tool sinh.
+- **Đo 1 bước:** batch 8 clip (2680 token, 8×335), forward 6,8 s / backward 3,5 s / optimizer 1,2 s, MPS driver
+  ~22 GB (32 GB RAM). Thực tế 100 bước mất 494 s (2,6–4,5 s/bước), lr 1e-5, warmup 10, cosine về 1e-6.
+  Val loss (8 batch): bước 3 4,9401; bước 50 4,5648; bước 100 4,7475.
+- **Pilot long5 (ref0025cut, s128, seed300, duration-real; so nền fp16: UTMOS 2,879 / SV 0,905 / F0 +1,53 st / centroid 617,6 / HNR 2,13 / slope 523,6 / CER 0,0217 / WER 0,0531):**
+
+| Bản | UTMOS | SV | Lệch F0 (st) | centroid (Hz) | HNR | \|slope\| | thời lượng (s) | CER / WER |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ck50 | 2,422 | 0,873 | +2,025 | 752,2 | 1,69 | 345,0 | 7,444 | 0,0627 / 0,0857 |
+| ck100 | 2,470 | **0,915** | +2,431 | 715,4 | 1,94 | 558,4 | 7,624 | 0,0348 / 0,0784 |
+| mix25 (25% ck100) | 2,595 | 0,904 | +2,110 | 647,3 | 2,34 | 473,1 | 8,128 | **0,0166 / 0,0431** |
+| mix50 (50% ck100) | 2,517 | 0,916 | +1,951 | 716,8 | 2,18 | 409,4 | 7,840 | 0,0228 / 0,0675 |
+
+  Fine-tune làm giọng sáng/khàn hơn (centroid, HNR tiến gần bản thật hơn), ck100/mix50 nhích SV, mix25 nhích
+  CER/WER, nhưng **UTMOS giảm 0,28–0,46 và F0 lệch lên ~2 st ở mọi bản** ⇒ không clip nào qua cổng (ngưỡng
+  UTMOS −0,05) và không đưa lên trang.
+
+  Kiểm chéo pilot5 (cùng 5 clip): **DNSMOS SIG/OVR/BAK/P808** — base 3,589/3,347/4,151/3,770; Hojo h25
+  3,409/3,151/4,053/3,562; ck100 3,379/3,132/4,115/3,634; mix25 3,545/3,294/4,133/3,595. **NISQA chất
+  lượng/TTS** — base 4,263/4,250; Hojo h25 2,780/4,226; ck100 3,839/4,231; mix25 4,120/4,302. NISQA-TTS
+  hơi thích mix25 (+0,052) và CER mix25 tốt hơn, nhưng UTMOS giảm 0,284, DNSMOS SIG/OVR giảm ~0,05–0,09,
+  F0 lệch +2,11 st ⇒ chưa đủ bằng chứng đổi trang; để dành làm ứng viên khi thầy nghe thử nếu muốn. Hướng vòng sau: LR thấp hơn/LoRA/chỉ fine-tune audio head, hoặc dùng
+  bản mix làm ứng viên từng clip khi có thêm bằng chứng tai. Artifact: `ft_v14_smoke`, `ft_v14_s1/{ckpt_0050,
+  ckpt_0100,mix25,mix50,train_log.jsonl}`, `ft14_pilot5_*`, `eval_omni_long5_ft14*.json`,
+  `clarity_omni_long5_ft14*.json`, `ft14_*_audit.json`. Lưu ý QA eval có 4/4 video trùng train (khác id)
+  nên nếu sau này đánh giá QA bằng model fine-tune phải coi kết quả là trong-miền; holdout long là 2 video lạ.
+- **Dọn đĩa:** xoá 8 run cũ không dùng cho Viên Minh v6.x (`runs/acoustic_ngochuyen_base` 12 GB,
+  `acoustic_v35` 6,6 GB, `acoustic_v32_base` 8,0 GB, `acoustic_v3_clean` 4,8 GB, `acoustic_v32` 4,8 GB,
+  `acoustic_v33` 4,8 GB, `acoustic_v34` 4,6 GB, `acoustic_v31` 3,5 GB; tổng ~49 GB). Giữ
+  `acoustic_ngochuyen_q`, `acoustic_vienminh*`, dữ liệu và artifact Viên Minh. Đĩa: 2,9 GB → ~40 GB trống.
+
+**D. Ứng viên OmniVoice s128 mới (long ref0027 seed100; QA ref0020 seed100) và D v6.11 (01/01/2027 12:03:31 JST).**
+Hai bộ full20 s128 (g1.5, duration-real): **long ref0027 seed100** UTMOS 2,618 / SV 0,928 / F0 127,85
+vs thật 128,43 Hz / centroid 622,23 vs 622,05 / HNR 2,38 / \|slope\| 292,1 / thời lượng 8,86 / CER 0,0372 /
+WER 0,0621; **QA ref0020 seed100** UTMOS 2,780 / SV 0,962 / F0 119,31 vs 126,06 / centroid 366,4 / HNR 2,48 /
+\|slope\| 541,1 / thời lượng 9,27 / CER 0,0664 / WER 0,0907. Cổng giữ nguyên ngưỡng v6.6, so với **D v6.10**
+(`v611_*_guard_input.json`, `v611_*_guarded_report.json`), pass: long ref0027 1/20 (0019), QA ref0020 2/20
+(0078, 0120).
+
+| Clip | Thay ở v6.11 | UTMOS cũ → mới | SV cũ → mới | CER / WER cũ → mới | F0 cũ → mới (thật) | centroid cũ → mới (thật) | thời lượng cũ → mới (thật) | \|slope\| cũ → mới (thật) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| long0019 | **loại riêng** (slope sụp) | 2,698 → 2,679 | 0,945 → 0,952 | 0,111→0,100 / — | 134,4→134,7 (140,0) | 506→602 (610) | 9,73→8,80 (9,39) | **442→164 (977)** |
+| QA0078 | E s128 ref0020 s100 (thay ZeroTTS) | 2,444 → **2,702** | 0,969 → 0,957 | 0,139→**0,089** / 0,174→**0,087** | 130,1→123,5 (125,0) | 320→356 (320) | 8,70→8,59 (9,47) | 706→951 (676) |
+| QA0120 | E s128 ref0020 s100 (thay s64) | 2,938 → 2,904 | 0,968 → **0,978** | 0,082→0,082 / 0,121→0,121 | 115,4→118,3 (121,3) | 333,5→332,4 (325,5) | 10,08→9,86 (9,95) | 228→**572 (550)** |
+
+HNR long0019 3,40→2,75 (thật 1,70); QA0078 3,41→2,94 (1,72); QA0120 2,20→2,10 (1,58). **long0019** tốt hơn ở
+hầu hết thước nhưng \|slope\| sụp 63% (thật 977) nên bị loại riêng dù cổng 6 tiêu chí cho qua (cổng không bắt
+slope) — giảng dài giữ nguyên D v6.10. D v6.11 = 19/40 clip D v6.6 ZeroTTS (8 long, 11 QA) + 21 clip E
+(12 long, 9 QA); câu ngắn D v6.0; E v6.7 giữ nguyên; demo vẫn 4 long + 4 QA = 60 WAV (hai clip đổi không nằm
+trong demo).
+
+**Số đo trực tiếp D v6.11.** Long giống hệt D v6.10 (UTMOS 2,7553; SV 0,9489; CER 0,0413/WER 0,0740; F0
+126,35 vs 128,43; centroid 568,35 vs 622,05; HNR 2,63 vs 1,52; \|slope\| 417,28 vs 496,14; thời lượng 9,07 vs
+9,69; pause 4,55/2,50 vs 5,40/3,28). QA20: UTMOS **3,0352** (v6.10 3,0240), SV **0,9545** (0,9546), CER20
+**0,0633** / WER20 **0,0943** (0,0658/0,0987), QA10 **0,0610/0,0889** (0,0659/0,0976); F0 120,92 vs 126,06
+(f0diff −0,724; v6.10 −0,701), centroid 391,34 vs 392,46, HNR 2,38 vs 1,84, \|slope\| 466,55 vs 508,92,
+thời lượng 8,54 vs 9,55, pause 4,05/1,87 vs 6,00/3,07, range 8,49 vs 8,79, âm tiết/s 3,40 vs 2,90. DNSMOS
+QA **3,5704/3,3306/4,1468/3,8831** (SIG/OVR/BAK/P808; v6.10 3,5755/3,3306/4,1345/3,8786); long không đổi
+3,5188/3,2734/4,1319/3,8286. UTMOSv2 hybrid: long **2,911507** (không đổi), QA **3,140202** (v6.10 3,095886),
+short 2,288638. NISQA không chấm lại toàn bộ D v6.11; QA0078/0120 trên đường E s128 ref0020 (chưa có NISQA
+per-clip nên chưa nêu). Artifact: `v611_qa20_selected`, `v611_qa_sources.json`, `v611_qa_metrics.json`,
+`eval_v611_qa.json`, `v611_qa_clarity20.json`, `v611_qa_audit.json`, `v611_qa_dnsmos.json`,
+`utmosv2_v611_hybrid.json`, `eval_omni_{long,qa}20_v611_*`, `clarity_omni_{long,qa}20_v611_*`,
+`v611_omni_*_audit.json`, `v611_*_guard_input/report.json`.
+
+**Trang & deploy v6.11.** Dựng `deploy/vienminh_demo/index.html` bằng `/tmp/build_v611_page.py`: **67.925
+byte**, md5 **87ea4c244fcc39dc6cf3eebebeefcd99**, 60 audio tag/60 nguồn duy nhất, tất cả `?v=611`; trunc/None
+bằng 0. `stage_audio.sh` D QA trỏ `v611_qa20_selected`, D long vẫn `v610_long20_selected`; stage 62 file/60
+WAV, site 25 MB, 24 kHz mono, peak tối đa 0,6645, 0 cắt đỉnh. Backup
+`/tmp/vienminh-demo-before-20270101-120331.tgz` (16.291.594 byte); container `vienminh-demo` healthy;
+`/healthz` ok; title v6.11; **62/62 file md5 khớp** local–live; **60/60 audio trả 200 `audio/wav`**;
+`X-Robots-Tag: noindex, nofollow`; md5 index local/live **87ea4c244fcc39dc6cf3eebebeefcd99**. Trang đang phát
+v6.11 tại https://tts.vifast.org/vienminh-demo/?v=611 — chờ tai thầy nghe QA0078/QA0120 (và so E). **Chưa có
+tai thầy xác nhận hết rè/méo; v6.11 là bước cải thiện nhỏ có cổng (thêm 2 clip QA, tổng 21 clip E trong D),
+không phải kết luận hoàn tất.** Ngoài ra `.venv_hojo` tạo tạm để thử Hojo (không đụng `.venv` chính) đã xoá sau khi thử;
+artifact Hojo + token/fine-tune nằm trong `artifacts/` (gitignored).
+
+**Kiểm tra vòng 14:** full pytest **3069 passed, 24 skipped** (155,29 s; exit 0); `ruff check
+tools/vienminh_omnivoice_finetune.py` sạch; `ruff check .` còn 40 lỗi cũ ngoài phạm vi; `bash -n
+deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch.

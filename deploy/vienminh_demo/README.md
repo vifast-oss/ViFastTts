@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.10 — D cập nhật thêm 6 clip OmniVoice s128 qua cổng (tổng 20 clip E), E v6.7 thử nghiệm
+# Trang nghe thử Viên Minh v6.11 — D cập nhật thêm 2 clip QA OmniVoice s128 ref0020 qua cổng (tổng 21 clip E), E v6.7 thử nghiệm
 
-Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=610**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=611**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -8,8 +8,47 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `index.html` — trang nghe (self-contained CSS/JS, không gọi mạng ngoài).
 - `docker-compose.yml` + `nginx.conf` — container nginx join network `coolify`, router PathPrefix trên `jp`.
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
-  (audio không commit), kiểm đủ 50 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
+  (audio không commit), kiểm đủ 60 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
+
+## Bố cục v6.11 (01/01/2027) — D cập nhật thêm 2 clip QA OmniVoice s128 ref0020 qua cổng (tổng 21 clip E)
+
+v6.11 **cập nhật D** (E v6.7 giữ nguyên; câu ngắn D vẫn v6.0): giữ D v6.6 ZeroTTS cho **19/40 clip**
+giảng dài + trả lời (8 giảng dài, 11 QA), dùng **21 clip** OmniVoice E qua **cổng bảo vệ** (12 giảng dài,
+9 QA). Giảng dài giữ nguyên D v6.10. So với D v6.10, v6.11 thay thêm **2 clip QA** (cùng ngưỡng v6.6, so
+D v6.10):
+
+- **QA0078:** ZeroTTS → OmniVoice **ref0020 s128 seed100**: WER **0,174 → 0,087**, CER **0,139 → 0,089**,
+  UTMOS **2,44 → 2,70**, SV 0,969 → 0,957, F0 130,1 → 123,5 Hz (thật 125,0), centroid 320 → 356 Hz (thật
+  320 — sáng hơn nhẹ), thời lượng 8,70 → 8,59 s (thật 9,47), |slope| 706 → 951 (thật 676).
+- **QA0120:** E s64 → E **s128 ref0020 seed100**: UTMOS 2,938 → 2,904, SV 0,968 → **0,978**, CER/WER giữ
+  0,082 / 0,121, F0 115,4 → 118,3 Hz (thật 121,3), centroid 333,5 → 332,4 Hz (thật 325,5), thời lượng
+  10,08 → 9,86 s (thật 9,95), pause 1,97 → **3,13 s** (thật 3,86), |slope| 228 → **572** (thật 550).
+- **Veto long0019:** cổng v6.11 cũng chọn long0019 (ref0027 s128 seed100) nhưng |slope| F0 **442 → 164**
+  cents/s (thật 977) quá phẳng nên bị loại riêng; giảng dài giữ nguyên 12 clip E của D v6.10. Đây cũng là
+  lý do nên bổ sung slope vào cổng ở vòng sau.
+- **Số trực tiếp D v6.11:** giảng dài giống hệt D v6.10 (UTMOS 2,755 / SV 0,949 / CER 0,0413 / WER 0,0740);
+  QA UTMOS **3,035** (v6.10 3,024), SV **0,9545** (0,9546), CER20 **0,0633** / WER20 **0,0943**
+  (0,0658 / 0,0987), QA10 **0,0610 / 0,0889** (0,0659 / 0,0976); DNSMOS QA SIG/OVR/BAK/P808
+  3,570/3,331/4,147/3,883; UTMOSv2 QA **3,140** (v6.10 3,096), long 2,912. E v6.7 và D short v6.0 giữ nguyên.
+- **Vòng 14 thử thêm (không đưa lên trang):** Hojo-TTS-Light-V2-Vietnamese (pilot 5 clip UTMOS 2,665–2,783 /
+  SV 0,845–0,877 / CER 0,039–0,045; nói nhanh gấp rưỡi, gần như không pause — kém OmniVoice s128); quét
+  dtype/tham số OmniVoice (fp16 s128 vẫn tốt nhất); fine-tune OmniVoice 100 bước trên 16,87 h giọng thật
+  (token MPS; ck50/ck100/mix25 UTMOS 2,42–2,60 < 2,879 nền, F0 lệch lên ~2 st — chưa qua cổng). Chi tiết
+  `docs/VIENMINH_NATURAL_V3.md` mục 9.37. Đã xoá 8 run cũ không dùng (~49 GB) để có chỗ trích token/checkpoint.
+- **Trang:** 60 audio tag/60 nguồn, tất cả `?v=611`; demo vẫn 4 long + 4 QA = 60 WAV như v6.10.
+
+**Deploy v6.11 (01/01/2027 12:03:31 JST):** backup `/tmp/vienminh-demo-before-20270101-120331.tgz`
+(16.291.594 byte); container `vienminh-demo` healthy; `/healthz` ok; title v6.11; **62/62 file md5 khớp**
+local–live (index + robots + 60 WAV); **60/60 audio trả 200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`;
+**md5 `index.html` local/live `87ea4c244fcc39dc6cf3eebebeefcd99`** (67.925 byte); site 25 MB, 60 WAV 24 kHz
+mono, peak tối đa 0,6645, 0 cắt đỉnh. Trang đang phát v6.11 tại
+https://tts.vifast.org/vienminh-demo/?v=611 — chờ thầy nghe QA0078, QA0120 và so D với E. **Chưa có tai thầy
+xác nhận hết rè/méo; D v6.11 là bước cải thiện nhỏ có cổng, không phải kết luận hoàn tất.**
+
+**Kiểm tra v6.11:** full pytest **3069 passed, 24 skipped** (155,29 s; exit 0); `ruff check tools/vienminh_omnivoice_finetune.py` sạch; `ruff check .`
+còn 40 lỗi cũ ngoài phạm vi (không sửa Python cũ); `bash -n deploy/vienminh_demo/stage_audio.sh` và
+`git diff --check` sạch. Không đụng 5 config untracked.
 
 ## Bố cục v6.10 (01/01/2027) — D cập nhật thêm 6 clip OmniVoice s128 qua cổng (tổng 20 clip E)
 
