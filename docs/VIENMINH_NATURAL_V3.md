@@ -2506,3 +2506,180 @@ cần sự đồng ý của thầy cho việc nhân bản giọng nói. Các ref
 (một số trùng clip đích); bước chọn seed/reference/nhịp dùng bản thật nên là best-of-N cho bộ
 eval/demo, không phải bộ chọn tự động cho văn bản mới. Chưa fine-tune OmniVoice (disk còn ~4,3 GB,
 chưa có pipeline LoRA).
+
+### 9.35 vòng 12 (01/01/2027): thử reference mới cho E, D v6.9 = D v6.8 + 4 clip qua cổng (tổng 15 clip E)
+
+**Bối cảnh.** Sau v6.8, D còn 29/40 clip dùng D v6.6 ZeroTTS. Vòng 12 thử reference mới/cắt/ghép
+cho cả giảng dài và QA, sinh pilot first5 rồi full20 cho các ứng viên triển vọng, và chỉ đưa vào D
+những clip qua **cổng bảo vệ** hiện có so với D v6.8 — không nới ngưỡng, không thay toàn bộ engine.
+Không đụng 5 config untracked; không sửa file Python nào của repo trong vòng này (builder/guard là
+script tạm trong `/tmp`).
+
+**A. Reference mới và pilot first5 (seed 300, g1.5/s64/duration-real).** Đã tạo trong
+`artifacts/omnivoice_2027_01_01/` (mỗi ref là cặp `.wav` + `.txt`): `ref_long_0023`, `ref_long_0031`, `ref_long_0025_cut10` (6,92 s
+đầu clip long 0025), `ref_long_mix_0005_0027` (ghép long 0005+0027), `ref_qa_0072` (audio QA0072,
+9,28 s), `ref_qa_0152`, `ref_qa_0148_cut10`, `ref_qa_mix_0020_0114` (khoảng 4,60 s QA0020 + 0,25 s
+lặng + 5,06 s QA0114 ≈ 9,9 s). Pilot `pilot12_*_s300`; UTMOS/SV `eval_omni_long5_v12pilots.json`,
+`eval_omni_qa5_v12pilots.json`; audit/tổng hợp `v12_pilot_summary.json`.
+
+| Bộ / ref (first5) | UTMOS | SV | Lệch F0 (st) | centroid (Hz) | \|slope\| | thời lượng (s) | Ghi chú |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Thật long | — | — | — | 695,5 | 535,6 | 9,36 | F0 118,73 Hz |
+| long ref0005 (nền v6.8) | **2,850** | 0,916 | 0,000 | 572,1 | 334,5 | 8,65 | SV/UTMOS tốt, slope phẳng |
+| long ref0027 | 2,612 | 0,907 | +1,081 | 676,7 | 348,1 | 7,97 | |
+| long ref0023 | 2,766 | 0,888 | +1,333 | 568,5 | 294,2 | 7,56 | SV thấp |
+| long ref0031 | 2,791 | 0,898 | +2,875 | 675,2 | 368,7 | 8,15 | F0 lệch nhiều |
+| long ref0025cut | 2,806 | 0,916 | +1,634 | 591,7 | 409,6 | 8,05 | vào full20 |
+| long refmix05_27 | 2,633 | 0,919 | +0,578 | 700,7 | 533,0 | 8,55 | khớp centroid/slope nhưng UTMOS thấp |
+| Thật QA | — | — | — | 361,9 | 533,7 | 8,51 | F0 121,97 Hz |
+| QA ref0020 | 2,787 | 0,964 | −0,138 | 380,2 | 545,1 | 7,80 | nền cũ |
+| QA ref0114 | **3,001** | 0,961 | +1,176 | 475,0 | 546,2 | 8,09 | nền v6.8 |
+| QA ref0072 | 2,858 | 0,956 | −0,177 | 427,5 | 357,6 | 7,96 | vào full20 |
+| QA ref0152 | 3,039 | 0,896 | +0,437 | 465,3 | 1074,6 | 7,98 | loại: slope quá dốc |
+| QA ref0148cut | 2,735 | 0,917 | +2,469 | 590,4 | 505,8 | 7,78 | F0/SV kém |
+| QA refmix20_114 | 2,872 | **0,965** | +1,051 | 453,6 | 384,8 | 7,47 | vào full20 |
+
+Không ref nào vượt trội đồng thời UTMOS/SV/F0/slope; ref0152 UTMOS cao nhất nhưng |slope| 1074,6
+(gần gấp đôi thật) nên loại. Ba ứng viên cân bằng nhất được sinh full20: long **ref0025cut**,
+QA **ref0072**, QA **refmix20_114** (cùng lệnh g1.5/s64/duration-real, 20 clip).
+
+**B. Full20 ba ứng viên (trước cổng, trước cân mức trang).**
+
+| Bộ / ref (20 clip) | UTMOS | SV | CER / WER | F0 (Hz) | centroid (Hz) | \|slope\| | HNR | thời lượng (s) | pause (số/tổng s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| long ref0025cut | 2,699 | 0,944 | 0,0411 / 0,0695 | 130,68 | 535,58 | 453,35 | 2,40 | 9,07 | 4,2 / 2,66 |
+| QA ref0072 | 2,808 | 0,957 | 0,0725 / 0,0948 | 121,66 | 399,94 | 458,90 | 2,88 | 9,19 | 3,7 / 1,86 |
+| QA refmix20_114 | 2,768 | 0,967 | 0,0430 / 0,0751 | 125,56 | 456,74 | 245,72 | 2,69 | 8,70 | 3,5 / 1,18 |
+
+Trung bình full20 QA của ref0072 (2,808) và refmix20_114 (2,768) thấp hơn D v6.8 (2,994) và D v6.6
+(2,973); long ref0025cut (2,699) tương đương D v6.8 (2,6993). Vì vậy không thay cả bộ: chỉ chọn
+từng clip qua cổng, nơi ứng viên thắng bản D đang chọn. Artifact: `full20_long_ref0025cut_g15`,
+`full20_qa_ref0072_g15`, `full20_qa_refmix20_114_g15`; `eval_omni_long20_ref0025cut.json`,
+`eval_omni_qa20_ref0072.json`, `eval_omni_qa20_refmix20_114.json`;
+`clarity_omni_{long20_ref0025cut,qa20_ref0072,qa20_refmix20_114}.json`;
+`v12_omni_{long20_ref0025cut,qa20_ref0072,qa20_refmix20_114}_audit.json`. Audit khớp:
+ref0025cut centroid 535,6/|slope| 453/UTMOS 2,699; ref0072 centroid 399,9/|slope| 458,9/UTMOS 2,808;
+refmix centroid 456,7/|slope| 245,7/UTMOS 2,768.
+
+**C. Cổng bảo vệ v6.9 so với D v6.8.** Cùng ngưỡng v6.6 (UTMOS ≥ cũ − 0,05; SV ≥ cũ − 0,02; CER ≤
+cũ + 0,02; lỗi F0 ≤ cũ + 0,5 st; lỗi log-centroid ≤ cũ + 0,20; lỗi thời lượng ≤ cũ + 0,5 s), rồi xếp
+hạng 6 tiêu chí CER/UTMOS/SV/F0/centroid/duration. Kết quả: long ref0025cut **2/20** pass (trượt:
+UTMOS 9, F0 7, SV 5, centroid 3, CER 5, duration 4) → chọn long **0026**; QA ref0072 **3/20** pass
+(trượt UTMOS 14, F0 4, SV 2, CER 5, centroid 4, duration 1) → chọn QA **0114**; QA refmix20_114
+**2/20** pass (trượt UTMOS 16, F0 3, centroid 6, SV 1, duration 3, CER 1) → chọn QA **0020, 0066**.
+Tổng **4 clip mới** so D v6.8 (long 1, QA 3).
+
+| Clip | Bản | UTMOS | SV | CER / WER | F0 (Hz) | centroid (Hz) | thời lượng (s) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| long 0026 | D v6.8 cũ | 2,2851 | 0,9755 | 0,0621 / 0,1282 | 148,76 | 400,0 | 11,87 |
+| | E ref0025cut | **2,4346** | 0,9742 | **0,0282 / 0,0769** | **140,78** | **464,2** | **12,08** |
+| | Thật | — | — | — | 142,17 | 614,9 | 12,11 |
+| QA 0020 | D v6.8 cũ | 2,8144 | 0,9389 | 0,0865 / 0,1111 | 122,27 | 521,7 | 7,53 |
+| | E refmix20_114 | **2,9228** | 0,9342 | **0,0385 / 0,0741** | **131,42** | 547,3 | **8,37** |
+| | Thật | — | — | — | 126,55 | 423,2 | 9,37 |
+| QA 0066 (demo) | D v6.8 cũ | 2,8738 | 0,9613 | 0,1150 / 0,1481 | 130,65 | 332,9 | 9,01 |
+| | E refmix20_114 | **3,0146** | **0,9753** | **0,0354 / 0,1111** | **148,61** | 581,0 | 7,65 |
+| | Thật | — | — | — | 142,31 | 424,7 | 8,41 |
+| QA 0114 | D v6.8 cũ | 3,0215 | 0,9608 | 0,0094 / 0,0400 | 115,77 | 312,9 | 7,91 |
+| | E ref0072 | 3,0012 | **0,9754** | 0,0094 / 0,0400 | **115,05** | **339,6** | **9,48** |
+| | Thật | — | — | — | 118,85 | 376,1 | 9,30 |
+
+Đọc bảng: long 0026 UTMOS tăng 0,150, CER giảm 0,034, SV giảm nhẹ 0,0013 (trong ngưỡng), F0 về gần
+thật (148,8 → 140,8 vs 142,2), centroid về gần thật (400 → 464 vs 615); thời lượng gần như khớp
+(12,08 vs 12,11). QA 0020 UTMOS +0,108, CER −0,048, SV nhỉnh xuống 0,005 (trong ngưỡng); F0 lệch
+thật thêm 0,057 st và centroid lệch thật thêm 0,069 log2, đều tăng nhẹ nhưng trong ngưỡng so bản cũ.
+QA 0066 là clip demo đổi rõ: UTMOS +0,141, SV +0,014, CER −0,080, nhưng **centroid sáng hơn thật**
+581 vs 424,7 (bản cũ 332,9 tối hơn thật). Cổng vẫn cho qua vì lỗi log-centroid so thật tăng từ
+0,3514 lên 0,4521 (Δ0,1007 ≤ ngưỡng +0,20). Cần tai thầy nghe xem sáng hơn thật có tự nhiên không.
+Thời lượng 0066 7,65 s vs thật 8,41 (bản cũ 9,01), lệch 0,76 s so với thật nhưng tăng 0,16 s so bản
+cũ, trong ngưỡng +0,5 s. QA 0114 UTMOS giảm nhẹ 0,020 (trong ngưỡng −0,05), SV tăng, centroid và
+thời lượng gần thật hơn, còn F0 lệch thật thêm 0,108 st (trong ngưỡng +0,5). Báo cáo gốc:
+`v69_long_guarded_report.json`, `v69_qa_guarded_report.json`; plan
+`v69_long_selected_plan.json`, `v69_qa_selected_plan.json`; nguồn `v69_long_sources.json`,
+`v69_qa_sources.json`.
+
+**Self-reference.** `refmix20_114` chứa audio QA0020 nên QA0020 là self-reference; QA0066 dùng refmix
+(không phải audio của 0066, nhưng refmix có 0020). `ref0072` là audio QA0072 (QA0072 không được chọn);
+QA0114 dùng ref này (không self). `ref0025cut` lấy 6,92 s đầu clip long 0025: clip 0025 trong full20
+là self-ref nên không được chọn; clip 0026 được chọn dùng ref này nhưng không phải audio của 0026.
+Đây vẫn là best-of-N dùng bản thật của bộ eval/demo, không phải bộ chọn tự động cho văn bản mới.
+
+**D. Đo trực tiếp D v6.9 (thư mục hỗn hợp, trước cân mức trang).** D v6.9 = D v6.8 nhưng thay 4 clip
+trên (long 0026, QA 0020/0066/0114); còn lại 25 clip D v6.6 ZeroTTS (12 long, 13 QA), 5 câu ngắn D
+v6.0, E v6.7 giữ nguyên. Thư mục `v69_long20_selected`, `v69_qa20_selected` (md5 từng clip đổi khớp
+nguồn E). Số trực tiếp:
+
+| Chỉ số | Thật | D v6.6 | D v6.8 | **D v6.9** | E v6.7 |
+|---|---:|---:|---:|---:|---:|
+| UTMOS · long20 | 1,81 | 2,6605 | 2,6993 | **2,7068** | 2,6158 |
+| SV · long20 | — | 0,9433 | 0,9482 | **0,9482** | 0,9362 |
+| CER / WER · long20 | 0,150 / 0,239 | 0,0608 / 0,0976 | 0,0479 / 0,0777 | **0,0462 / 0,0751** | 0,0332 / 0,0563 |
+| F0 (Hz) · long20 | 128,43 | 128,90 | 127,25 | 126,85 | 127,00 |
+| centroid (Hz) · long20 | 622,05 | 564,84 | 573,66 | **576,88** | 614,81 |
+| HNR · long20 | 1,52 | 2,78 | 2,74 | 2,71 | 2,34 |
+| \|slope\| F0 · long20 | 496,14 | 525,63 | 490,64 | **476,56** | 438,11 |
+| thời lượng (s) · long20 | 9,69 | 8,71 | 9,07 | 9,08 | 8,78 |
+| pause (số/tổng s) · long20 | 5,40 / 3,28 | 3,55 / 2,37 | 4,30 / 2,52 | 4,3 / 2,55 | 4,60 / 2,30 |
+| DNSMOS SIG/OVR/BAK/P808 · long | — | 3,49/3,20/4,04/3,77 | 3,490/3,233/4,103/3,789 | **3,503/3,246/4,110/3,810** | 3,50/3,27/4,17/3,80 |
+| UTMOS · QA20 | 1,97 | 2,9732 | 2,9942 | **3,0057** | 2,7852 |
+| SV · QA20 | — | 0,9515 | 0,9505 | **0,9517** | 0,9580 |
+| CER / WER · QA20 | 0,197 / 0,299 (10) | 0,0849 / 0,1178 | 0,0756 / 0,1058 | **0,0692 / 0,1021** | 0,0690 / 0,0934 |
+| F0 (Hz) · QA20 | 126,06 | 118,51 | 120,02 | **121,34** | 118,36 |
+| centroid (Hz) · QA20 | 392,46 | 365,54 | 376,12 | **391,14** | 362,90 |
+| HNR · QA20 | 1,84 | 2,41 | 2,35 | 2,37 | 2,58 |
+| \|slope\| F0 · QA20 | 508,92 | 573,90 | 546,55 | **490,68** | 464,03 |
+| thời lượng (s) · QA20 | 9,55 | 8,26 | 8,38 | 8,44 | 9,37 |
+| pause (số/tổng s) · QA20 | 6,00 / 3,07 | 3,95 / 1,89 | 4,25 / 1,98 | 4,2 / 1,87 | 4,55 / 2,38 |
+| DNSMOS SIG/OVR/BAK/P808 · QA | — | 3,55/3,29/4,11/3,87 | 3,556/3,306/4,120/3,887 | **3,569/3,319/4,128/3,869** | 3,56/3,32/4,15/3,89 |
+
+QA10 của D v6.9: CER **0,0659** / WER **0,0976** (D v6.8 0,0787/0,1050). Median CER/WER D v6.9:
+long 0,0223/0,0728, QA 0,0512/0,0901, missing 0. So D v6.8, D v6.9 tăng nhẹ UTMOS long (+0,0075) và
+QA (+0,0115); SV long giữ nguyên, SV QA +0,0012; CER/WER long giảm 0,0017/0,0026, QA giảm
+0,0064/0,0037; F0 QA và centroid cả hai bộ tiến gần thật hơn (F0 long hơi lùi 0,4 Hz ≈ 0,05 st),
+|slope| QA giảm 55,9 về gần thật 508,9; HNR QA tăng 0,02 (xa thật 1,84 hơn một chút) và pause QA
+hơi giảm còn 4,2/1,87 s. Tổng thể D v6.9
+vẫn kém E v6.7 về CER/WER và SV QA, nhưng hơn E về UTMOSv1/DNSMOS/nhịp và độ khớp centroid long/QA;
+riêng QA0066 cần thầy nghe vì sáng hơn thật. Artifact:
+`v69_long_metrics.json`, `v69_qa_metrics.json`, `v69_long_audit.json`, `v69_qa_audit.json`,
+`v69_long_clarity20.json`, `v69_qa_clarity20.json`, `eval_v69_long.json`, `eval_v69_qa.json`,
+`v69_long_dnsmos.json`, `v69_qa_dnsmos.json`.
+
+**E. UTMOSv2 (fusion_stage3) — tín hiệu trái chiều vẫn còn.** Full20 E v6.7 so D v6.6: long **2,9280
+vs 2,6965**, QA **3,1301 vs 2,9976**, câu ngắn **3,101 vs 2,2886**. D v6.8 (ghép 29 clip D v6.6 +
+11 clip E đã chấm UTMOSv2): long 2,8180, QA 3,0137. D v6.9 (ghép 25 clip D v6.6 + 15 clip E, chấm
+thêm 4 clip E mới 0026/0020/0066/0114, short 2,2886 D v6.0): long **2,8121** (giảm nhẹ 0,0059 so
+v6.8), QA **3,0801** (tăng 0,0664). Tức UTMOSv2 QA ủng hộ D v6.9 rõ hơn, còn long hơi lùi; UTMOSv1
+và DNSMOS xếp D v6.9 cao hơn E v6.7, còn UTMOSv2 vẫn xếp E v6.7 cao hơn D v6.9 ở cả long/QA. Chưa
+có tai thầy thì không kết luận thước nào thay được tai người. Artifact: `utmosv2_v67_eval.json`,
+`utmosv2_v68_hybrid.json`, `utmosv2_v69_hybrid.json` (script tạm `/tmp/utmosv2_v69_hybrid.py`).
+
+**F. Trang & deploy v6.9 (01/01/2027 08:54:43 JST).** Dựng lại `deploy/vienminh_demo/index.html`
+từ `/tmp/build_v69_page.py` (62.767 byte, **md5 `8a26abde31a56749c3fbec531e2779cd`**, `?v=69`, 50
+audio tag/50 nguồn duy nhất, 0 `?v=68`). D v6.9 player: QA0066 (demo) đổi sang **E refmix20_114**
+(nhãn “v6.9 · OmniVoice refmix20_114 (qua cổng)”, heading “Câu trả lời · QA0066 (demo v6.9: OmniVoice
+refmix20_114 qua cổng)”); long 0017 là E ref0005 (đổi từ v6.8), 0025/0032 vẫn ZeroTTS v6.4; QA0068/
+0072 vẫn D; E v6.7 giữ nguyên. `stage_audio.sh` đổi D long/QA sang `v69_long20_selected`/
+`v69_qa20_selected`; stage đủ **52 file/50 WAV**, site 20 MB, tất cả 24 kHz mono, peak tối đa
+**0,6645**, 0 mẫu cắt đỉnh. Kiểm nguồn QA0066: `audio/qa/v62.wav` sau stage tương quan **1,00000**
+với `full20_qa_refmix20_114_g15/7kWUC2GnBeM_0066.wav` và **−0,0026** với D v6.2 cũ
+(`v64_qa20_final/7kWUC2GnBeM_0066.wav`) ⇒ đúng clip đã đổi dù giữ tên file cũ. Backup
+`/tmp/vienminh-demo-before-20270101-085443.tgz` (13.564.730 byte ≈ 12,9 MB); container
+`vienminh-demo` healthy; `/healthz` ok; title v6.9; **52/52 file md5 khớp** local–live (index +
+robots + 50 WAV); **50/50 audio trả 200 `audio/wav`**; các đường cũ `audio/long/1_v63.wav`,
+`audio/long/1_v6.wav`, `audio/long/1_v61.wav`, `audio/qa/v61.wav` đều **404**; các đường chính
+`audio/qa/v62.wav`, `audio/qa3/v64.wav`, `audio/long/1_v64.wav`, `audio/qa/omni.wav` trả
+**200 `audio/wav`**; `X-Robots-Tag: noindex, nofollow`; `index.html` local/live md5
+`8a26abde31a56749c3fbec531e2779cd`. Trang đang phát v6.9 tại
+https://tts.vifast.org/vienminh-demo/?v=69. Kiểm tra: full pytest **3069 passed, 24 skipped**
+(156,40 s); `ruff check tools/vienminh_omnivoice_synth.py` sạch; `ruff check .` còn **40 lỗi cũ
+ngoài phạm vi** (vòng này không sửa file Python nào trong repo); `bash -n
+deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch. Không đụng 5 config untracked của
+thầy. **Chưa có tai thầy xác nhận hết rè/méo; D v6.9 là bước cải thiện nhỏ có cổng (thêm 4 clip,
+tổng 15 clip E trong D), không phải kết luận hoàn tất.**
+
+**Giấy phép & phạm vi.** OmniVoice code/model card Apache-2.0 nhưng dataset Dolly-Audio
+CC-BY-NC-SA-4.0 (nghiên cứu/phi thương mại); E và các clip E trong D v6.9 chỉ dùng nội bộ/nghe thử,
+cần sự đồng ý của thầy cho việc nhân bản giọng nói. Các reference đều lấy từ clip trong bộ eval
+(một số trùng clip đích/self-reference nêu trên); bước chọn seed/reference/nhịp dùng bản thật nên
+là best-of-N cho bộ eval/demo, không phải bộ chọn tự động cho văn bản mới. Chưa fine-tune
+OmniVoice (disk còn ~4,1–4,3 GB, chưa có pipeline LoRA).

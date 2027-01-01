@@ -1,6 +1,6 @@
-# Trang nghe thử Viên Minh v6.8 — D cập nhật 11 clip OmniVoice qua cổng bảo vệ, E v6.7 thử nghiệm
+# Trang nghe thử Viên Minh v6.9 — D cập nhật thêm 4 clip OmniVoice qua cổng (tổng 15 clip E), E v6.7 thử nghiệm
 
-Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=68**
+Trang tĩnh để thầy nghe A/B/C/D/E qua internet: **https://tts.vifast.org/vienminh-demo/?v=69**
 
 Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `PathPrefix(/vienminh-demo)`
 ưu tiên 1000, strip prefix rồi trỏ vào container nginx tĩnh. Không cần cấp cert mới.
@@ -10,6 +10,76 @@ Dùng chung host + cert Let's Encrypt của `tts.vifast.org`; router Traefik `Pa
 - `stage_audio.sh` — copy audio từ `artifacts/` vào `artifacts/naturalness_2026_12_28/web_vienminh/site/`
   (audio không commit), kiểm đủ 50 WAV rồi cân mức RMS bằng `tools/vienminh_level_match.py`.
 - Audio không nằm trong git; stage lại từ `artifacts/` mỗi khi đổi bản.
+
+## Bố cục v6.9 (01/01/2027) — D cập nhật thêm 4 clip OmniVoice qua cổng (tổng 15 clip E)
+
+v6.9 **cập nhật D** (không đổi E v6.7; câu ngắn D vẫn v6.0): giữ D v6.6 ZeroTTS cho **25/40 clip**
+giảng dài + trả lời, dùng **15 clip** OmniVoice E đã qua **cổng bảo vệ** (8 giảng dài, 7 QA).
+So với D v6.8, v6.9 thêm **4 clip** qua cổng, cùng ngưỡng v6.6 (UTMOS ≥ cũ − 0,05;
+SV ≥ cũ − 0,02; CER ≤ cũ + 0,02; lỗi F0 ≤ cũ + 0,5 st; lỗi log-centroid ≤ cũ + 0,20; lỗi thời lượng
+≤ cũ + 0,5 s), rồi xếp hạng 6 tiêu chí:
+
+- **Giảng dài 1/20 clip mới:** **0026** dùng E **ref0025cut** (cắt 6,92 s đầu clip long 0025);
+  12 clip giữ D v6.6/v6.4 (11 clip E cũ của v6.8 giữ nguyên). Tổng 8/20 clip E.
+- **Trả lời 3/20 clip mới:** **0020, 0066** dùng E **refmix20_114** (ghép khoảng 4,60 s QA0020
+  + 0,25 s lặng + 5,06 s QA0114 ≈ 9,9 s); **0114** dùng E **ref0072** (audio QA0072, 9,28 s).
+  13 clip giữ QA v6.4 (5 clip E cũ của v6.8 giữ nguyên). Tổng 7/20 clip E.
+- **Tỉ lệ qua cổng:** long ref0025cut **2/20** (chọn 1: 0026), QA ref0072 **3/20** (chọn 1: 0114),
+  QA refmix20_114 **2/20** (chọn 2: 0020, 0066). Pilot first5: ref0025cut UTMOS 2,806 / SV 0,916;
+  ref0072 2,858 / 0,956; refmix20_114 2,872 / 0,965; ref0152 có UTMOS 3,039 nhưng |F0 slope| 1075
+  (quá dốc) nên loại.
+- **Self-reference cần lưu ý:** refmix20_114 chứa audio QA0020 nên QA0020 là self-reference; QA0066
+  dùng refmix (không phải audio của 0066). ref0072 là audio QA0072 (không được chọn); QA0114 dùng
+  ref này. ref0025cut lấy từ clip long 0025 (clip 0025 trong full20 là self-ref; 0026 dùng ref này
+  nhưng không phải audio của 0026). Đây là best-of-N trên bộ eval/demo, không phải bộ chọn tự động
+  cho văn bản mới.
+- **Số đo trực tiếp D v6.9 (trước cân mức trang):**
+  - Giảng dài 20: UTMOS **2,7068** (D v6.8 2,6993; D v6.6 2,6605; E v6.7 2,6158), SV **0,9482**
+    (D v6.8 0,9482; D v6.6 0,943; E 0,936), CER **0,0462** / WER **0,0751** (D v6.8 0,0479/0,0777;
+    D v6.6 0,0608/0,0976; E 0,0332/0,0563), F0 126,85 vs thật 128,43 Hz, centroid **576,88** vs thật
+    622,05 Hz, HNR 2,71 (thật 1,52), |slope| 476,56 vs thật 496,14, thời lượng 9,08 vs thật 9,69 s,
+    pause 4,3/2,55 s (thật 5,4/3,28), DNSMOS SIG/OVR/BAK/P808 **3,503/3,246/4,110/3,810**.
+  - Trả lời 20: UTMOS **3,0057** (D v6.8 2,9942; D v6.6 2,9732; E v6.7 2,7852), SV **0,9517**
+    (D v6.8 0,9505; D v6.6 0,9515; E 0,9580), CER20 **0,0692** / WER20 **0,1021** (D v6.8
+    0,0756/0,1058; D v6.6 0,0849/0,1178; E 0,0690/0,0934), CER10 **0,0659** / WER10 **0,0976**,
+    F0 **121,34** vs thật 126,06 Hz, centroid **391,14** vs thật 392,46 Hz, HNR 2,37 (thật 1,84),
+    |slope| 490,68 vs thật 508,92, thời lượng 8,44 vs thật 9,55 s, pause 4,2/1,87 s (thật 6,0/3,07),
+    DNSMOS **3,569/3,319/4,128/3,869**.
+  - 5 câu ngắn: giữ nguyên D v6.0; E v6.7 như cũ.
+- **UTMOSv2 (fusion_stage3, ghép per-clip D v6.6 + các clip E đã chấm):** D v6.9 long **2,8121**
+  (D v6.8 2,8180, giảm nhẹ 0,006), QA **3,0801** (D v6.8 3,0137, tăng 0,066), short 2,2886 (giữ D
+  v6.0). UTMOSv1 vẫn xếp D v6.9 cao hơn E v6.7 ở long/QA, còn UTMOSv2 xếp E v6.7 cao hơn D v6.9 ở
+  cả ba bộ ⇒ hai thước vẫn mâu thuẫn, cần tai thầy.
+- **QA0066 (demo) đổi rõ:** UTMOS **2,874 → 3,015**, SV 0,961 → 0,975, CER **0,115 → 0,035**,
+  F0 130,7 → 148,6 Hz (thật 142,3), **centroid 333 → 581 Hz (thật 425 Hz — sáng hơn, vẫn trong ngưỡng
+  cổng +0,20 log2)**, thời lượng 9,01 → 7,65 s (thật 8,41; lệch thêm 0,16 s nhưng trong cổng +0,5 s).
+  QA0068/0072 giữ D; long demo 0017 đổi từ v6.8 (E ref0005), 0025/0032 giữ ZeroTTS v6.4.
+- **File/artifact:** `artifacts/omnivoice_2027_01_01/ref_long_0023`, `ref_long_0031`,
+  `ref_long_0025_cut10`, `ref_long_mix_0005_0027`, `ref_qa_0072`, `ref_qa_0152`,
+  `ref_qa_0148_cut10`, `ref_qa_mix_0020_0114`; pilot `pilot12_*`; full20
+  `full20_long_ref0025cut_g15`, `full20_qa_ref0072_g15`, `full20_qa_refmix20_114_g15`;
+  `artifacts/zerotts_2026_12_31/` có `v69_long_guard_input.json`, `v69_qa_guard_input.json`,
+  `v69_long_guarded_report.json`, `v69_qa_guarded_report.json`, `v69_long_selected_plan.json`,
+  `v69_qa_selected_plan.json`, `v69_long20_selected`, `v69_qa20_selected`,
+  `v69_{long,qa}_{metrics,audit,dnsmos}.json`, `v69_{long,qa}_clarity20.json`,
+  `v69_long_sources.json`, `v69_qa_sources.json`, `eval_v69_{long,qa}.json`,
+  `utmosv2_v69_hybrid.json`, `v12_pilot_summary.json`.
+  Chi tiết: `docs/VIENMINH_NATURAL_V3.md` mục 9.35.
+
+**Deploy v6.9 (01/01/2027 08:54:43 JST):** backup `/tmp/vienminh-demo-before-20270101-085443.tgz`
+(13.564.730 byte ≈ 12,9 MB); container `vienminh-demo` healthy; `/healthz` ok; title v6.9;
+**52/52 file md5 khớp** local–live (index + robots + 50 WAV); **50/50 audio trả 200 `audio/wav`**;
+các đường cũ `audio/long/1_v63.wav`, `audio/long/1_v6.wav`, `audio/long/1_v61.wav`, `audio/qa/v61.wav`
+đều **404**; `X-Robots-Tag: noindex, nofollow`; **md5 `index.html` local/live
+`8a26abde31a56749c3fbec531e2779cd`** (62.767 byte); site 20 MB, 50 WAV 24 kHz mono, peak tối đa
+**0,6645**, 0 mẫu cắt đỉnh. Stage đủ 52 file/50 WAV; `audio/qa/v62.wav` (QA0066) tương quan
+**1,00000** với nguồn refmix mới và **−0,0026** với D v6.2 cũ ⇒ đúng clip đã đổi. Kiểm tra: full
+pytest **3069 passed, 24 skipped** (156,40 s); `ruff check tools/vienminh_omnivoice_synth.py` sạch
+(`ruff check .` còn 40 lỗi cũ ngoài phạm vi; vòng này không sửa file Python nào); `bash -n
+deploy/vienminh_demo/stage_audio.sh` và `git diff --check` sạch. Trang đang phát v6.9 tại
+https://tts.vifast.org/vienminh-demo/?v=69 — chờ thầy nghe D v6.9 (nhất là QA0066 vừa đổi) so
+E v6.7/A. **Chưa có tai thầy xác nhận hết rè/méo; D v6.9 là bước cải thiện có cổng, không phải kết
+luận hoàn tất.**
 
 ## Bố cục v6.8 (01/01/2027) — D cập nhật 11 clip OmniVoice qua cổng bảo vệ
 
