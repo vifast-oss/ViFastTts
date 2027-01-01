@@ -3749,3 +3749,123 @@ config untracked. Trang v6.18 kiểm: 62/62 md5 local–live (HTTP + filesystem)
 long0005/0026; (c) IndexTTS2 thử reference khác/punctuation/điều khiển nhịp hoặc dừng nếu không
 thắng; (d) fine-tune OmniVoice nhiều bước hơn/audio-head-embed nhiều seed; (e) đưa
 fv/HNR/energy/pause vào cổng chọn. Goal vẫn mở, chưa mark complete.
+
+### 9.46. Vòng 22 — v6.19: thay QA0057, QA0105 theo tiêu chí tự nhiên; giảng dài giữ v6.18
+
+**A. Bối cảnh & quét ứng viên.** D v6.18 đang live; sau v6.18 còn 6/20 clip QA là D v6.6
+ZeroTTS: 0016, 0021, 0068, 0131, 0148, 0159. Chạy `/tmp/naturalness_candidates.py` cho QA0057,
+QA0105, QA0016, QA0148 và long0015, long0032; xếp hạng bằng `/tmp/rank_cands_r22.py` (điểm tự
+nhiên theo fv/HNR/energy/pause/centroid/|slope|/F0/dur/sps, ghép UTMOS/SV/CER từ các file
+`eval_omni_*`/`clarity_omni_*` đã có). D v6.18 các clip còn lệch:
+- **QA0057**: score 10,85; UTMOS 2,9957, SV 0,9692, CER/WER 0,064/0,0968; fv −5,33 (thật
+  −13,10); HNR 1,69 (thật 1,27); centroid 485 (thật 479); |slope| 576 (thật 393); energy 20,6
+  (thật 23,4); pause 6/3,12 (thật 6/3,90); dur 10,04 (thật 10,01); F0 lệch −1,10 st.
+- **QA0105**: score 37,08; UTMOS 3,0762, SV 0,9539, CER/WER 0,0246/0,0333; fv −6,91 (thật
+  −12,24); HNR 1,80 (thật 2,78); centroid 366,8 (thật 368,3); |slope| 842 (thật 208); energy
+  17,05 (thật 24,88); pause 3/1,49 (thật 6/2,27); dur 7,32 (thật 9,69); F0 lệch −0,76 st.
+- **QA0016**: UTMOS 3,230, SV 0,931, CER/WER 0/0 nhưng dur 4,19 (thật 7,21; 2,92 vs 1,79 âm
+  tiết/s), pause 3/0,95 (thật 4/2,43), fv −2,9 (thật −8,7). Ứng viên gần nhịp nhất: ref0072 g15
+  5,92 s, pause 4/2,40, CER 0, SV 0,943, F0 +0,88 st, fv −2,71, HNR 2,50 (thật 1,09) nhưng UTMOS
+  2,800; ref0072 s128 s200 5,89 s nhưng CER 0,167, UTMOS 2,787; qa10 ref0020 s600 6,54 s nhưng
+  CER 0,062, UTMOS 2,820, fv +0,50 → **chưa thay**.
+- **QA0148**: HNR D v6.6 1,337 (thật 1,59) gần thật hơn mọi ứng viên OmniVoice (2,35–3,03),
+  năng lượng/pause không thua → **chưa thay**.
+- **long0015** (D v6.18 score 30,08; UTMOS 2,838, SV 0,964, CER 0,009, fv −8,11 so thật −11,59,
+  HNR 1,94 vs 0,60, dur 8,43 vs 9,71): ref0025cut s128 s400 9,33 s, pause 5/3,84, fv −9,00,
+  centroid 505, slope 474, energy 19,9 nhưng UTMOS 2,696, SV 0,969, CER 0,061; ref0027 s128 s100
+  9,37 s, slope 236, energy 21,0, fv −9,86 nhưng UTMOS 2,740, SV 0,933, CER 0,035 → **chưa thay**.
+- **long0032** (D v6.18 score 18,67; UTMOS 2,811, SV 0,969, CER 0,035): ref0005 g15 UTMOS 3,235
+  nhưng SV 0,917 (−0,052), F0 −2,34 st; ref0025cut s128 s200 9,06 s, CER 0,018 nhưng SV 0,913;
+  headmix s400 SV 0,921, UTMOS 2,774 → **chưa thay** (SV giảm >0,02 hoặc CER tăng).
+
+**B. QA0057 → `full20_qa_ref0020_s200_s128_g15`.** OmniVoice base ref0020, s128, seed200,
+duration-real, guidance 1,5 (thay D v6.6 ZeroTTS). Số tươi (`eval_v619_qa.json`,
+`v619_qa_clarity20.json`, `v619_qa_audit.json`): UTMOS 2,9957→**2,9248** (−0,071), SV
+0,9692→**0,9819**, CER/WER 0,064/0,0968→**0/0**, F0 lệch 1,104→**1,591 st**, centroid
+485,1→**468,2 Hz** (thật 479,3), |slope| 575,92→**316,03** (thật 392,99), HNR 1,69→**1,59**
+(thật 1,27), energy 20,59→**21,31 dB** (thật 23,37), pause 6/3,12→**7/2,45 s** (thật 6/3,90),
+dur 10,04→**10,16 s** (thật 10,01); fv đo tươi −5,33→**−16,46 dB** (thật −13,10; vượt quá thật
+3,36 dB). **Cổng 7 luật cũ: chỉ `utmos` false (giảm 0,071 > 0,05), 6 luật còn lại true.** Chọn
+s200 trong shortlist vì CER 0, SV cao nhất (0,982), fv/HNR/centroid/slope/energy cân bằng nhất
+(ref0114 g15: centroid 554, SV 0,951, UTMOS 2,832; ref0020 s400: slope 81 quá thấp so thật 393,
+HNR 1,87, SV 0,961, UTMOS ~2,82; ref0020 s600: HNR 1,44, centroid 479 nhưng fv −15,8, UTMOS
+thấp hơn). UTMOSv2 2,8874→2,9555; DNSMOS SIG/OVR/BAK/P808 3,6288/3,3868/4,1618/4,0312→
+3,5804/3,3532/4,1955/3,9094.
+
+**C. QA0105 → `qa10_ref0020_s500_s128_g15_lpf3000a70`.** Bản gốc `qa10_ref0020_s500_s128_g15`
+(OmniVoice base ref0020, s128, seed500, thay D v6.6) có UTMOS 3,1163, SV 0,9664, CER/WER
+0,0082/0,0333, F0 lệch 0,081 st, dur 9,40 (thật 9,69), pause 5/2,42 (thật 6/2,27) nhưng centroid
+468,8 (thật 368,3 — trượt luật centroid) và fv −10,40. Lọc tối phổ nhẹ (`/tmp/r22_qa_filter.py`):
+biquad lowpass bậc 2 Butterworth fc=3 kHz (`scipy.signal.butter`/`sosfiltfilt`), trộn
+`y = 0,30·x + 0,70·LPF(x)`, ghi PCM_16 24 kHz mono. Số tươi sau lọc: UTMOS 3,0762→**3,1383**,
+SV 0,9539→**0,9657**, CER/WER 0,0246/0,0333→**0,0082/0,0333** (Whisper small+medium giữ nguyên
+kết quả, không đổi so bản chưa lọc), F0 lệch 0,757→**0,005 st**, centroid 366,8→**396,0 Hz**
+(thật 368,3), |slope| 842,10→**429,59** (thật 208,13), HNR 1,80→**2,33** (thật 2,78), energy
+17,05→**21,58 dB** (thật 24,88), pause 3/1,49→**5/2,42 s** (thật 6/2,27), dur 7,32→**9,40 s**
+(thật 9,69); fv −6,91→**−12,57** (thật −12,24). **Cổng 7 luật cũ: đạt cả 7.** UTMOSv2
+2,9544→2,9015; DNSMOS SIG/OVR/BAK/P808 3,5877/3,3512/4,1236/3,9314→3,6776/3,4307/4,1837/4,0865.
+Đã thử bảng EQ (`/tmp/qa0105_eq`, `eval_qa0105_eq.json`, `clarity_qa0105_eq.json`): fc2500 a70
+centroid 381,8, UTMOS 3,126; fc3000 a70 centroid 396,0, UTMOS 3,138 → chọn fc3000 a70.
+
+**D. Tổng hợp D v6.19 (fresh).** QA20: UTMOS **3,0256** (v6.18 3,0260), SV **0,9598** (0,9586),
+CER20/WER20 **0,0520/0,0744** (0,0560/0,0792), F0 121,55 vs thật 126,06 Hz, centroid 400,08 vs
+392,46, HNR 2,44 vs 1,84, |slope| 430,58 vs 508,92, dur 8,88 vs 9,55 s, pause 4,25/2,05 vs
+6,0/3,07 s, energy 19,09 vs 23,50 dB; DNSMOS SIG/OVR/BAK/P808 **3,5787/3,3383/4,1550/3,8797**
+(v6.18 3,5767/3,3360/4,1503/3,8781); UTMOSv2 QA **3,096680** (v6.18 3,095922).
+Long20 giữ nguyên v6.18: UTMOS 2,7553, SV 0,9493, CER/WER 0,0271/0,0540, centroid 575,21 vs
+622,05, HNR 2,43 vs 1,52, |slope| 456,48 vs 496,14, dur 9,34 vs 9,69, pause 5,05/2,89 vs
+5,4/3,28, energy 18,63 vs 23,01; DNSMOS 3,5416/3,2955/4,1355/3,8303; UTMOSv2 long 2,906895.
+Counts: **30 clip E (16 long, 14 QA) + 10 clip D v6.6 ZeroTTS (4 long, 6 QA)**; QA D v6.6 còn
+0016, 0021, 0068, 0131, 0148, 0159; long D v6.6 còn 0008, 0015, 0025, 0032; câu ngắn D v6.0;
+E v6.7 nguyên vẹn.
+
+**E. IndexTTS2 pilot thứ 3 (reference chậm thật long0014).** Dùng `ref_long_0014.wav` (bản thật
+chậm) thay ref0025cut/ref0027: output `artifacts/indextts2_2027_01_01/pilot_ref0014/long0014.wav`
+6,91 s (thật 9,78 s; 3,76 vs 2,04 âm tiết/s — vẫn nhanh), F0 144,7 Hz (+1,79 st so thật 130,5),
+HNR 1,27 (rất gần thật 1,33), centroid 1057 Hz (quá sáng vs thật 787), fv +0,80 dB (thật −12,28
+— sai nặng), energy 18,8 (thật 26,3), pause 4/1,13 s (thật 7/3,85), peak 0,99997; ASR small
+đúng “mặn”, medium nghe “nạ”. **Chưa đo UTMOS/SV** vì đã dừng hướng IndexTTS2 (quá nhanh,
+fv/centroid lệch nhiều, chưa vượt D/OmniVoice).
+
+**F. Artifact v6.19 (không commit).** `artifacts/omnivoice_2027_01_01/full20_qa_ref0020_s200_s128_g15`,
+`qa10_ref0020_s500_s128_g15`, `qa10_ref0020_s500_s128_g15_lpf3000a70`;
+`artifacts/zerotts_2026_12_31/v619_long20_selected`, `v619_qa20_selected`,
+`v619_long_metrics.json`, `v619_qa_metrics.json`, `v619_long_clarity20.json`,
+`v619_qa_clarity20.json`, `v619_long_audit.json`, `v619_qa_audit.json`, `v619_long_dnsmos.json`,
+`v619_qa_dnsmos.json`, `utmosv2_v619_hybrid.json`, `v619_long_selected_plan.json` = `{}`,
+`v619_long_guarded_report.json` = `[]`, `v619_qa_selected_plan.json`, `v619_qa_sources.json`,
+`v619_qa_guarded_report.json`, `eval_v619_qa.json`, `v619_qa_ripple.log`, `eval_qa0105_eq.json`,
+`clarity_qa0105_eq.json`; QA0057 md5 `9c2323116a442949c47005b9e4544b0d`, QA0105 md5
+`0520e9f642f8dc18499d2f5c31a81a82`. Script vòng 22 ở
+`artifacts/zerotts_2026_12_31/round22_scripts/` (build_v619_new.py, build_v619_artifacts.py,
+r22_qa_filter.py, v619_qa_ripple.py, setup_v619_long.py, rank_cands_r22.py, patch_r22_builder.py,
+patch_v619_qa.py, patch_v619_hero.py, cand_*.txt, qa0105_one.jsonl, eval/clarity qa0105 eq).
+
+**G. Demo & deploy v6.19.** Builder `/tmp/build_v619_new.py`; `index.html` **78.130 byte**, md5
+`358e38f731937e6b34019742d586aa6c`; 60 tag/60 nguồn `?v=619` (QA dùng `v619.wav`); demo giảng dài
+**0031/0027/0024/0014** (giữ), QA **0057/0105/0103/0072** (0057, 0105 mới thay); stage 62
+file/60 WAV, 24 kHz mono, peak tối đa **0,6639**, 0 clipping; thêm bản thật
+`demo_v6_real/7kWUC2GnBeM_0057.wav` (10,01 s) và `..._0105.wav` (9,685 s) cắt đúng `frame_range`
+(corr 1,0 với audio gốc). Đối chiếu audio demo: `qa/v619.wav` ↔ v619 QA0057 và `qa2/v619.wav` ↔
+v619 QA0105 corr ≈ 1,0 (sau level-match); 4 clip long D corr 1,0; QA0103 corr ≈ 1,0.
+Backup `/tmp/vienminh-demo-before-20270101-183021.tgz` (**14.105.204 byte**); container
+`vienminh-demo` healthy; `/healthz` ok; title v6.19; **62/62 md5 khớp** local–live (index +
+robots + 60 WAV, kiểm HTTP + filesystem); **60/60 audio trả 200 `audio/wav`** khớp md5;
+`X-Robots-Tag: noindex, nofollow`; live `https://tts.vifast.org/vienminh-demo/?v=619`. Ghi chú:
+lần rsync đầu tiên dùng index 78.132 byte md5 `2ac8691894d5ad1d3bb62b1dffa1264b`; phát hiện một
+dòng trắng thừa (một khoảng trắng) ở cuối mục số đo (git diff --check báo trailing whitespace),
+đã bỏ trong builder, rebuild 78.130 byte, stage lại và rsync lại; verify cuối theo bản 78.130 byte.
+
+**Kiểm tra vòng 22:** full pytest **3075 passed, 24 skipped, 19 warnings** (156,35 s; exit 0;
+chỉ docs/README/index/stage_audio.sh đổi, không đổi file Python nào trong repo);
+`.venv/bin/ruff check .` còn đúng **40 lỗi cũ** ngoài phạm vi (exit 1, không file Python nào
+sửa); `bash -n deploy/vienminh_demo/stage_audio.sh` sạch; `git diff --check` sạch; không đụng 5
+config untracked. Trang v6.19 kiểm: 62/62 md5 local–live (HTTP + filesystem), 60/60 audio 200
+`audio/wav` khớp md5, title v6.19, `X-Robots-Tag: noindex, nofollow`, `/healthz` ok, container
+`vienminh-demo` healthy.
+
+**Hướng vòng 23:** (a) chờ tai thầy nghe v6.19 (QA0057, QA0105) và v6.18 (long0024, long0014)
+để quyết định giữ/thay; (b) QA0016/0148, long0015/0032 vẫn chờ; (c) thử fine-tune OmniVoice
+nhiều bước hơn/audio-head-embed nhiều seed, hoặc lọc tối phổ cho các clip OmniVoice còn sáng
+centroid; (d) nếu còn IndexTTS2, thử reference dài hơn/punctuation/điều khiển nhịp hoặc dừng;
+(e) đưa fv/HNR/energy/pause vào cổng chọn. Goal vẫn mở, chưa mark complete.
