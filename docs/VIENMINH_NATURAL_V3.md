@@ -3054,3 +3054,77 @@ tools/vienminh_omnivoice_finetune.py` sạch; pytest file cổng **16 passed**; 
 live, vòng 15 không đổi trang.** Hướng vòng 16: (a) head100 với reference khác (ref0005/
 ref0027/refmix) để hạ F0 lệch; (b) rà các clip E lệch slope > 1 octave, tìm ứng viên thay thế
 hoặc đề xuất revert; (c) quét thêm reference s128 cho 19 clip D66 còn lại.
+
+### 9.39 vòng 16 (01/01/2027): audio-head + reference ghép 0005+0027 qua cổng 7 luật → D v6.12 = D v6.11 + long0005
+
+**Bối cảnh.** D v6.11 đang live; vòng 15 đã thêm cổng slope và thấy fine-tune chỉ audio head
+(ckpt 0100) giữ được UTMOS gần nền nhưng F0 lệch +1,90 st ở pilot ref0025cut. Vòng 16 quét
+reference cho head100 để kéo F0 về, chọn refmix(0005+0027), sinh full20 long/QA, đưa qua cổng
+7 luật (có slope) so với D v6.11. **D v6.12 thay thêm 1 clip: long0005; QA giữ nguyên v6.11.**
+
+**A. Quét reference cho head100 (pilot long5, s128, g1.5, duration-real, seed300; nền =
+s128fp16 UTMOS 2,879 / F0 +1,526 / centroid 617,6 / slope 523,6):**
+
+| Reference | UTMOS | SV | F0 lệch (st) | centroid | \|slope\| | thời lượng (s) | CER / WER |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ref0025cut (vòng 15) | **2,840** | 0,913 | +1,900 | 686,8 | 664,2 | 7,50 | **0,0218 / 0,0368** |
+| ref0005 | 2,723 | 0,898 | **+0,215** | 695,0 | 353,7 | 9,17 | 0,0713 / 0,1081 |
+| refmix(0005+0027) | 2,577 | **0,925** | +0,354 | 743,2 | 576,0 | 8,32 | 0,0413 / 0,0678 |
+| ref0027 | 2,574 | 0,903 | +1,346 | 697,6 | 279,3 | 7,18 | 0,0490 / 0,0848 |
+
+Chọn **refmix(0005+0027)** vì F0 thấp và |slope| 576 sát bản thật 535,6; CER/WER trung bình trong
+3 ref mới; centroid 743 cao hơn thật 695,5. Artifact: `ft16_pilot5_head100_ref{0005,mix,0027}_s128_s300`,
+`eval_omni_long5_ft16_headrefs.json`, `clarity_omni_long5_ft16_headrefs.json`.
+
+**B. Full20 head100 refmix (một lần sinh, không chọn seed):**
+- Giảng dài (refmix 0005+0027, seed300): UTMOS **2,490**, SV 0,940, F0 123,55 vs thật 128,43 Hz
+  (lệch −0,633 st), centroid 654,9 (thật 622,1), HNR 2,16 (thật 1,52), |slope| 402,4 (thật 496,1),
+  thời lượng 9,26 (thật 9,69), pause 5,35/2,75 s (thật 5,4/3,28), syllables/s 2,84 (thật 2,65),
+  CER **0,0538** / WER **0,0847**.
+- Trả lời QA (refmix20_114, seed300): UTMOS **2,684**, SV 0,963, F0 lệch +0,311 st, centroid 491,3
+  (thật 392,5), HNR 2,52, |slope| 397,8 (thật 508,9), thời lượng 8,43 (thật 9,55), pause 3,80/1,27 s
+  (thật 6,0/3,07), CER 0,0525 / WER 0,0776. Cổng QA: **0/20** (UTMOS trượt 19/20).
+
+**C. Cổng 7 luật cho giảng dài** (ứng viên: head100 refmix; head100 ref0025cut; base ref0025cut;
+incumbent D v6.11): head100 refmix qua **1/20** (0005), head100 ref0025cut 1/20 (0027 nhưng thua xếp
+hạng), base ref0025cut 3/20 (đã nằm trong D) ⇒ **chọn 1 clip: long0005** (`v612_long_selected_plan.json`,
+`v612_long_guarded_report.json`). So chi tiết:
+
+| Clip | UTMOS cũ → mới | SV cũ → mới | CER/WER cũ → mới | F0 cũ → mới (thật) | centroid cũ → mới (thật) | thời lượng cũ → mới (thật) | \|slope\| cũ → mới (thật) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| long0005 | 2,574 → **2,697** | 0,932 → 0,924 | 0,122/0,158 → **0,041/0,053** | 125,2→119,7 (116,0) | 561→710 (617) | 6,80→**8,00** (8,31) | 374→368 (910) |
+
+Đánh đổi: SV giảm 0,008 (trong ngưỡng 0,02); centroid sáng hơn bản thật (710 vs 617);
+|slope| vẫn thấp hơn thật nhiều (368 vs 910) — cổng chỉ chặn làm xấu thêm, không ép đạt bản thật.
+
+**D. D v6.12 (01/01/2027 13:43:26 JST) — số trực tiếp:**
+- Giảng dài 20: UTMOS **2,7615** (v6.11 2,7553), SV **0,9485** (0,9489), CER **0,0373** / WER
+  **0,0687** (0,0413 / 0,0740), F0 126,07 vs thật 128,43 Hz, centroid 575,82 vs 622,05 Hz,
+  HNR 2,59 vs 1,52, |slope| 416,98 vs 496,14, thời lượng 9,13 vs 9,69 s, pause 4,55/2,49 s (thật
+  5,4/3,28), syllables/s 2,92 vs 2,65.
+- QA 20 (không đổi): UTMOS **3,0352**, SV **0,9545**, CER20 **0,0633** / WER20 **0,0943**, QA10
+  0,0610/0,0889; F0 120,92 vs 126,06, centroid 391,34 vs 392,46, HNR 2,38 vs 1,84, |slope| 466,55
+  vs 508,92, thời lượng 8,54 vs 9,55 s.
+- DNSMOS D v6.12 giảng dài: SIG/OVR/BAK/P808 **3,5296 / 3,2864 / 4,1373 / 3,8370** (v6.11
+  3,5188 / 3,2734 / 4,1319 / 3,8286); QA (không đổi) 3,5704 / 3,3306 / 4,1468 / 3,8831.
+- UTMOSv2 hybrid: long **2,908059** (v6.11 2,911507), QA **3,140202**, short 2,288638.
+- Tổng D: **22/40 clip E** (13 giảng dài, 9 trả lời), 18 clip D v6.6 ZeroTTS (7 giảng dài, 11 QA);
+  câu ngắn D v6.0, E v6.7 giữ nguyên.
+
+**E. Trang và deploy.** Đưa **long0005 vào demo (Đoạn 3, thay long0032)** để thầy nghe được đúng clip
+mới: demo long 0017/0025/0005/0023; QA demo giữ 0066/0068/0072/0158. Builder `/tmp/build_v612_page.py`
+(theo mẫu v611; `demo_long`, `texts`, `qa_demo_cfg`, `stage_audio.sh` đổi theo). `index.html` 67.617
+byte, md5 **`d4caab95e6de0c5d4041ef94cfa7b327`**, 60 audio tag/60 nguồn, tất cả `?v=612`, 0 `None`,
+0 `{f2(`. Stage: 62 file, 60 WAV 24 kHz mono, site 25 MB, peak tối đa **0,7534**, 0 clipping. Backup
+`/tmp/vienminh-demo-before-20270101-134326.tgz` (16.292.342 byte); container `vienminh-demo` healthy;
+`/healthz` ok; title v6.12; **62/62 file md5 khớp** local–live; **60/60 audio trả 200 `audio/wav`**;
+`X-Robots-Tag: noindex, nofollow`; index local/live md5 khớp `d4caab95e6de0c5d4041ef94cfa7b327`.
+Trang đang phát v6.12 tại https://tts.vifast.org/vienminh-demo/?v=612 — kính mời thầy nghe **giảng dài
+0005 (Đoạn 3)** và so D với E/A. **Chưa có tai thầy xác nhận hết rè/méo; D v6.12 là bước cải thiện nhỏ
+có cổng (thêm 1 clip), không phải kết luận hoàn tất.**
+
+**Kiểm tra vòng 16:** full pytest **3073 passed, 24 skipped** (153,70 s; exit 0); `ruff check` các file Python vòng 15 sạch; `ruff check .`
+còn 40 lỗi cũ ngoài phạm vi (vòng này không sửa Python repo); `bash -n deploy/vienminh_demo/stage_audio.sh`
+và `git diff --check` sạch; không đụng 5 config untracked. Hướng vòng 17: thử thêm reference cho
+head100 (refmix khác/ref cắt) và các seed; rà clip E lệch slope > 1 octave (long0033, QA0031, QA0141,
+long0027) tìm ứng viên thay thế; đưa QA0078/0120 hoặc các clip đổi mới vào demo để thầy nghe trực tiếp.
