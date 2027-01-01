@@ -5424,3 +5424,81 @@ CER 0,0673) đã đo sẵn; (b) QA0078 (U 2,70, CER 0,089, OVR 3,18 — self-ref
 (U 2,54/2,58), long0008 (SV 0,916, F0 +2,09 st), long0005 (SV 0,924), long0034 (cd 0,580, F0d 1,07); (d) giảm tiếp
 6 clip D v6.6 ZeroTTS (long 0015/0025/0032; QA 0016/0068/0159) — cổng UTMOS/CER rất chặt; (e) nếu tai thầy thấy bản
 QA0020 cũ tự nhiên hơn hoặc muốn đổi sang s123 → trả lại/đổi bằng git/backup.
+
+### 9.59. Vòng 35 — v6.32: thay QA0057 bằng OmniVoice base self-ref0057 s128 seed102 (DNSMOS OVR 3,353→3,407/SIG 3,580→3,622/BAK 4,196→4,199/P808 3,909→3,937 tăng cả 4 — bớt ồn/rè, F0 lệch 1,59→0,89 st, centroid cdist 0,234→0,032, sdist 0,814→0,640, CER/WER b1 giữ 0,0000, medium 0,0240/0,0968→0,0000/0,0000, cổng 7/7 — UTMOS 2,9248→3,0451, UTMOSv2 8 lần 3,1110→3,3352 (+0,224), fv −14,17→−13,22 gần thật hơn 0,95 dB; đánh đổi SV −0,005, HNR 2,15 vs thật 1,27, energy 20,63 vs thật 23,37); thêm QA0057 làm câu QA thứ 9 demo — 90 WAV
+
+**A. Bối cảnh.** v6.31 (vòng 34) thay QA0020 bằng self-ref0020 s105 ×1,08, đạt 7/7. Vòng 35 rà 20 QA, chọn **QA0057**
+(non-demo; bản v6.19–v6.31 = OmniVoice ref0020 s128 seed200):
+- **F0 116,8 Hz so thật 128,0** (lệch **1,59 st**), centroid 468,2 vs 479,3 (cdist 0,234), |slope| 316,0 vs 393,0
+  (sdist 0,814), pause 7/2,45 s vs thật 6/3,90, HNR 1,59 vs 1,27, energy 21,31 vs 23,37 dB.
+- DNSMOS OVR 3,3532/SIG 3,5804/BAK 4,1955/P808 3,9094, UTMOS 2,9248, SV 0,9819, CER/WER small b1
+  0,0000/0,0000 (b5 0,0000/0,0000; medium 0,0240/0,0968), fv −14,17 (thật −11,89), UTMOSv2 8 lần đo lại
+  **3,1110** [3,272, 2,837, 3,424, 2,966, 3,237, 3,213, 2,917, 3,023] (file hybrid cũ ghi 2,9555 một lần).
+- Cổng 7 luật: UTMOS ≥2,875; SV ≥0,962; CER ≤0,0200; F0 ±2,09 st; centroid ±0,234 log2; thời lượng ±0,65 s;
+  slopedist ≤0,814. Cửa sổ: F0 113,5–144,5 Hz; centroid 407,6–563,6 Hz; dur 9,36–10,66 s; |slope| 223,5–691,1.
+
+**B. Ref & 24 seed self-ref s100–123.** `ref_qa_0057.wav/.txt` = chính bản thật QA0057 đầy đủ 10,01 s (file có
+sẵn), OmniVoice base s128 g1.5 duration-real. 24 seed: UTMOS 2,657–3,045, SV 0,969–0,988, CER small b1
+0,0000–0,0400, F0 lệch 0,00–1,09 st. **3 seed đạt cả 7 luật: s102, s107, s114.**
+- s102: U 3,0451, SV 0,9771, CER 0, F0d 0,89 st (121,63 Hz), cdist 0,032 (489,9 Hz), ddiff 0,15 (10,16 s),
+  sdist 0,640 (611,6), pause 7/2,752 s, HNR 2,153, energy 20,63 dB, fv −13,22; DNSMOS OVR/SIG/BAK/P808
+  **3,4069/3,6221/4,1987/3,9368**; UTMOSv2 8 lần 3,3352 [2,787, 3,101, 3,461, 3,638, 3,18, 3,757, 3,322, 3,436];
+  b5 CER 0/0, medium CER 0/0; hf_ratio 0,0196→0,0364 (thật 0,0389).
+- s107: U 2,8816, SV 0,9837, CER 0, F0d 0,12 st (127,10), cdist 0,058, ddiff 0,58 (9,43 s), sdist 0,18 (443,9),
+  pause 7/2,85, HNR 1,90, energy 20,41, fv −14,33; DNSMOS 3,3329/3,5543/4,1916/3,9558 (OVR −0,020/SIG −0,026,
+  P808 +0,046) — kém ở hai thước rè, fv tệ hơn bản cũ.
+- s114: U 2,9191, SV 0,9875, CER 0, F0d 0,44 st (124,80), cdist 0,072, ddiff 0,19 (10,20 s), sdist 0,16 (439,2),
+  pause 6/2,67, HNR 2,28, energy 21,15, fv −11,97 (≈ thật −11,89); DNSMOS 3,2503/3,4804/4,1680/4,0377
+  (OVR −0,103/SIG −0,100, P808 +0,128) — kém ở OVR/SIG.
+
+**C. Quyết định: chọn s102** vì DNSMOS tăng cả 4 + fv +0,95 dB + UTMOS +0,120 + UTMOSv2 +0,224 + medium CER 0
++ F0/centroid/slope gần thật hơn; s107/s114 có DNSMOS OVR/SIG giảm dù F0/slope/SV đẹp hơn (s114 fv ≈ thật).
+- So v6.31 → v6.32 (s102): UTMOS 2,9248→**3,0451** (+0,120), SV 0,9819→0,9771 (−0,005), CER/WER b1
+  **0,0000/0,0000** (giữ nguyên; b5 0,0000/0,0000 giữ; medium 0,0240/0,0968→**0,0000/0,0000** — tốt hơn),
+  F0 116,78→**121,63** (lệch 1,59→**0,89 st**), centroid 468,2→**489,9** (cdist 0,234→**0,032**),
+  |slope| 316,0→611,6 (sdist 0,814→**0,640** — gần hơn), dur 10,16 s (ddiff 0,15), pause 7/2,45→7/2,75 s
+  (tổng +0,30 gần thật hơn), HNR 1,59→2,15 (thật 1,27 — xa hơn), energy 21,31→20,63 (thật 23,37 — xa hơn
+  0,68 dB), fv −14,17→**−13,22** (thật −11,89 — gần hơn 0,95 dB), hf_ratio 0,0196→0,0364 (thật 0,0389).
+- DNSMOS OVR/SIG/BAK/P808 3,3532/3,5804/4,1955/3,9094→**3,4069/3,6221/4,1987/3,9368**
+  (+0,054/+0,042/+0,003/+0,027 — tăng cả 4). UTMOSv2 8 lần mỗi bản: cũ 3,1110 [3,272, 2,837, 3,424, 2,966,
+  3,237, 3,213, 2,917, 3,023], mới **3,3352** [2,787, 3,101, 3,461, 3,638, 3,18, 3,757, 3,322, 3,436] (+0,224;
+  4 lần đầu +0,122; hybrid thay giá trị cũ 2,9555).
+- **Cổng 7 luật: đạt cả 7** so v6.31 (UTMOS ≥2,875; SV ≥0,962; CER ≤0,0200; F0 ≤2,09 st; cdist ≤0,234;
+  ddiff ≤0,65 s; sdist ≤0,814). Đánh đổi: SV −0,005, HNR 2,15 (thật 1,27 — xa hơn), energy −0,68 dB
+  (xa thật hơn chút), sdist 0,640 còn lệch thật; đổi lại UTMOS +0,120, UTMOSv2 +0,224, DNSMOS tăng cả 4,
+  fv +0,95, medium CER 0, F0/centroid/slope gần thật hơn, pause tổng gần hơn.
+
+**D. Vòng 35 cũng thử và loại:**
+- (a) long0017 self-ref: `ref_long_0017.wav/.txt` = chính bản thật 10,64 s; 6 seed s100–105: UTMOS 2,173–2,366
+  << ngưỡng 2,493 (F0d 0,14–0,66, sdist 0,31–1,41, nhiều seed trượt slope/dur) — loại, giữ bản cũ.
+- (b) QA0141/QA0053/QA0072 đã thử và loại ở vòng 34; QA0078/QA0131/long0015/QA0072 self-ref từ vòng 28/25
+  đã trượt; QA0057 self-ref trước vòng 35 chưa từng thử.
+
+**E. Tổng hợp D v6.32** (6 clip D v6.6 ZeroTTS + 39 clip OmniVoice; chỉ QA0057 khác v6.31):
+- **Giảng dài 20 (giữ v6.28):** UTMOS **2,829075**, SV **0,953263**, CER/WER **0,02262/0,04616**, DNSMOS
+  SIG/OVR/BAK/P808 **3,5706/3,3386/4,1698/3,8307**, UTMOSv2 **2,933563**.
+- **QA 20:** UTMOS **3,034775** (v6.31 3,028758), SV **0,966689** (0,966931), CER20/WER20
+  **0,042815/0,069275** (giữ nguyên), DNSMOS SIG/OVR/BAK/P808 **3,6087/3,3824/4,1854/3,8957**
+  (3,6066/3,3798/4,1853/3,8944), UTMOSv2 **3,099215** (3,080233), dur TB 9,13585.
+- **5 câu ngắn (giữ v6.20):** UTMOS **2,598917**, CER/WER **0,0080/0,0334**, DNSMOS SIG/OVR/BAK/P808
+  **4,1272/3,2619/3,5134/3,8082**, UTMOSv2 **3,050940**.
+- **Audit QA20 tươi (chỉ QA0057 khác):** centroid synth 400,7→**401,8** (thật 392,5), HNR 2,605→**2,633**
+  (thật 1,841), |slope| 408,4→**423,2** (thật 508,9), pause 4,35/2,137→**4,35/2,152 s** (thật 6,0/3,066),
+  energy 19,642→**19,608 dB** (thật 23,497), F0 123,09→**123,33** (thật 126,06), dur **9,136 s** (thật 9,552),
+  hf_ratio_4k 0,034→**0,0353** (thật 0,0385). QA0057: centroid 489,9 (thật 479,3), HNR 2,153 (1,271),
+  |slope| 611,6 (393,0), pause 7/2,752 (6/3,904), energy 20,63 (23,37), F0 121,63 (128,02), dur 10,16 (10,01),
+  hf_ratio 0,0364 (0,0389), jitter 0,0444 (0,0652), glottalization 0,0063 (0,0089).
+
+**F. Demo & deploy.** Thêm **QA0057** làm câu QA thứ 9 (A thật · B v4f cũ · C F5 · D v6.32 · E v6.7):
+5 đoạn giảng dài + 9 câu QA + 5 câu ngắn = **90 WAV** (trước 85); `stage_audio.sh` thêm `"0057 9 qa9"`.
+Backup `/tmp/vienminh-demo-before-20270102-040716.tgz` (23.376.381 byte). Site 92 file (90 WAV + index +
+robots), 90 WAV 24 kHz mono PCM16, peak max 0,7015, 0 cắt, 90/90 corr site↔nguồn 1,000; **92/92 file md5
+local–live khớp**; **90/90 audio 200 `audio/wav` khớp md5**; noindex. Index md5
+**`065dde468e53e5e20ea9d5c231a8b9e3`** (134.835 byte); README md5 `191c4726a29f47fb7ea7f9e850581977` (  208821 byte, khớp remote).
+pytest **3075 passed, 24 skipped, 19 warnings (155,36 s; exit 0)**; ruff 40 lỗi cũ; bash -n & diff --check sạch.
+
+**G. Hướng tiếp.** (a) QA0078 (U 2,70, CER 0,089, OVR 3,18); (b) QA0131 (HNR 3,48 vs thật 1,96, P808 3,708);
+(c) long0015 (OVR 3,06/SIG 3,32, F0d 1,97 st, D v6.6 ZeroTTS), long0017/0029 (U 2,54/2,58 — long0017 self-ref
+vòng 35 trượt), long0008 (SV 0,916, F0 +2,09 st), long0005 (SV 0,924, P808 3,777), QA0053 (CER 0,116), QA0072
+(UTMOSv2 2,56); (d) giảm tiếp 6 clip D v6.6 ZeroTTS (long 0015/0025/0032; QA 0016/0068/0159); (e) nếu tai
+thầy thấy bản QA0057 cũ tự nhiên hơn hoặc muốn đổi sang s107/s114 → trả lại/đổi bằng git/backup.
