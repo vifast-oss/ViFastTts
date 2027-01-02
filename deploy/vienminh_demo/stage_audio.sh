@@ -16,6 +16,7 @@
 #   v6.41 (02/01/2027): D v6.41 thay long0008 (Đoạn 2 demo) bằng OmniVoice base ref_long_0005 s128 seed194 raw; demo đổi 1 WAV (audio/long/2_v64.wav), 104 WAV còn lại giữ nguyên; long0026 v6.40, long0015 v6.39, long0032 v6.38, QA0078 v6.37, long0006 v6.36 giữ nguyên.
 #   v6.42 (02/01/2027): D v6.42 thay long0005 (Đoạn 6 demo) bằng OmniVoice base ref_long_0005 self-ref s128 g1.5 seed165 duration-scale 1,11; demo đổi 1 WAV (audio/long/6_v64.wav), 104 WAV còn lại giữ nguyên; long0008 v6.41, long0026 v6.40, long0015 v6.39, long0032 v6.38, QA0078 v6.37, long0006 v6.36 giữ nguyên.
 #   v6.43 (02/01/2027): D v6.43 thay QA0131 (câu QA thứ 6 demo) bằng OmniVoice base ref_qa_0120 s128 g1.5 seed147 duration-real; demo đổi 1 WAV (audio/qa3/v633.wav), 104 WAV còn lại giữ nguyên; long0005 v6.42, long0008 v6.41, long0026 v6.40, long0015 v6.39, long0032 v6.38, QA0078 v6.37, long0006 v6.36 giữ nguyên.
+#   v6.44 (02/01/2027): D v6.44 thay long0025 (D v6.6 ZeroTTS cuối cùng của long20; KHÔNG thuộc 7 đoạn giảng dài demo) bằng OmniVoice base ref_long_0031 s128 g1.5 seed145 duration-real (raw, không hậu kỳ); long0025 không thuộc demo nên 105 WAV demo giữ nguyên từng byte; D còn 3 clip D v6.6 ZeroTTS (QA0016/0068/0159).
 #   ./deploy/vienminh_demo/stage_audio.sh
 set -euo pipefail
 
@@ -44,9 +45,9 @@ O_SHORT="$O/short5_g15_s64_refqa_0020"
 O_LONG_FULL="$O/full20_long_g15_s64_ref0027"   # E v6.7 cho demo mới long 0023
 O_QA_FULL="$O/full20_qa_g15_s64_ref0020"       # E v6.7 cho demo mới QA 0158
 Z_REAL="$Z/demo_v6_real"       # bản thật 0017/0025/0023/0032/0066/0068/0072/0158 cắt đúng frame_range
-Z_LONG="$Z/v643_long20_selected"   # D long v6.43 = v6.42: long0005 (Đoạn 6 demo) ref_long_0005 self-ref s128 g1.5 seed165 duration-scale 1,11; long0008 v6.41, long0026 v6.40 giữ nguyên
-Z_QA="$Z/v643_qa20_selected"       # D QA v6.43 = v6.42 nhưng thay QA0131 (câu QA thứ 6 demo) bằng OmniVoice base ref_qa_0120 s128 g1.5 seed147 duration-real; 19 clip QA còn lại giữ nguyên
-Z_SHORT="$Z/v643_short5_selected"  # D short v6.43 = v6.42 = ... = OmniVoice E v6.7 (short5_g15_s64_refqa_0020)
+Z_LONG="$Z/v644_long20_selected"   # D long v6.44 = v6.43 nhưng thay long0025 (không thuộc demo) bằng OmniVoice base ref_long_0031 s128 g1.5 seed145 duration-real; 19 clip long còn lại giữ nguyên
+Z_QA="$Z/v644_qa20_selected"       # D QA v6.44 = v6.43 (QA0131 ref_qa_0120 s128 seed147; 19 clip QA còn lại giữ nguyên)
+Z_SHORT="$Z/v644_short5_selected"  # D short v6.44 = v6.43 = ... = OmniVoice E v6.7 (short5_g15_s64_refqa_0020)
 
 rm -rf "$SITE/audio"
 mkdir -p "$SITE/audio/long" "$SITE/audio/qa" "$SITE/audio/qa2" "$SITE/audio/qa3" "$SITE/audio/qa4" "$SITE/audio/qa5" "$SITE/audio/qa6" "$SITE/audio/qa7" "$SITE/audio/qa8" "$SITE/audio/qa9" "$SITE/audio/qa10" "$SITE/audio/short"
